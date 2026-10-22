@@ -6,15 +6,17 @@
 
 `AGENTS.md` 是 AI 运行规则，不是项目介绍。
 
-本项目定位为 AI Runtime / Project OS。所有助手在本仓库内工作时，优先遵守本文，再按任务需要加载其他文档。
+本仓库开发 DevInspector；Project OS 是本仓库采用的 AI 协作与文档规范。所有助手在本仓库内工作时，优先遵守本文，再按任务需要加载其他文档。
 
 ## 系统结构
 
-本项目分为三层：
+Project OS 协作流程分为三层：
 
 - `project-setup`：入口与路由
 - `design-system`：设计规则
 - `frontend`：代码实现
+
+这三层是 AI 执行流程，不是 DevInspector 的运行时架构；产品状态和源码模块边界以 `PROJECT.md` 为准。
 
 当前阶段是收口期：只稳定内核，不扩功能。
 
@@ -50,6 +52,7 @@ AI 接手本仓库时，默认按下面顺序读取和判断，不要跳过文�
 - 所有项目相关请求优先进入 `project-setup`
 - 其他领域能力不能直接抢入口
 - Project OS 安装 / 接入 / 检查请求进入 `INSTALL FLOW`
+- `dev-inspector init/doctor` 属于 DevInspector 插件接入与诊断；启动 demo、修复 Inspector 或验证插件接入时，不执行 Project OS 安装流程。明确请求安装 / 接入 Project OS 时，才按下文的安装入口契约处理。
 - 如果请求涉及新项目、接管项目、结构整理、协作规则、文档收口，必须先按 `project-setup` 判断
 - 模糊产品请求先走 `project-setup / CLARIFICATION`
 - 不确定当前项目状态时，默认按 `HYBRID` 处理

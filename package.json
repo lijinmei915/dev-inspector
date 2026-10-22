@@ -8,9 +8,13 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "dev:demo": "npm run dev --workspace @lijinmei-810/dev-inspector-demo",
+    "dev": "npm run dev --workspace @lijinmei-810/dev-inspector-demo --",
+    "dev:demo": "npm run dev --workspace @lijinmei-810/dev-inspector-demo --",
     "build:demo": "npm run build --workspace @lijinmei-810/dev-inspector-demo",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build --workspace @lijinmei-810/dev-inspector-vite && node --test tests/*.test.mjs",
+    "test:core": "node --test tests/inspector-core.test.mjs tests/inspector-content.test.mjs tests/inspector-preview.test.mjs",
+    "test:consumer": "node scripts/test-consumer-install.mjs"
   },
   "devDependencies": {
     "@types/node": "^25.7.0",

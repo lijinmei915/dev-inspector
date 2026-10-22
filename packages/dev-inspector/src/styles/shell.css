@@ -1,0 +1,275 @@
+/* Dev Inspector ── 隔离样式，不影响主应用 */
+
+/* ── 触发按钮 ── */
+.di-trigger {
+  position: fixed;
+  right: 16px;
+  bottom: 24px;
+  z-index: 99999;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: "PingFang SC", system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(124,58,237,0.4);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.di-trigger--on { background: #5b21b6; box-shadow: 0 4px 16px rgba(91,33,182,0.45); }
+.di-trigger:hover { box-shadow: 0 6px 20px rgba(124,58,237,0.5); }
+.di-trigger::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 650;
+  box-shadow: 0 8px 24px rgba(15,23,42,0.18);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.12s, transform 0.12s;
+  white-space: normal;
+}
+.di-trigger:hover::after,
+.di-trigger:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.di-match-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+  outline: none;
+}
+.di-match-badge::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 4px);
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 650;
+  box-shadow: 0 8px 24px rgba(15,23,42,0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s, transform 0.12s;
+  white-space: normal;
+  z-index: 20;
+}
+.di-match-badge:hover::after,
+.di-match-badge:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.di-match-badge--matched {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+.di-match-badge--pending {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.di-match-badge--token {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+.di-match-badge--raw {
+  background: #eef2f7;
+  color: #64748b;
+}
+
+/* ── 高亮 ── */
+.di-hover {
+  outline: 2px solid rgba(124,58,237,0.5) !important;
+  outline-offset: 2px !important;
+}
+.di-selected {
+  outline: 2px solid #7c3aed !important;
+  outline-offset: 2px !important;
+}
+
+/* 面板和触发按钮内的元素不参与高亮 */
+.di-panel .di-hover,
+.di-panel .di-selected,
+.di-trigger.di-hover {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ── 已选中标签 ── */
+.di-label {
+  position: fixed;
+  z-index: 99998;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #7c3aed;
+  color: #fff;
+  font-family: "PingFang SC", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(124,58,237,0.35);
+}
+.di-label::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 6px;
+  background: #7c3aed;
+  border-radius: 1px;
+}
+.di-label--bottom::after {
+  top: -5px;
+  bottom: auto;
+}
+.di-label--inside {
+  padding: 4px 10px;
+  font-size: 11px;
+  box-shadow: 0 2px 8px rgba(124,58,237,0.22);
+}
+.di-label--inside::after {
+  display: none;
+}
+/* ── 面板容器 ── */
+.di-panel {
+  --di-section-title-gap: 6px;
+  --di-field-label-gap: 8px;
+  --di-control-gap-x: 6px;
+  --di-control-gap-y: 6px;
+  --di-tool-row-padding-block: 6px;
+  --di-tool-row-padding-inline: 8px;
+  position: fixed;
+  z-index: 99997;
+  width: 380px;
+  max-height: 90vh;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+  font-family: "PingFang SC", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.di-panel--workbench-open {
+  z-index: 2147483646;
+}
+
+/* ── 顶部 ── */
+/* 选择元素模式下面板内 hover 高亮 */
+.di-panel--picking .di-body * { cursor: crosshair !important; }
+
+.di-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid #f3f4f6;
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+}
+.di-head:active { cursor: grabbing; }
+.di-head button { cursor: pointer; }
+.di-head-left { display: flex; align-items: center; gap: 8px; }
+.di-head-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s;
+  line-height: 1;
+  padding: 0;
+}
+.di-head-icon-btn:hover:not(:disabled),
+.di-head-icon-btn:focus-visible:not(:disabled) {
+  background: #faf5ff;
+  border-color: #c4b5fd;
+  color: #7c3aed;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(124,58,237,0.12);
+}
+.di-head-icon-btn:disabled {
+  background: #fff;
+  border-color: #eef2f7;
+  color: #cbd5e1;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.di-head-icon-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+.di-head-right { display: flex; align-items: center; gap: 8px; }
+.di-title { font-size: 15px; font-weight: 700; color: #111827; }
+.di-badge-dev {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid #ede9fe;
+  border-radius: 6px;
+  background: #faf5ff;
+  color: #7c3aed;
+  font-size: 10px;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+.di-spec-link {
+  background: none;
+  border: none;
+  color: #7c3aed;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.di-spec-link:hover { text-decoration: underline; }

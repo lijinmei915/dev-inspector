@@ -8,6 +8,18 @@ import { DemoButton, DemoForm, DemoTaskCard, demoComponentPreviews } from './dem
 function DemoApp() {
   useEffect(() => {
     mountDevInspector({
+      componentMappings: [
+        {
+          id: 'external-banner',
+          type: 'ExternalBanner',
+          label: '外部横幅',
+          category: 'display',
+          selector: '.external-banner',
+          status: 'pending',
+          summary: '外部项目映射确认示例',
+          tokenRefs: ['--color-brand-primary'],
+        },
+      ],
       componentPreviews: demoComponentPreviews,
       tokens: {
         colorPalette: [

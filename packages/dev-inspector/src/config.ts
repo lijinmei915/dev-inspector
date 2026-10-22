@@ -7,6 +7,20 @@ export type PaletteGroup = { group: string; colors: PaletteColor[] };
 
 export type DevInspectorComponentPreviewCategory = 'action' | 'display' | 'feedback' | 'container' | 'form' | 'icon' | 'custom';
 
+export type DevInspectorComponentMappingStatus = 'pending' | 'confirmed';
+
+export type DevInspectorComponentMapping = {
+  id: string;
+  type: string;
+  selector: string;
+  status: DevInspectorComponentMappingStatus;
+  label?: string;
+  category?: DevInspectorComponentPreviewCategory;
+  summary?: string;
+  variant?: string;
+  tokenRefs?: string[];
+};
+
 export type DevInspectorComponentPreviewVariant = {
   id: string;
   label: string;
@@ -140,6 +154,7 @@ export type DevInspectorConfig = {
   rootId: string;
   endpoints: DevInspectorEndpoints;
   tokens: DevInspectorTokenConfig;
+  componentMappings: DevInspectorComponentMapping[];
   componentPreviews: DevInspectorComponentPreview[];
 };
 
@@ -147,6 +162,10 @@ export type DevInspectorConfigOverrides = Omit<Partial<DevInspectorConfig>, 'end
   endpoints?: Partial<DevInspectorEndpoints>;
   tokens?: Partial<DevInspectorTokenConfig>;
 };
+
+export function defineDevInspectorConfig(config: DevInspectorConfigOverrides): DevInspectorConfigOverrides {
+  return config;
+}
 
 // ─── 内置最小默认值（项目侧可通过 Provider 覆盖） ───────────────
 
@@ -294,6 +313,7 @@ export const defaultDevInspectorConfig: DevInspectorConfig = {
     reveal: '/__dev/reveal',
   },
   tokens: FALLBACK_TOKENS,
+  componentMappings: [],
   componentPreviews: [],
 };
 

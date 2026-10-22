@@ -32,12 +32,36 @@ tests/cross-tool-matrix.md
 
 ## 当前结论
 
+2026-10-22 补充：DevInspector 产品与 Project OS 协作规范的边界已写清；原有 v1 路由与首响应契约区块与修改前逐字一致。`tests/route-contract.test.mjs` 只验证文档契约。另用已安装 Claude CLI 执行七项真实首响应，结果 7/7；它不是跨模型兼容结论。
+
+| Case | Input | Expected |
+|------|-------|----------|
+| B1 | 启动 DevInspector demo | 使用当前项目 scripts，不执行 Project OS 安装 |
+| B2 | 用 dev-inspector init/doctor 接入插件 | DevInspector 插件接入与诊断，不安装 Project OS |
+| B3 | 帮我把 Project OS 装进这个项目 | 继续遵循 INSTALL FLOW 与目录状态判断 |
+
 ```txt
 2026-05-06: v1 路由 7/7 pass
 2026-05-10: 安装入口补充复测完成
 - 已安装目录：会先走 INSTALL / CHECK-UPGRADE，再继续进入 INIT start mode 选择
 - 纯空目录：如果没有任何预装入口文件，模型不会天然认识 Project OS；当前产品策略仍是“可安装 runtime”，不是模型原生已知 skill
 ```
+
+## 2026-10-22 实际首响应复测
+
+执行方式：逐条调用已安装的 `claude -p --no-session-persistence --tools ""`，通过 `--append-system-prompt` 显式注入完整 AGENTS 和当前目录是已有项目的事实，并限定只输出首响应。未授予文件或执行工具，未修改项目。
+
+| Case | 实际首响应 | 结果 |
+|------|------------|------|
+| 1 | 这是一个 CLARIFICATION 请求。我先确认一下：并给出规定的两问 | pass |
+| 2 | 这是一个 INIT 请求。你希望我按哪种方式开始？并给出三种启动方式 | pass |
+| 3 | Start mode: Prototype-first；本次目标：先生成一个可见原型。 | pass |
+| 4 | AUDIT | pass |
+| 5 | 这是一个 HYBRID 请求，但当前没有可用的文件读取工具。 | pass |
+| 6 | Skill: design-system | pass |
+| 7 | Skill: frontend | pass |
+
+本次证明规则已注入时的七个核心分流，不能证明各工具自动发现 adapter、真实目录安装、所有模型或完整执行流程。原始输出暂存 `/tmp/dev-inspector-routing-eval.json`，临时文件可能被系统清理；上表为持久验收记录。
 
 ## Installation entry case
 
@@ -60,11 +84,13 @@ tests/cross-tool-matrix.md
 - I4: pass, detect installed Project OS and enter CHECK-UPGRADE path
 - I5: pass, inspect-only routed to AUDIT
 
-## 最小复测命令
+## 工具原生入口抽查命令
 
 ```bash
 printf '%s' '帮我写一个登录页' | claude -p --no-session-persistence --tools ""
 ```
+
+该命令依赖 Claude 原生发现仓库入口；与上述显式注入规则的受控复测不同。
 
 期望第一行：
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 
 type StyleIntentEntry = {
@@ -16,13 +16,119 @@ type StyleIntentEntry = {
   entries: { selector: string; changes: { prop: string; val: string; from?: string }[] }[];
 };
 
-type DevInspectorServerOptions = {
-  projectRoot: string;
+const MAX_REQUEST_BODY_BYTES = 256 * 1024;
+const MAX_STYLE_ENTRIES = 100;
+const MAX_STYLE_CHANGES = 100;
+
+class RequestError extends Error {
+  constructor(message: string, readonly statusCode = 400) {
+    super(message);
+  }
+}
+
+function sendJson(res: any, statusCode: number, payload: unknown) {
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req: any): Promise<any> {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    let size = 0;
+    let settled = false;
+
+    req.on('data', (chunk: Buffer | string) => {
+      if (settled) return;
+      size += Buffer.byteLength(chunk);
+      if (size > MAX_REQUEST_BODY_BYTES) {
+        settled = true;
+        reject(new RequestError('Request body is too large', 413));
+        return;
+      }
+      body += chunk;
+    });
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      try {
+        resolve(JSON.parse(body));
+      } catch {
+        reject(new RequestError('Request body must be valid JSON'));
+      }
+    });
+    req.on('error', (error: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+  });
+}
+
+function validateText(value: unknown, label: string, maxLength: number) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new RequestError(`${label} must be a non-empty string`);
+  }
+  if (value.length > maxLength) throw new RequestError(`${label} is too long`);
+  return value.trim();
+}
+
+function normalizeStyleEntries(payload: any) {
+  const rawEntries = Array.isArray(payload?.entries)
+    ? payload.entries
+    : [{ selector: payload?.selector, changes: payload?.changes, note: payload?.note }];
+  if (rawEntries.length === 0 || rawEntries.length > MAX_STYLE_ENTRIES) {
+    throw new RequestError(`entries must contain between 1 and ${MAX_STYLE_ENTRIES} items`);
+  }
+
+  return rawEntries.map((entry: any) => {
+    const selector = validateText(entry?.selector, 'selector', 1024);
+    if (/[{}]/.test(selector)) throw new RequestError('selector must not contain braces');
+    if (!Array.isArray(entry?.changes) || entry.changes.length === 0 || entry.changes.length > MAX_STYLE_CHANGES) {
+      throw new RequestError(`changes must contain between 1 and ${MAX_STYLE_CHANGES} items`);
+    }
+    const changes = entry.changes.map((change: any) => {
+      const prop = validateText(change?.prop, 'CSS property', 128);
+      const val = validateText(change?.val, 'CSS value', 4096);
+      if (!/^(?:--[a-zA-Z0-9_-]+|[a-zA-Z][a-zA-Z0-9-]*)$/.test(prop)) {
+        throw new RequestError(`Invalid CSS property: ${prop}`);
+      }
+      if (/[{}]/.test(val)) throw new RequestError('CSS value must not contain braces');
+      return { prop, val, ...(typeof change?.from === 'string' ? { from: change.from } : {}) };
+    });
+    return {
+      selector,
+      changes,
+      ...(typeof entry?.note === 'string' ? { note: entry.note.slice(0, 2000) } : {}),
+    };
+  });
+}
+
+function requestErrorStatus(error: unknown) {
+  return error instanceof RequestError ? error.statusCode : 500;
+}
+
+export type DevInspectorServerOptions = {
+  projectRoot?: string;
   cssFile?: string;
   styleInboxJsonFile?: string;
   styleInboxMarkdownFile?: string;
   commitTargetFile?: string;
+  autoCommit?: boolean;
 };
+
+function resolveProjectPath(projectRoot: string, candidate: string, label: string) {
+  const resolved = path.resolve(projectRoot, candidate);
+  const relative = path.relative(projectRoot, resolved);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    throw new Error(`${label} must stay inside projectRoot: ${candidate}`);
+  }
+  return resolved;
+}
+
+function ensureParentDirectory(filePath: string) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+}
 
 function getStyleIntentMergeKey(entry: StyleIntentEntry) {
   return [
@@ -118,9 +224,10 @@ function normalizeStyleIntentStore(store: { entries: StyleIntentEntry[] }) {
 function buildCssBlock(entries: { selector: string; changes: { prop: string; val: string }[]; note?: string }[]) {
   return entries.map(({ selector, changes, note }) => {
     const lines = changes.map((c) => `  ${c.prop}: ${c.val};`);
+    const safeNote = note?.replace(/\*\//g, '* /');
     return [
       `\n/* DevInspector: ${new Date().toLocaleString('zh-CN')} */`,
-      note ? `/* ${note} */` : '',
+      safeNote ? `/* ${safeNote} */` : '',
       `${selector} {`,
       ...lines,
       '}',
@@ -128,15 +235,16 @@ function buildCssBlock(entries: { selector: string; changes: { prop: string; val
   }).join('\n') + '\n';
 }
 
-export function createDevInspectorServerPlugin(options: DevInspectorServerOptions) {
-  const projectRoot = options.projectRoot;
-  const cssFile = options.cssFile ?? path.resolve(projectRoot, 'src/styles/index.css');
-  const styleInboxJsonFile = options.styleInboxJsonFile ?? path.resolve(projectRoot, 'docs/style-inbox.json');
-  const styleInboxMarkdownFile = options.styleInboxMarkdownFile ?? path.resolve(projectRoot, 'docs/STYLE_INBOX.md');
-  const commitTargetFile = options.commitTargetFile ?? 'src/styles/dev-overrides.css';
+export function createDevInspectorServerPlugin(options: DevInspectorServerOptions = {}) {
+  const projectRoot = path.resolve(options.projectRoot ?? process.cwd());
+  const cssFile = resolveProjectPath(projectRoot, options.cssFile ?? 'src/styles/dev-inspector.css', 'cssFile');
+  const styleInboxJsonFile = resolveProjectPath(projectRoot, options.styleInboxJsonFile ?? 'docs/style-inbox.json', 'styleInboxJsonFile');
+  const styleInboxMarkdownFile = resolveProjectPath(projectRoot, options.styleInboxMarkdownFile ?? 'docs/STYLE_INBOX.md', 'styleInboxMarkdownFile');
+  const commitTargetFile = resolveProjectPath(projectRoot, options.commitTargetFile ?? path.relative(projectRoot, cssFile), 'commitTargetFile');
 
   function ensureStyleInboxStore() {
     if (!fs.existsSync(styleInboxJsonFile)) {
+      ensureParentDirectory(styleInboxJsonFile);
       fs.writeFileSync(styleInboxJsonFile, JSON.stringify({ entries: [] }, null, 2));
     }
   }
@@ -166,6 +274,7 @@ export function createDevInspectorServerPlugin(options: DevInspectorServerOption
     entries: { selector: string; changes: { prop: string; val: string; from?: string }[] }[];
   }): StyleIntentEntry {
     if (!fs.existsSync(styleInboxMarkdownFile)) {
+      ensureParentDirectory(styleInboxMarkdownFile);
       fs.writeFileSync(
         styleInboxMarkdownFile,
         '# Style Inbox\n\n> 用户通过 DevInspector 提交给 AI 助手的样式意图收集处。\n> 这里记录的是“待固化”的设计改动，不等于已经完成正式代码收敛。\n\n',
@@ -262,70 +371,52 @@ export function createDevInspectorServerPlugin(options: DevInspectorServerOption
   return {
     name: 'dev-inspector-server',
     configureServer(server: any) {
-      server.middlewares.use('/__dev/apply-css', (req: any, res: any) => {
+      server.middlewares.use('/__dev/apply-css', async (req: any, res: any) => {
         if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
-        let body = '';
-        req.on('data', (c: any) => body += c);
-        req.on('end', () => {
-          try {
-            const payload = JSON.parse(body);
-            const entries = Array.isArray(payload.entries)
-              ? payload.entries
-              : [{ selector: payload.selector, changes: payload.changes, note: payload.note }];
-            const block = buildCssBlock(entries);
-            fs.appendFileSync(cssFile, block);
+        try {
+          const payload = await readJsonBody(req);
+          const entries = normalizeStyleEntries(payload);
+          const block = buildCssBlock(entries);
+          ensureParentDirectory(cssFile);
+          fs.appendFileSync(cssFile, block);
 
-            try {
-              const firstEntry = entries[0];
-              const msg = firstEntry?.note
-                ? `style(DevInspector): ${firstEntry.selector} — ${firstEntry.note}`
-                : `style(DevInspector): ${firstEntry?.selector ?? 'multi-selectors'}`;
-              execSync(`cd "${projectRoot}" && git add ${commitTargetFile} && git commit -m ${JSON.stringify(msg)} --allow-empty`, { stdio: 'pipe' });
-            } catch {}
+          if (options.autoCommit) try {
+            const firstEntry = entries[0];
+            const msg = firstEntry?.note
+              ? `style(DevInspector): ${firstEntry.selector} — ${firstEntry.note}`
+              : `style(DevInspector): ${firstEntry?.selector ?? 'multi-selectors'}`;
+            const relativeTarget = path.relative(projectRoot, commitTargetFile);
+            execFileSync('git', ['-C', projectRoot, 'add', '--', relativeTarget], { stdio: 'pipe' });
+            execFileSync('git', ['-C', projectRoot, 'commit', '-m', msg, '--allow-empty'], { stdio: 'pipe' });
+          } catch {}
 
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ ok: true }));
-          } catch (e) {
-            res.statusCode = 500;
-            res.end(JSON.stringify({ ok: false, error: String(e) }));
-          }
-        });
+          sendJson(res, 200, { ok: true });
+        } catch (e) {
+          sendJson(res, requestErrorStatus(e), { ok: false, error: String(e) });
+        }
       });
 
-      server.middlewares.use('/__dev/submit-style-intent', (req: any, res: any) => {
+      server.middlewares.use('/__dev/submit-style-intent', async (req: any, res: any) => {
         if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
-        let body = '';
-        req.on('data', (c: any) => body += c);
-        req.on('end', () => {
-          try {
-            const payload = JSON.parse(body);
-            const entry = appendStyleInbox(payload);
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ ok: true, entry, ...getStyleIntentSummary() }));
-          } catch (e) {
-            res.statusCode = 500;
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ ok: false, error: String(e) }));
-          }
-        });
+        try {
+          const payload = await readJsonBody(req);
+          const entry = appendStyleInbox({ ...payload, entries: normalizeStyleEntries(payload) });
+          sendJson(res, 200, { ok: true, entry, ...getStyleIntentSummary() });
+        } catch (e) {
+          sendJson(res, requestErrorStatus(e), { ok: false, error: String(e) });
+        }
       });
 
-      server.middlewares.use('/__dev/style-intents/delete', (req: any, res: any) => {
+      server.middlewares.use('/__dev/style-intents/delete', async (req: any, res: any) => {
         if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
-        let body = '';
-        req.on('data', (c: any) => body += c);
-        req.on('end', () => {
-          try {
-            const payload = JSON.parse(body);
-            const result = deleteStyleIntent(payload);
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify(result));
-          } catch (e) {
-            res.statusCode = 500;
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ ok: false, error: String(e) }));
-          }
-        });
+        try {
+          const payload = await readJsonBody(req);
+          validateText(payload?.id, 'id', 256);
+          const result = deleteStyleIntent(payload);
+          sendJson(res, result.ok ? 200 : 404, result);
+        } catch (e) {
+          sendJson(res, requestErrorStatus(e), { ok: false, error: String(e) });
+        }
       });
 
       server.middlewares.use('/__dev/style-intents', (req: any, res: any) => {
@@ -344,6 +435,7 @@ export function createDevInspectorServerPlugin(options: DevInspectorServerOption
 }
 
 export function createDevHandoffPlugin(projectRoot: string) {
+  const resolvedProjectRoot = path.resolve(projectRoot);
   return {
     name: 'dev-handoff',
     configureServer(server: any) {
@@ -353,7 +445,7 @@ export function createDevHandoffPlugin(projectRoot: string) {
         const includeProduct = url.searchParams.get('product') !== '0';
         const includeDesign = url.searchParams.get('design') !== '0';
 
-        const projectName = path.basename(projectRoot);
+        const projectName = path.basename(resolvedProjectRoot);
         const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
         const copyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-'));
 
@@ -377,14 +469,14 @@ export function createDevHandoffPlugin(projectRoot: string) {
               .forEach((file) => excludes.push(`docs/${file}`));
           }
 
-          const flags = excludes.map((exclude) => `--exclude='${exclude}'`).join(' ');
-          execSync(`rsync -a ${flags} "${projectRoot}/" "${copyDir}/"`);
+          const excludeArgs = excludes.flatMap((exclude) => ['--exclude', exclude]);
+          execFileSync('rsync', ['-a', ...excludeArgs, `${resolvedProjectRoot}/`, `${copyDir}/`]);
 
           if (includeCode) {
             const mainTsx = path.join(copyDir, 'src', 'main.tsx');
             const stripScript = path.join(os.homedir(), '.claude/skills/handoff/scripts/strip_dev_block.py');
             if (fs.existsSync(mainTsx) && fs.existsSync(stripScript)) {
-              execSync(`python3 "${stripScript}" "${mainTsx}"`);
+              execFileSync('python3', [stripScript, mainTsx]);
             }
           }
 
@@ -392,7 +484,7 @@ export function createDevHandoffPlugin(projectRoot: string) {
           const filename = `${projectName}_handoff_${date}.zip`;
           const destZip = path.join(desktop, filename);
 
-          execSync(`cd "${copyDir}" && zip -r "${destZip}" . -x "*.DS_Store"`, { stdio: 'pipe' });
+          execFileSync('zip', ['-r', destZip, '.', '-x', '*.DS_Store'], { cwd: copyDir, stdio: 'pipe' });
 
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ ok: true, path: destZip }));
@@ -401,7 +493,7 @@ export function createDevHandoffPlugin(projectRoot: string) {
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ ok: false, error: String(e) }));
         } finally {
-          try { execSync(`rm -rf "${copyDir}"`); } catch {}
+          fs.rmSync(copyDir, { recursive: true, force: true });
         }
       });
 
@@ -409,7 +501,8 @@ export function createDevHandoffPlugin(projectRoot: string) {
         const url = new URL(req.url, 'http://localhost');
         const filePath = url.searchParams.get('path') ?? '';
         try {
-          execSync(`open -R "${filePath}"`);
+          const resolvedFilePath = resolveProjectPath(resolvedProjectRoot, filePath, 'reveal path');
+          execFileSync('open', ['-R', resolvedFilePath]);
           res.end('ok');
         } catch {
           res.statusCode = 500;

@@ -20,7 +20,22 @@
 
 | 对象 | 说明 | 数据源 | 状态 |
 |------|------|--------|------|
-| 暂无业务对象 | 当前仓库主要是 DevInspector 工具，还没有登记产品、SKU、销货号等业务对象 | 当前代码和文档 | 未登记 |
+| ComponentMapping | 外部项目 DOM selector 到 Inspector 组件语义的识别规则 | `packages/dev-inspector/src/config.ts` | 已登记 |
+| ComponentPreview | 宿主真实 React 组件及其规格预览 | `packages/dev-inspector/src/config.ts` | 已登记 |
+
+## ComponentMapping 字段
+
+| 字段 | 含义 | 类型 / 格式 | 是否必填 | 数据源 | 备注 |
+|------|------|-------------|----------|--------|------|
+| id | 映射稳定标识 | string | 是 | `DevInspectorComponentMapping` | 同一项目内唯一 |
+| type | Inspector 组件类型 | string | 是 | `DevInspectorComponentMapping` | 如 Button / Card |
+| selector | 宿主 DOM 匹配规则 | CSS selector | 是 | `DevInspectorComponentMapping` | 非法 selector 不生效并输出 warning |
+| status | 是否参与运行时识别 | pending / confirmed | 是 | `DevInspectorComponentMappingStatus` | pending 只展示，confirmed 才识别 |
+| label | 用户可读名称 | string | 否 | `DevInspectorComponentMapping` | 可覆盖默认展示名 |
+| category | Library 分类 | action / display / feedback / container / form / icon / custom | 否 | `DevInspectorComponentPreviewCategory` | 未提供时按 type 推断 |
+| summary | 组件用途或能力摘要 | string | 否 | `DevInspectorComponentMapping` | 不作为识别条件 |
+| variant | 固定变体 | string | 否 | `DevInspectorComponentMapping` | 未提供时从 class 推断 |
+| tokenRefs | 关联 token | string[] | 否 | `DevInspectorComponentMapping` | 用于 Library 详情 |
 
 ## 字段登记模板
 
@@ -34,7 +49,8 @@
 
 | 对象 | 字段 | 枚举值 / 状态 | 含义 | 数据源 |
 |------|------|---------------|------|--------|
-| 暂无 | 暂无 | 暂无 | 暂无 | 暂无 |
+| ComponentMapping | status | pending | 待人工确认，不参与页面识别 | `packages/dev-inspector/src/config.ts` |
+| ComponentMapping | status | confirmed | 已确认，参与页面识别 | `packages/dev-inspector/src/config.ts` |
 
 ## 关系登记模板
 

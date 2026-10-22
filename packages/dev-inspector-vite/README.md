@@ -9,9 +9,17 @@ This package provides local-only Vite middleware endpoints used by the Dev Inspe
 ```bash
 npm i @lijinmei-810/dev-inspector
 npm i -D @lijinmei-810/dev-inspector-vite
+npx dev-inspector init
+npx dev-inspector doctor
 ```
 
-## Setup
+`init` 会接入 Vite 配置和应用入口；没有项目配置时生成 `src/dev-inspector.config.ts`，已有 TS/TSX/JS/JSX/MTS/MJS 配置时保留原内容，不创建第二份配置。先预览可使用 `npx dev-inspector init --dry-run`。
+
+`doctor` 会检查接入；入口静态导入 Inspector runtime 或 CSS 时会提示迁移为 DEV 条件内的动态导入。它不会自动重写已有挂载代码，生产隔离仍需通过实际构建验证。
+
+生成的配置文件是项目侧 SSOT：`componentMappings` 管识别规则与 `pending / confirmed` 状态，`componentPreviews` 管真实 React 组件预览，`tokens` 管项目 token。不要再维护一份平行 JSON 配置。
+
+## Manual Setup
 
 ```ts
 // vite.config.ts
@@ -22,22 +30,23 @@ import { createDevInspectorServerPlugin } from '@lijinmei-810/dev-inspector-vite
 export default defineConfig({
   plugins: [
     react(),
-    createDevInspectorServerPlugin({
-      projectRoot: process.cwd(),
-    }),
+    createDevInspectorServerPlugin(),
   ],
 });
 ```
 
-Then mount the React panel:
+使用开发态动态导入挂载面板，避免 Inspector runtime 和 CSS 进入生产包：
 
 ```tsx
 // src/main.tsx
-import { mountDevInspector } from '@lijinmei-810/dev-inspector';
-import '@lijinmei-810/dev-inspector/style.css';
-
 if (import.meta.env.DEV) {
-  mountDevInspector();
+  void Promise.all([
+    import('@lijinmei-810/dev-inspector'),
+    import('@lijinmei-810/dev-inspector/style.css'),
+    import('./dev-inspector.config'),
+  ]).then(([{ mountDevInspector },, { default: config }]) => {
+    mountDevInspector(config);
+  });
 }
 ```
 
@@ -59,7 +68,14 @@ createDevInspectorServerPlugin({
 });
 ```
 
-Only `projectRoot` is required. Other options are optional and have defaults.
+所有选项均为可选。`projectRoot` 默认使用 `process.cwd()`；所有写入目标必须位于该目录内。`autoCommit` 默认关闭。
+
+## CLI
+
+```bash
+dev-inspector init [projectRoot] [--skip-install] [--dry-run] [--json]
+dev-inspector doctor [projectRoot] [--json]
+```
 
 ## Endpoints
 
@@ -69,8 +85,8 @@ The plugin registers development-only endpoints:
 - `/__dev/submit-style-intent`
 - `/__dev/style-intents`
 - `/__dev/style-intents/delete`
-- `/__dev/handoff`
-- `/__dev/reveal`
+
+`createDevHandoffPlugin(projectRoot)` 是独立可选插件，才会注册 `/__dev/handoff` 和 `/__dev/reveal`；CLI 默认不会启用它。
 
 ## AI Install Prompt
 

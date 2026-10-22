@@ -8,7 +8,7 @@
 
 - 收口组件语义 Inspector 内核。
 - 稳定组件识别、相同元素规则、组件能力白名单、命名规范和 AI 任务文本。
-- 默认规则先服务当前 demo 和本地 workspace；外部 adapter 方向只归档，不进入当前阶段实现。
+- 建立 Vite + React 外部项目的稳定接入闭环：CLI 初始化、接入诊断、开发态隔离、项目侧配置入口和真实消费端验收。
 
 ## 功能模块
 
@@ -23,21 +23,23 @@
 | Library / 设计库 | 面板顶部轻入口 + Admin Shell 全开管理页；Tokens / Components / Changes / Usage 支持资源管理、修改篮和使用治理；Components 按分类展示宿主注入的真实组件预览 | `INTERACTION_SPEC.md`、`../design/component-index.md` | 当前 demo / 用户确认交互 | 已登记 |
 | 本次修改内容 | 跨对象保留未发送草稿，支持对象删除和属性级重置 | `INTERACTION_SPEC.md` | 当前 demo / 已确认交互 | 已登记 |
 | 发送给 AI | 复制结构化任务文本，包含页面、元素、范围、选择器、组件规格 / 样式改动和定位提示 | `INTERACTION_SPEC.md`、`../../PROJECT.md` | 当前实现 / 已确认文案结构 | 已登记 |
+| 外部项目接入 | Vite + React 项目通过 CLI 完成双包安装、服务端插件注入、开发态挂载和配置入口生成 | 包内 README、`../TESTING.md` | `dev-inspector init` / `doctor` | 已实现 |
+| 组件识别映射 | 项目侧以 `componentMappings` 声明 selector 到组件语义的映射，并通过 pending / confirmed 完成人工确认 | `INTERACTION_SPEC.md`、`DATA_DICTIONARY.md` | `src/dev-inspector.config.ts` | 已实现 |
 
 ## 本阶段不做
 
 - 不要求外部项目必须改成 DevInspector 的源码 class 命名。
 - 不把 DevInspector 做成完整组件库或设计系统管理后台。
 - 不在组件识别还没稳定前批量扩很多组件类型。
-- 不做 `dev-inspector.config.ts` / JSON 外部 adapter 导入。
+- 不自动扫描 workspace 源码推断完整组件目录；组件预览和语义映射仍由项目侧配置逐步声明。
 - 不做 workspace-aware 源码扫描来推断完整组件变体。
 
-## 未来接入方向
+## 接入方向
 
 - 外部项目接入采用轻声明 + 自动识别 + 人工确认映射的三段式方案。
 - 先由外部项目声明组件类型、变体、尺寸、状态和 token 名，再由 Inspector 按 selector / class / DOM 结构 / computed style 自动识别。
 - 识别成功后统一映射成标准展示名和 token 语义；识别不到的值先作为自定义值或待确认映射，不静默猜测。
-- 该方向当前只作为后续接入策略，不进入本阶段实现。
+- `src/dev-inspector.config.ts` 已作为项目侧 TypeScript 配置 SSOT；组件声明和 token 映射协议仍按真实项目逐步验证，不在初始化时静默猜测。
 
 ### 接入协议草案
 

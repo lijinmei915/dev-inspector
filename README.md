@@ -24,13 +24,32 @@ npm install
 npm run dev
 ```
 
-默认会打开本地 demo 页面，用来调试 Inspector 和设计库能力。
+启动后访问 `http://127.0.0.1:8765/`，用来调试 Inspector 和设计库能力；`npm run dev:demo` 是同一启动入口的兼容命令。
+
+如果默认端口已被占用，可以指定其他端口：
+
+```bash
+npm run dev -- --port 8766
+```
+
+DevInspector 是本仓库开发的产品；Project OS 是用于协作、文档和 AI 路由的规范。启动 demo 或将 Inspector 接入业务项目，均不需要重新安装 Project OS。
 
 ---
 
 ## 怎么安装到别的项目
 
-如果你想把这套协作规范和 Inspector 能力安装到另一个项目，先运行安装脚本：
+只接入 Dev Inspector 到 Vite + React 项目：
+
+```bash
+npm i @lijinmei-810/dev-inspector
+npm i -D @lijinmei-810/dev-inspector-vite
+npx dev-inspector init
+npx dev-inspector doctor
+```
+
+`init` 会生成项目侧配置入口 `src/dev-inspector.config.ts`，并使用开发态动态导入，生产构建不包含 Inspector。
+
+如果你还想把 Project OS 协作规范安装到另一个项目，再运行安装脚本：
 
 ```bash
 tmp_dir="$(mktemp -d)"

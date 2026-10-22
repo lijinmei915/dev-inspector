@@ -228,7 +228,7 @@ export const demoComponentPreviews: DevInspectorComponentPreview[] = [
   },
   {
     type: 'Badge',
-    label: '标签',
+    label: '状态标签',
     category: 'feedback',
     summary: '真实 DemoBadge：状态 / 尺寸',
     selector: '.status-badge',

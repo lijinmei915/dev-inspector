@@ -58,6 +58,7 @@ SSOT：
 - 顶部 `DEV` 是开发环境状态 badge，不可点击；`Library` 是设计库固定入口，使用次级 chip 视觉；它不是字段级 token 选择器，也不是主按钮。抽屉内 tab 选中态沿用浅底 / 描边 / 字色规则，不使用实底主按钮。
 - 完整设计库采用 Admin Shell 全开管理页：顶部标题栏、左侧主导航、中间资源区、右侧详情 / 编辑表单和修改篮摘要；它可以覆盖业务页面，但不使用业务页面路由，不破坏当前选中上下文。Tokens 可以是表格，Components 必须按分类展示组件预览卡片，不能只做纯表格清单。
 - Components 预览优先来自宿主项目传入的 `componentPreviews` registry。真实组件预览必须渲染宿主组件本身，例如 demo 中的 `DemoButton`、`DemoBadge`、`DemoTaskCard`、`DemoForm` 和 `DemoIcon`，并保留组件自身点击 / 输入等交互；Inspector 内置规格矩阵只作为没有真实 registry 时的 fallback。
+- 外部组件识别规则统一来自 `src/dev-inspector.config.ts` 的 `componentMappings`。显式 `data-component` 仍优先；映射只有 `confirmed` 才可在运行时给命中元素补充组件语义，`pending` 只进入 Library 待确认。
 - Components 预览卡片必须按 `Component Capability Registry` 展示所有已登记视觉组合：Button 展示 `变体 × 尺寸`，Badge 展示 `状态 × 尺寸`，Icon 展示 `颜色 × 尺寸`，Card 展示全部 `展示` 变体；只有没有登记变体 / 尺寸能力的组件才展示单一默认样例。
 - Components 的选择粒度是规格级，不是组件族级。中间预览里的真实实例必须可选中，右侧详情应跟随 `Component / variant / size / state` 这类具体规格显示用途、能力项、props、selector、token 绑定和业务页面使用次数；使用次数统计必须排除 DevInspector 预览 DOM。
 - 设计库增删改查只生成设计库草稿：token 或组件规格的新增、编辑、删除都必须进入 `本次修改内容`，最后由 `发送给AI` 统一处理。删除已使用 token 时必须保留“需先替换”的语义提示。
@@ -118,7 +119,7 @@ SSOT：
 - 组件卡片只展示组件定义允许的属性；Card 这类包含疏密、浮起、强调的选项在面板里叫 `展示`，Button 这类真实类型分支才叫 `变体`。
 - 组件内部内容按插槽开放：标题、说明文等组件定义为可编辑的内容可以改；内容插槽默认只作用当前组件实例，不跟随 `相同元素` 批量改文案。
 - 状态标签、图标、按钮等嵌套组件不在父组件里直接改；父组件只提供子组件入口，点击后选中对应子组件，再进入它自己的 capability 面板。
-- 组件作为页面里的整体时，可以在组件卡片外调整外部布局，例如位置和尺寸。
+- 组件作为页面里的整体时，可以在组件卡片外调整外部布局，例如位置和尺寸；外部布局默认折叠并显示尺寸摘要，通过标题行 `+ / -` 展开或收起。
 - 外部布局采用紧凑属性表：`位置` 和 `尺寸` 并列排布；分组名只作为 X/W 上方的小灰字提示，不占左侧标题列；位置组内 X/Y 默认带回当前元素在页面中的视觉坐标，编辑时内部换算为 `translate` 增量应用，避免把静态布局强改成 absolute；X/Y 优先一行两个输入框展示，尺寸组内 W/H 上下两行展示，避免内嵌 `Fill / Hug / Fixed` 挤压数值区；位置列要尽量给到可读宽度，X/Y 输入框目标宽度约 `72px`，但父容器不足时必须在容器内自适应收缩或换行，不能溢出浅灰容器；`Fill / Hug / Fixed` 尺寸模式嵌入对应 W/H 输入框右侧，不再占独立列；X/Y/W/H 轴标内嵌在输入框左侧，字重跟数值接近、颜色弱一级；数值字段通过键盘上下键步进；不再使用方向键簇或两张大卡片。普通元素布局区可包含对齐控制，水平对齐映射 `justify-content`，垂直对齐映射 `align-items`；但只在选中元素本身是 flex / grid 容器时展示，普通文本包装容器不展示。
 - `W/H` 内嵌尺寸模式是尺寸输入的一部分，不是覆盖层：模式文字贴右侧内边距，右侧 inset 与左侧 `W/H` 前缀距边框的视觉距离保持一致，均约 `9px`；`Fill / Hug / Fixed` 按当前文字内容 Hug，不使用固定宽度，数值输入到模式文案之间的间距为 `2px`，只预留最小防遮挡空间。
 - `Fill / Hug / Fixed` 只能占用右侧自身文字宽度；左侧数值区必须始终可读可编辑，当前为 `Hug / Fill` 时也不能把整格变成模式按钮。
@@ -144,14 +145,18 @@ Inspector 展示名规则：
 - 未识别组件先回退到真实 selector；用户确认后再沉淀成 adapter 规则。
 - 普通元素的 Inspector display name 不能直接显示 `h1`、`p`、`div`、`span` 这类通用 tag；展示名优先读 `data-di-name`、`data-component`、`data-role`、`aria-label`，其次使用语义 class，最后才映射为 `页面标题`、`正文文本`、`容器` 等可读角色名。真实 tag 只保留在 source selector / AI 定位信息中。
 - 新增组件能力前，先确认 display name、source selector 和 capability 是否已经分层清楚。
+- 已登记组件不能把 Tailwind 工具类（如 group/button）当作语义名；没有显式名称或语义 class 时使用组件类型名，并避免重复成 button-button。
 
 ## 组件能力表
 
 `Component Capability Registry` 是组件模式的单一配置入口。新增组件类型时，先登记能力，再渲染默认组件属性。
 
+- 运行时能力表位于 `packages/dev-inspector/src/capabilities.ts`。相同 type 不等于兼容相同源码编辑方式；外部已登记组件没有已验证的内置类名映射时，只保留适用的通用文案编辑，不显示内置变体 / 尺寸 / 状态 / 颜色编辑器。
+- 文案预览与重置只操作文字节点，保留 SVG、快捷键、包装节点及已登记子组件；不能用父节点 textContent 整体替换子树。
+
 | 能力 | 说明 | 当前覆盖 |
 |------|------|----------|
-| `editableText` | 允许直接改组件文案，并即时作用到当前元素或相同元素 | Button、Badge |
+| `editableText` | 允许直接改当前实例文案；相同元素范围不批量修改实例内容 | Button、Badge |
 | `textSlots` | 允许改组件内部已声明的可编辑内容，并即时作用到当前组件实例 | Card 标题、说明文 |
 | `childSlots` | 展示父组件内可被继续选中的子组件入口；点击后切到子组件自己的 capability 面板 | Card 状态标签 |
 | `variantKind` | 允许在组件定义好的真实类型分支之间切换；Card 在 UI 上展示为 `展示` | Button、Card |

@@ -6,15 +6,33 @@
 
 ## 当前状态
 
+- 接入主线：双 npm 包现已具备 `dev-inspector init/doctor` CLI；初始化会注入 Vite 服务端插件、生成 `src/dev-inspector.config.ts`，并在应用入口使用 DEV 条件内动态 import，避免生产包包含 Inspector。真实 `.tgz` 消费端测试已覆盖安装、开发接口、CSS 落盘、请求校验和生产构建隔离。
+- 配置 SSOT：`src/dev-inspector.config.ts` 统一承载 `componentMappings`、`componentPreviews` 和 `tokens`。映射状态为 `pending` 时只在 Library 显示；点击 `确认映射` 后进入修改篮，由 AI 写回 `confirmed`，重载后才参与页面识别。外部映射没有真实 preview 时只显示占位和 selector，不借用内置矩阵冒充真实组件。
 - 当前做到：组件模式默认面板和 `Component Capability Registry` 已实现；Button / Icon / Badge / Card 已有组件级白名单属性；Card 已改为真实变体，并开放当前实例的标题/说明文可编辑内容，状态标签作为子组件入口可继续选中；面板视觉已收敛为 `发送给AI` 单主按钮；组件命名已按 source selector / display name / attributes 三层记录；`本次修改内容` 已改为跨对象本地草稿篮；Inspector 内部插件区只保留 `组件制作`，产品心智独立、技术上先内置在 DevInspector 包内；当前组件制作 MVP 收口为“普通元素创建组件规格”：底部 `创建组件` 打开轻量抽屉，先确认 `容器`，再按容器展示有限 `用途` 推荐，并联动生成组件名和使用场景后写入 `本次修改内容`；`归类` 已定义为对象职责路径，例如 `页面 / 标题`、`列表 / 功能列表`，不再混入全量已有组件列表，也不维护无限用途枚举；同一归类已有组件时提示 `复用已有组件 / 新建同类组件`；`可改内容` 已改为自动识别字段列表，子组件或固定封装内容以只读项展示；暂不做组件库浏览、多变体、加入已有组件或基于当前组件生成新组件；样式复用统一走 `复制样式` -> `本次修改内容` -> `发送给AI`。
 - 新增：面板顶部已接入 `Library / 设计库` 固定入口；第一版提供轻量抽屉和 Admin Shell 全开管理页。全开页包含 `Tokens`、`Components`、`Changes`、`Usage` 四个主导航，支持详情 / 编辑表单、修改篮复核、使用治理，以及 Tokens / Components 的受控新增 / 编辑 / 删除草稿。Components 已从纯表格改为按分类筛选，并在中间区域优先展示宿主通过 `componentPreviews` 注入的真实组件预览卡片；真实组件实例已支持规格级选中，右侧按具体规格展示用途、能力项、props、selector、token 绑定和业务页面使用次数。
-- 新增：外部项目接入方向已补成“轻声明 + 自动识别 + 人工确认映射”的三段式草案；当前只写进 `docs/product/PRD.md` / `docs/product/INTERACTION_SPEC.md`，不进入实现。
-- 对外接入：`@lijinmei-810/dev-inspector` 和 `@lijinmei-810/dev-inspector-vite` 已补包内 README，明确 runtime panel / Vite plugin 双包组合和 AI 安装提示，避免外部项目误搜 `vite-plugin-dev-inspector` 或 `dev-inspector-vite-plugin`。
+- 新增：外部项目接入采用“CLI 建立基础接入 + 项目侧轻声明 + 自动识别 + 人工确认映射”；基础接入已实现，完整组件映射仍按真实项目逐步验证。
+- 对外接入：`@lijinmei-810/dev-inspector` 和 `@lijinmei-810/dev-inspector-vite` 的包内 README 已统一推荐 CLI 接入和开发态动态导入。
 - 当前阻塞：无明确阻塞；Input / Textarea / IconButton 等组合组件尚未进入能力表。
-- 是否可继续：可以继续按能力表补更多组件类型，或继续验证普通 DOM 外层样式模块的边界。
+- 当前授权的五项长期收口目标已验收；后续维持内核与现有回归。新增组件类型或外部能力协议需另定任务范围。
 
 ## 本次已完成
 
+- 用户已授权按长期收口路线自主推进。启动入口已修复，保留 dev:demo 并支持端口参数；AGENTS 已区分 DevInspector 产品与 Project OS 协作规范，原有路由和首响应契约区块保持不变。
+- 修复真实浏览器发现的跨对象幻影草稿、当前实例 selector 不唯一和非当前卡片内容插槽重置不恢复；草稿定位在编辑前固定。任务格式化、草稿合并与实例 selector 分别抽到 `ai-task.ts`、`drafts.ts`、`selection.ts`。
+- 最终状态修复：内容始终按当前实例记账，样式沿用选择范围；切换对象/范围不串单，字段名与最初基线固定，退回原值保留标注。`preview-history.ts` 恢复跨对象原始 inline style / class 并保留其他有效范围的预览；Card 状态动作记录实际 Badge。
+- 消费端两包改为复制到项目自己的 node_modules，检查入口真实 runtime/CSS/config import；浏览器验证新增 confirmed 节点生效、pending 不生效、宿主显式类型和名称优先。
+- CLI 重复 init 保留宿主自定义配置，识别 TS/TSX/JS/JSX/MTS/MJS 配置；doctor 拒绝入口中的静态 runtime/CSS import，避免只检查 DEV 调用就误报生产隔离通过。
+- 验证：完整类型检查、37 项 CLI/核心/路由文档契约测试、真实 tgz 消费端验收、workspace 与 demo 构建通过；CSS 拆分前后规范化内容完全一致。浏览器 U1–U17 见 `tests/inspector-ui-cases.md`。Claude CLI 显式注入 AGENTS 的七项实际首响应 7/7，限制见 `tests/cases.md`；不宣称跨模型或 adapter 自动发现通过。
+- 修复 Button 文案预览清空 SVG 和包装的问题，`content.ts` 保留文字节点基线；组件识别、命名与能力表移到 `component-identity.ts` / `capabilities.ts`。外部未验证类名映射的组件不再展示内置变体 / 尺寸等编辑器；全部原有组件识别分支已有可执行用例。
+- 样式按职责拆成七份，入口保留原顺序，发布时拷贝 bundler 产出的完整 CSS；消费端验证包含各区块且无源码样式依赖。
+- Arcloom 隔离副本完整文案闭环已通过，原目录未改：复用 TSX preview registry 并声明现有 surface token，真实打包产物能预览、生成唯一实例任务；按任务在 App.tsx 调用处只覆盖中文 intro 文案，重载后文案生效且 SVG 为 1、预览态为 false，英文不受影响。最新 doctor 与宿主构建通过，8 个 JS/CSS 产物无 Inspector 标记；复测记录见 `tests/arcloom-host-acceptance.md`。
+- 新增 `dev-inspector init/doctor`：支持 Vite + React 的 TS/JS 配置与 TSX/JSX 入口、幂等执行、dry-run、JSON 输出和安装跳过选项；不支持的配置形态会明确拒绝且不写文件。
+- 新增项目侧配置入口 `defineDevInspectorConfig` 和 `src/dev-inspector.config.ts`；所有 runtime/CSS/config 均在 `import.meta.env.DEV` 内动态加载。
+- 新增 `componentMappings` 识别协议与确认流程：支持 selector、type、label、category、variant、tokenRefs 和 pending / confirmed；confirmed 规则覆盖初始 DOM、异步新增节点和属性变化，且不覆盖宿主已有 `data-component`。
+- Vite 服务端插件默认关闭自动 git commit，写入路径限制在 `projectRoot` 内；样式接口新增 256 KB 请求上限、selector / CSS 属性 / 值校验，handoff 外部命令改为参数化调用。
+- 新增真实消费端验收：从两个 npm tgz 解包接入临时 Vite + React 项目，执行 CLI、doctor、开发 API、非法请求、CSS 写入和生产 bundle 隔离检查。
+- Inspector 次级体验继续收口：轻量 Library 的 Token 分类从横向筛选按钮改为单个分类菜单；组件外部布局默认折叠并显示尺寸摘要；进入编辑但尚未选中对象时显示 `请选择页面元素`；Card 子组件入口和 demo Badge 展示名统一为 `状态标签`。
+- Inspector 体验一致性完成一轮收口：面板标题按选中对象显示为 `组件属性 / 元素样式`；已识别组件不再暴露 DOM 级 `复制样式 / 粘贴样式`；Library 颜色 token 识别只接受以颜色格式开头的值，避免把包含 `rgba(...)` 的阴影误判成颜色；`0 / 0px` 空值不再进入间距和圆角 token 列表；所有 `发送给AI` 主按钮统一使用共享禁用态。
 - `docs/design/tokens.md` 新增 Inspector 最小文字层级：Title / Section label / Body / Meta / Tiny badge，明确 placeholder 归 `Meta`、输入后正文归 `Body`；同时声明运行时 SSOT 为 `packages/dev-inspector/src/tokens/typography.json`。
 - `packages/dev-inspector/src/tokens/typography.json` 新增 Inspector 文字层级运行时单一数据源；`packages/dev-inspector/src/config.ts` 已接入并暴露 `inspectorTypography`。
 - `packages/dev-inspector/src/DevInspector.tsx` 现在把 `inspectorTypography` 作为 CSS 变量注入面板根节点；`packages/dev-inspector/src/dev-inspector.css` 不再平行维护一套 `:root` 文字主值，标注 textarea 已改为正文层，placeholder 改为辅助文案层。
@@ -63,9 +81,11 @@
 
 ## 风险与待确认
 
-- 当前组件能力和 Card 可编辑内容规则仍在 `DevInspector.tsx` 内；组件制作 prompt 已先拆到 `plugins/component-maker.ts`，后续如果继续增长，应继续拆 `Component Capability Registry`。
+- Arcloom 的真实 Button variant / size 与内置编辑白名单不同；当前只验证通用文案闭环，不宣称完整变体编辑兼容。混合范围、混合属性和跨对象变体重置已按 U8–U15 验证，仍不代表所有外部组件兼容。
+- 真实宿主验收副本信息保存在 `/tmp/dev-inspector-arcloom-current.json`；临时目录可能被系统清理。隔离服务 `8772/8773` 在验收后关闭，当前用户 demo 保留为 `127.0.0.1:8766`。
+- 能力表、识别、内容、草稿、任务和预览历史已抽出；React 状态协调仍集中在 `DevInspector.tsx`，后续拆分须继续保持既有回归与 API。
 - 组件识别规则目前覆盖 Button、Card、Icon、Control、Badge，更多业务组件需要按真实类名逐步补充。
-- naming adapter 已归档为后续方向，当前阶段明确不做外部配置导入和 workspace-aware 源码扫描。
+- 项目侧 TypeScript 配置入口已实现；workspace-aware 源码扫描和完整 naming/token 自动映射仍不做。
 - 业务对象 / 销货号 / SKU 等规则目前只是建立落档入口，没有登记具体规则；后续必须有 PRD、代码 schema、接口、导入模板、页面行为或用户确认后再写入。
 - 创建组件抽屉目前只固定底部主按钮；容器 / 用途下拉仍在滚动区内，极窄或极低视口下还需要观察菜单浮层是否要单独 portal 化。
 - Library 的使用次数来自当前页面计算样式扫描，只作为本地页面参考；跨源码使用统计仍未接入。
@@ -75,7 +95,6 @@
 
 ## 下一步
 
-1. 继续验证普通 DOM 外层属性模式：`demo-shell`、`demo-block`、`task-grid`、普通列表外层都走普通样式并保留 `创建组件`。
-2. 补 Input / Textarea / IconButton 的组件能力。
-3. 视体量把 `Component Capability Registry` 从 `DevInspector.tsx` 拆出独立模块；naming adapter 暂不实现。
-4. 校准组件模式下 `发送给AI` 的任务文本和定位字段。
+1. 本次五项长期目标已收口，逐项证据见 `docs/TESTING.md`，后续按真实缺陷维护；外部完整能力协议不作为本轮新增功能。
+2. 改选择/草稿/预览时复测对应 U1–U17；改发布与 CLI 时运行真实 tgz 消费端验收。
+3. 本次收口源码、CLI 接入、回归测试与验收文档整理为一个本地提交，提交号以 git log 为准；用户明确要求先不 push。此前的 `.ai/`、`.project-os/`、`docs/data/` 同步提案与图谱资料不在本次提交范围，原样保留。

@@ -3,9 +3,20 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CircleHelp, Component as ComponentIcon, Library as LibraryIcon, Minus, Plus, RotateCcw, Trash2, Upload, WandSparkles, X } from 'lucide-react';
 import './dev-inspector.css';
 import { useDevInspectorConfig } from './DevInspectorProvider';
+import { getUniqueElementSelector } from './selection';
+import { getEditableText as getButtonText, setEditableText } from './content';
+import { PreviewHistory } from './preview-history';
+import { COMPONENT_CAPABILITIES, getComponentCapability } from './capabilities';
+import { getClasses, isStateClass, getComponentClasses, getStateClasses, getRegisteredComponentType, isCardRootClass, classIncludes, inferVariantFromClasses, getComponentStateLabel, getInspectorComponentMeta, getComponentDisplayName, inferCardVariant, inferBadgeStatus, BUTTON_VARIANT_CLASS_BY_KEY, BUTTON_VARIANT_CLASS_NAMES } from './component-identity';
+import type { InspectorComponentMeta, ButtonVariantKey, CardVariantKey, BadgeStatusKey } from './component-identity';
+import type { ComponentCapability, ComponentTextSlotDefinition } from './capabilities';
+import { buildAiTaskPrompt as formatAiTaskPrompt, buildAiDraftBasketPrompt as formatAiDraftBasketPrompt } from './ai-task';
+import { mergeDraftChanges, mergeScopedDraftChanges, isInstanceContentChange } from './drafts';
+import type { DraftTargetInfo, LocalDraftChange, LocalDraftEntry } from './drafts';
 import type { DevInspectorTokenConfig } from './config';
 import type {
   ContainerStyleOption,
+  DevInspectorComponentMapping,
   DevInspectorComponentPreview,
   DevInspectorComponentPreviewCategory,
   DevInspectorComponentPreviewVariant,
@@ -171,15 +182,6 @@ type StyleIntentSummary = {
   pendingCount: number;
   latestPending: StyleIntentQueueEntry | null;
   pendingEntries: StyleIntentQueueEntry[];
-};
-type LocalDraftChange = { prop: string; from: string; val: string };
-type LocalDraftEntry = {
-  key: string;
-  selector: string;
-  targetLabel: string;
-  scopeLabel: string;
-  changes: LocalDraftChange[];
-  updatedAt: number;
 };
 
 const EMPTY_COMPONENT_SPEC_DRAFT: ComponentMakerSpecDraft = {
@@ -582,65 +584,6 @@ function getShadowChangeDisplay(
   return display.label;
 }
 
-function getClasses(el: Element): string[] {
-  return Array.from(el.classList).filter(c => !c.startsWith('di-'));
-}
-
-const STATE_CLASS_NAMES = new Set([
-  'active', 'selected', 'current', 'open', 'expanded', 'collapsed',
-  'disabled', 'enabled', 'checked', 'focus', 'focused', 'hover', 'pressed',
-  'loading', 'error', 'success', 'warning',
-]);
-
-function isStateClass(className: string): boolean {
-  return STATE_CLASS_NAMES.has(className)
-    || className.startsWith('is-')
-    || className.startsWith('has-')
-    || className.startsWith('state-')
-    || className.endsWith('--active')
-    || className.endsWith('--selected')
-    || className.endsWith('--current')
-    || className.endsWith('--open')
-    || className.endsWith('--disabled');
-}
-
-function getPrimitiveClasses(el: Element): string[] {
-  const classes = getClasses(el);
-  if (el.tagName.toLowerCase() === 'svg' && classes.includes('lucide')) {
-    return ['lucide'];
-  }
-  return [];
-}
-
-function getComponentClasses(el: Element): string[] {
-  const primitiveClasses = getPrimitiveClasses(el);
-  if (primitiveClasses.length) return primitiveClasses;
-
-  const classes = getClasses(el);
-  const cardBaseClass = classes.find(className =>
-    isCardRootClass(className)
-    && !className.includes('--'),
-  );
-  if (cardBaseClass) return [cardBaseClass];
-
-  const badgeBaseClass = classes.find(className =>
-    /(^|[-_])(badge|tag|chip)([-_]|$)/i.test(className)
-    && !className.includes('--')
-    && !/(default|progress|processing|info|done|success|complete|completed|warning|warn|danger|error|destructive)/i.test(className),
-  );
-  if (badgeBaseClass) return [badgeBaseClass];
-
-  const componentClasses = classes.filter(c =>
-    !isStateClass(c)
-    && !/^lucide(-|$)/.test(c)
-  );
-  return componentClasses.length ? componentClasses : classes;
-}
-
-function getStateClasses(el: Element): string[] {
-  return getClasses(el).filter(c => !/^lucide(-|$)/.test(c));
-}
-
 const UNSAFE_GLOBAL_TAGS = new Set([
   'a', 'aside', 'button', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'img', 'input', 'label', 'li', 'main', 'ol', 'p', 'path', 'section',
@@ -665,7 +608,7 @@ const TEXT_ONLY_TAGS = new Set([
 const TEXT_SEMANTIC_CLASS_RE = /(^|[-_])(caption|copy|desc|description|eyebrow|heading|label|subtitle|text|title)([-_]|$)/i;
 const STRUCTURAL_CONTAINER_CLASS_RE = /(^|[-_])(area|block|card|container|content|group|grid|item|layout|list|panel|row|section|shell|stack|zone)([-_]|$)/i;
 const PAGE_SHELL_CLASS_RE = /(^|[-_])(app|page|root|screen|shell|workspace)([-_]|$)/i;
-const CARD_ROOT_CLASS_NAMES = new Set(['task-card']);
+
 const TEXT_GROUP_EXCLUDED_SELECTOR = [
   'button',
   'input',
@@ -698,14 +641,6 @@ function hasTextSemanticClass(el: Element): boolean {
     && !/^lucide(-|$)/.test(className)
     && TEXT_SEMANTIC_CLASS_RE.test(className),
   );
-}
-
-function getRegisteredComponentType(el: Element): string {
-  return (el.getAttribute('data-component') || '').trim();
-}
-
-function isCardRootClass(className: string): boolean {
-  return CARD_ROOT_CLASS_NAMES.has(className) || /(^|[-_])card($|--)/i.test(className);
 }
 
 function hasStructuralContainerClass(el: Element): boolean {
@@ -834,193 +769,6 @@ function getSameStateEls(el: Element): Element[] {
   return queryByClasses(el, getStateClasses(el));
 }
 
-type InspectorComponentMeta = {
-  name: string;
-  type: string;
-  layer: 'Component' | 'Primitive';
-  variant: string;
-  state: string;
-};
-
-function classIncludes(classes: string[], pattern: RegExp): boolean {
-  return classes.some(className => pattern.test(className));
-}
-
-function inferVariantFromClasses(classes: string[]): string {
-  const variantClass = classes.find(className =>
-    /(^|[-_])(primary|secondary|ghost|text|link|outline|solid|soft|danger|success|warning)([-_]|$)/i.test(className),
-  );
-  if (!variantClass) return 'default';
-  const match = variantClass.match(/primary|secondary|ghost|text|link|outline|solid|soft|danger|success|warning/i);
-  return match?.[0].toLowerCase() ?? 'default';
-}
-
-function inferStateFromElement(el: Element, classes: string[]): string {
-  if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return 'disabled';
-  const stateClass = classes.find(isStateClass);
-  if (!stateClass) return 'default';
-  return stateClass.replace(/^(is-|has-|state-)/, '').replace(/^.+--/, '');
-}
-
-function getComponentStateLabel(state: string): string {
-  const map: Record<string, string> = {
-    default: '默认',
-    selected: '选中',
-    active: '激活',
-    disabled: '禁用',
-    open: '展开',
-    current: '当前',
-  };
-  return map[state] ?? state;
-}
-
-function getInspectorComponentMeta(el: Element): InspectorComponentMeta | null {
-  const tag = el.tagName.toLowerCase();
-  const classes = getClasses(el);
-  const componentClasses = getComponentClasses(el);
-  const registeredComponentType = getRegisteredComponentType(el);
-
-  if (registeredComponentType) {
-    const type = registeredComponentType;
-    return {
-      name: componentClasses[0] ?? type,
-      type,
-      layer: 'Component',
-      variant: inferVariantFromClasses(classes),
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  if (tag === 'svg' && classes.includes('lucide')) {
-    const iconClass = classes.find(className => /^lucide-/.test(className));
-    return {
-      name: iconClass ?? 'lucide',
-      type: 'Icon',
-      layer: 'Primitive',
-      variant: iconClass ? iconClass.replace(/^lucide-/, '') : 'default',
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  if (tag === 'button' || classIncludes(classes, /(^|[-_])(btn|button)([-_]|$)/i)) {
-    const name = componentClasses.find(className => /(button|btn)/i.test(className)) ?? componentClasses[0] ?? 'button';
-    return {
-      name,
-      type: 'Button',
-      layer: 'Component',
-      variant: inferVariantFromClasses(classes),
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  if (classes.some(isCardRootClass)) {
-    return {
-      name: componentClasses.find(className => isCardRootClass(className)) ?? componentClasses[0] ?? 'card',
-      type: 'Card',
-      layer: 'Component',
-      variant: inferCardVariant(classes),
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  if (tag === 'form' || classIncludes(classes, /(^|[-_])(form|form-section|field-group)([-_]|$)/i)) {
-    return {
-      name: componentClasses.find(className => /form/i.test(className)) ?? componentClasses[0] ?? 'form',
-      type: 'Form',
-      layer: 'Component',
-      variant: 'default',
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
-    return {
-      name: componentClasses[0] ?? tag,
-      type: 'Control',
-      layer: 'Primitive',
-      variant: tag,
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  if (classIncludes(classes, /(^|[-_])(badge|tag|chip)([-_]|$)/i)) {
-    return {
-      name: componentClasses[0] ?? 'badge',
-      type: 'Badge',
-      layer: 'Component',
-      variant: inferBadgeStatus(classes),
-      state: inferStateFromElement(el, classes),
-    };
-  }
-
-  return null;
-}
-
-const COMPONENT_ATTRIBUTE_ONLY_NAMES_BY_TYPE: Record<string, Set<string>> = {
-  button: new Set([
-    'primary',
-    'secondary',
-    'ghost',
-    'text',
-    'link',
-    'outline',
-    'solid',
-    'soft',
-    'danger',
-    'success',
-    'warning',
-  ]),
-  badge: new Set([
-    'default',
-    'progress',
-    'processing',
-    'info',
-    'done',
-    'success',
-    'complete',
-    'completed',
-    'warning',
-    'warn',
-    'danger',
-    'error',
-    'destructive',
-  ]),
-};
-
-function getControlDisplayName(meta: InspectorComponentMeta): string {
-  const controlType = meta.variant && meta.variant !== 'default' ? meta.variant : meta.type.toLowerCase();
-  for (const suffix of ['input', 'textarea', 'select']) {
-    const tail = `-${suffix}`;
-    if (meta.name.endsWith(tail)) {
-      const base = meta.name.slice(0, -tail.length);
-      return base ? `${suffix}-${base}` : suffix;
-    }
-  }
-  return meta.name === controlType ? controlType : `${controlType}-${meta.name}`;
-}
-
-function getComponentDisplayName(meta: InspectorComponentMeta): string {
-  if (meta.type === 'Control') return getControlDisplayName(meta);
-  if (meta.layer === 'Primitive') return meta.name;
-  const type = meta.type.toLowerCase();
-  const suffixes = type === 'button'
-    ? ['button', 'btn']
-    : type === 'badge'
-    ? ['badge', 'tag', 'chip']
-    : [type];
-
-  for (const suffix of suffixes) {
-    const tail = `-${suffix}`;
-    if (meta.name.endsWith(tail)) {
-      const base = meta.name.slice(0, -tail.length);
-      if (COMPONENT_ATTRIBUTE_ONLY_NAMES_BY_TYPE[type]?.has(base.toLowerCase())) return type;
-      return base ? `${type}-${base}` : meta.name;
-    }
-  }
-
-  return meta.name.startsWith(`${type}-`) ? meta.name : `${type}-${meta.name}`;
-}
-
 const SEMANTIC_TAG_DISPLAY_NAMES: Record<string, string> = {
   h1: '页面标题',
   h2: '章节标题',
@@ -1066,12 +814,11 @@ function getTargetDisplayLabel(el: Element, meta: InspectorComponentMeta | null 
     : getElementDisplayName(el, meta);
 }
 
-type ButtonVariantKey = 'primary' | 'secondary' | 'ghost' | 'text';
+
 type ButtonSizeKey = 's' | 'm' | 'l';
 type IconColorKey = 'default' | 'muted' | 'brand' | 'success' | 'warning' | 'danger';
-type BadgeStatusKey = 'default' | 'progress' | 'success' | 'warning' | 'danger';
-type CardVariantKey = 'default' | 'compact' | 'floating' | 'emphasis';
-type ComponentSizeKind = 'button' | 'icon' | 'badge';
+
+
 type DesignLibraryTab = 'tokens' | 'components' | 'changes' | 'usage';
 type DesignLibraryTokenUsageFilter = 'all' | 'used' | 'unused' | 'unknown';
 type DesignLibraryCrudAction = 'create' | 'update' | 'delete';
@@ -1114,7 +861,8 @@ type LibraryComponentItem = {
   selector: string;
   status: string;
   preview?: DevInspectorComponentPreview;
-  source?: 'system' | 'custom' | 'draft';
+  mapping?: DevInspectorComponentMapping;
+  source?: 'system' | 'mapping' | 'custom' | 'draft';
 };
 
 type LibraryComponentFormDraft = {
@@ -1272,101 +1020,6 @@ function getLibraryComponentVariantTokenRefs(component: LibraryComponentItem, va
   return Array.from(refs);
 }
 
-type ComponentTextSlotDefinition = {
-  key: string;
-  label: string;
-  selector: string;
-};
-
-type ComponentCapability = {
-  type: string;
-  editableText?: boolean;
-  textSlots?: ComponentTextSlotDefinition[];
-  childSlots?: ComponentTextSlotDefinition[];
-  variantKind?: 'button' | 'card';
-  statusKind?: 'badge';
-  colorKind?: 'icon';
-  sizeKind?: ComponentSizeKind;
-};
-
-const CARD_EDITABLE_TEXT_SLOTS: ComponentTextSlotDefinition[] = [
-  {
-    key: 'title',
-    label: '标题',
-    selector: '[data-di-slot="title"], .task-title, .card-title, h1, h2, h3',
-  },
-  {
-    key: 'description',
-    label: '说明文',
-    selector: '[data-di-slot="description"], .card-desc, .card-description, p',
-  },
-];
-
-const CARD_CHILD_SLOTS: ComponentTextSlotDefinition[] = [
-  {
-    key: 'status',
-    label: '标签',
-    selector: '[data-di-slot="status"], .status-badge, .badge, .tag, .chip',
-  },
-];
-
-const FORM_CHILD_SLOTS: ComponentTextSlotDefinition[] = [
-  {
-    key: 'primary-input',
-    label: '输入框',
-    selector: '[data-di-slot="primary-input"], .demo-input, input',
-  },
-  {
-    key: 'description-input',
-    label: '说明输入',
-    selector: '[data-di-slot="description-input"], .demo-textarea, textarea',
-  },
-  {
-    key: 'cancel-action',
-    label: '取消按钮',
-    selector: '[data-di-slot="cancel-action"], .ghost-button',
-  },
-  {
-    key: 'submit-action',
-    label: '提交按钮',
-    selector: '[data-di-slot="submit-action"], .primary-btn',
-  },
-];
-
-const COMPONENT_CAPABILITIES: Record<string, ComponentCapability> = {
-  Button: {
-    type: 'Button',
-    editableText: true,
-    variantKind: 'button',
-    sizeKind: 'button',
-  },
-  Icon: {
-    type: 'Icon',
-    colorKind: 'icon',
-    sizeKind: 'icon',
-  },
-  Badge: {
-    type: 'Badge',
-    editableText: true,
-    statusKind: 'badge',
-    sizeKind: 'badge',
-  },
-  Card: {
-    type: 'Card',
-    variantKind: 'card',
-    textSlots: CARD_EDITABLE_TEXT_SLOTS,
-    childSlots: CARD_CHILD_SLOTS,
-  },
-  Form: {
-    type: 'Form',
-    childSlots: FORM_CHILD_SLOTS,
-  },
-};
-
-function getComponentCapability(meta: InspectorComponentMeta | null): ComponentCapability | null {
-  return meta ? COMPONENT_CAPABILITIES[meta.type] ?? null : null;
-}
-
 function getComponentSlotElement(root: Element, slot: ComponentTextSlotDefinition): Element | null {
   try {
     return root.querySelector(slot.selector);
@@ -1389,24 +1042,6 @@ const BUTTON_VARIANT_OPTIONS: { key: ButtonVariantKey; label: string }[] = [
   { key: 'text', label: '文字' },
 ];
 
-const BUTTON_VARIANT_CLASS_BY_KEY: Record<ButtonVariantKey, string> = {
-  primary: 'primary-btn',
-  secondary: 'secondary-button',
-  ghost: 'ghost-button',
-  text: 'text-button',
-};
-
-const BUTTON_VARIANT_CLASS_NAMES = new Set([
-  ...Object.values(BUTTON_VARIANT_CLASS_BY_KEY),
-  'secondary-btn',
-  'outline-button',
-  'outline-btn',
-  'btn-primary',
-  'btn-secondary',
-  'btn-ghost',
-  'btn-text',
-]);
-
 const BUTTON_SIZE_OPTIONS: { key: ButtonSizeKey; label: string; minHeight: string; padding: string; fontSize: string }[] = [
   { key: 's', label: 'S', minHeight: '34px', padding: '0 16px', fontSize: '13px' },
   { key: 'm', label: 'M', minHeight: '42px', padding: '0 24px', fontSize: '14px' },
@@ -1417,10 +1052,6 @@ function normalizeButtonVariant(variant: string): ButtonVariantKey {
   return BUTTON_VARIANT_OPTIONS.some(option => option.key === variant)
     ? variant as ButtonVariantKey
     : 'secondary';
-}
-
-function getButtonText(el: Element): string {
-  return (el.textContent ?? '').trim();
 }
 
 function getButtonVariantClass(el: Element): string {
@@ -1573,13 +1204,7 @@ const BADGE_SIZE_OPTIONS: { key: ButtonSizeKey; label: string; minHeight: string
   { key: 'l', label: 'L', minHeight: '28px', padding: '0 14px', fontSize: '13px' },
 ];
 
-function inferBadgeStatus(classes: string[]): BadgeStatusKey {
-  if (classIncludes(classes, /(^|[-_])(progress|processing|info)([-_]|$)/i)) return 'progress';
-  if (classIncludes(classes, /(^|[-_])(done|success|complete|completed)([-_]|$)/i)) return 'success';
-  if (classIncludes(classes, /(^|[-_])(warning|warn)([-_]|$)/i)) return 'warning';
-  if (classIncludes(classes, /(^|[-_])(danger|error|destructive)([-_]|$)/i)) return 'danger';
-  return 'default';
-}
+
 
 function getBadgeStatusClass(el: Element): string {
   const classes = getClasses(el);
@@ -1634,13 +1259,6 @@ const CARD_VARIANT_OPTIONS: { key: CardVariantKey; label: string; modifier?: str
 
 function getCardDisplayLabel(variant: string): string {
   return CARD_VARIANT_OPTIONS.find(option => option.key === variant)?.label ?? variant;
-}
-
-function inferCardVariant(classes: string[]): CardVariantKey {
-  if (classIncludes(classes, /--compact$/i)) return 'compact';
-  if (classIncludes(classes, /--floating$/i)) return 'floating';
-  if (classIncludes(classes, /--emphasis$/i)) return 'emphasis';
-  return 'default';
 }
 
 function getCardVariantClass(el: Element): string {
@@ -1723,6 +1341,7 @@ function getContextualSelectorForScope(el: Element, scope: ScopeMode): string {
 
 function getSelectorForScope(el: Element, scope: ScopeMode): string {
   const classes = scope === 'component' ? getComponentClasses(el) : getStateClasses(el);
+  if (scope === 'current') return getUniqueElementSelector(el, classSelector(classes) || el.tagName.toLowerCase());
   if (classes.length) return classSelector(classes);
   const tag = el.tagName.toLowerCase();
   if (!UNSAFE_GLOBAL_TAGS.has(tag)) return tag;
@@ -2863,7 +2482,7 @@ function getLibraryTokenItems(
 
   Object.entries(tokenMap).forEach(([value, token]) => {
     if (!token || seen.has(`color:${token}:${formatColorDisplay(value)}`)) return;
-    if (!/^#|rgb|hsl/i.test(value.trim())) return;
+    if (!/^(?:#|rgb|hsl)/i.test(value.trim())) return;
     add({
       id: `custom-color:${token}:${value}`,
       category: 'color',
@@ -2921,7 +2540,7 @@ function getLibraryTokenItems(
     source: 'system',
   }));
 
-  tokens.spaceSteps.forEach(step => add({
+  tokens.spaceSteps.filter(step => !isZeroLengthValue(step.val)).forEach(step => add({
     id: `space:${step.label}:${step.val}`,
     category: 'space',
     categoryLabel: '间距',
@@ -2934,7 +2553,7 @@ function getLibraryTokenItems(
     source: 'system',
   }));
 
-  tokens.radiusPresets.forEach(radius => add({
+  tokens.radiusPresets.filter(radius => !isZeroLengthValue(radius.value)).forEach(radius => add({
     id: `radius:${radius.label}:${radius.value}`,
     category: 'radius',
     categoryLabel: '圆角',
@@ -3162,7 +2781,7 @@ export function InspectorPanel({
   onClose: () => void;
 }) {
   const isSecondary = false;
-  const { componentPreviews, endpoints, tokens } = useDevInspectorConfig();
+  const { componentMappings, componentPreviews, endpoints, tokens } = useDevInspectorConfig();
   const {
     colorPalette,
     tokenLabels,
@@ -3224,6 +2843,7 @@ export function InspectorPanel({
   const [alignItemsVal, setAlignItemsVal] = useState('normal');
   const [customRadius, setCustomRadius] = useState('');
   const [scope, setScope]           = useState<ScopeMode>('current');
+  const [pendingContext, setPendingContext] = useState<{ element: Element; scope: ScopeMode }>({ element: targetEl, scope: 'current' });
   const [note, setNote]             = useState('');
   const [textContent, setTextContent] = useState<string | null>(null);
   const [pendingColors, setPendingColors] = useState<Record<string, string>>({});
@@ -3303,6 +2923,7 @@ export function InspectorPanel({
   const [cardVariantClassVal, setCardVariantClassVal] = useState('');
   const [pendingCardVariant, setPendingCardVariant] = useState<CardVariantKey | ''>('');
   const [componentInfoOpen, setComponentInfoOpen] = useState(false);
+  const [componentLayoutOpen, setComponentLayoutOpen] = useState(false);
   const [annotationOpen, setAnnotationOpen] = useState(false);
   const [annotationText, setAnnotationText] = useState('');
   const [componentMakerSourceMode, setComponentMakerSourceMode] = useState<ComponentMakerSourceMode>('new');
@@ -3349,12 +2970,15 @@ export function InspectorPanel({
   const [libraryDeletedComponentIds, setLibraryDeletedComponentIds] = useState<Record<string, string>>({});
   const [customColorVals, setCustomColorVals] = useState<Record<string, string>>({});
   const selectedRef = useRef<Element>(targetEl);
+  const previewHistoryRef = useRef(new PreviewHistory());
   const localDraftsRef = useRef<Record<string, LocalDraftEntry>>({});
+  const draftTargetInfoRef = useRef(new WeakMap<Element, Partial<Record<ScopeMode, DraftTargetInfo>>>());
   const gapTargetRef = useRef<HTMLElement | null>(null); // gap 只作用于当前可产生子项间距的容器
 
   useEffect(() => { modalOpenRef.current = addTokenModal !== null; }, [addTokenModal]);
   useEffect(() => { localDraftsRef.current = localDrafts; }, [localDrafts]);
   useEffect(() => { setComponentInfoOpen(false); }, [selected]);
+  useEffect(() => { setComponentLayoutOpen(false); }, [selected]);
 
   const formatStyleIntentSummary = useCallback((r: any): StyleIntentSummary => ({
     pendingCount: r.pendingCount ?? 0,
@@ -3395,15 +3019,19 @@ export function InspectorPanel({
     refreshStyleIntentSummary();
   }, [refreshStyleIntentSummary]);
 
-  function getDraftTargetInfo(el: Element): Pick<LocalDraftEntry, 'key' | 'selector' | 'targetLabel' | 'scopeLabel'> {
+  function getDraftTargetInfo(el: Element, targetScope: ScopeMode = scope): DraftTargetInfo {
+    const cached = draftTargetInfoRef.current.get(el) ?? {};
+    if (cached[targetScope]) return cached[targetScope]!;
     const componentMeta = getInspectorComponentMeta(el);
-    const selector = getSelectorForScope(el, scope);
-    return {
-      key: `${scope}:${selector}`,
+    const selector = getSelectorForScope(el, targetScope);
+    const info = {
+      key: `${targetScope}:${selector}`,
       selector,
       targetLabel: getTargetDisplayLabel(el, componentMeta),
-      scopeLabel: scope === 'current' ? '当前元素' : '相同元素',
+      scopeLabel: targetScope === 'current' ? '当前元素' : '相同元素',
     };
+    draftTargetInfoRef.current.set(el, { ...cached, [targetScope]: info });
+    return info;
   }
 
   function removeLocalDraftEntry(key: string) {
@@ -3415,15 +3043,8 @@ export function InspectorPanel({
     });
   }
 
-  function getAnnotationTargetInfo(el: Element): Pick<LocalDraftEntry, 'key' | 'selector' | 'targetLabel' | 'scopeLabel'> {
-    const componentMeta = getInspectorComponentMeta(el);
-    const selector = getSelectorForScope(el, 'current');
-    return {
-      key: `current:${selector}`,
-      selector,
-      targetLabel: getTargetDisplayLabel(el, componentMeta),
-      scopeLabel: '当前元素',
-    };
+  function getAnnotationTargetInfo(el: Element): DraftTargetInfo {
+    return getDraftTargetInfo(el, 'current');
   }
 
   function getAnnotationChange(changes: LocalDraftChange[] = []): LocalDraftChange | undefined {
@@ -3465,6 +3086,8 @@ export function InspectorPanel({
   // 选中逻辑
   const selectEl = useCallback((el: Element) => {
     selectedRef.current = el;
+    getDraftTargetInfo(el, 'current');
+    getDraftTargetInfo(el, 'component');
     const rect = el.getBoundingClientRect();
     setPanelPos(calcPanelPos(rect));
     if (el !== targetEl) onTargetChange(el);
@@ -3637,14 +3260,16 @@ export function InspectorPanel({
     setComponentVariantExcludedIds([]);
     setComponentVariantPreviewId('');
     setNewTokenProp(null);
+    setPendingNewToken(null);
     setExpandedColor(null);
     setShowScopeHelp(false);
     setIsEditing(false); // 选中新元素时重置为查看模式
     setSelected(el);
-  }, [onTargetChange, targetEl]);
+    setPendingContext({ element: el, scope });
+  }, [onTargetChange, targetEl, scope]);
 
   // targetEl 变化时读取样式（包含初始化）
-  useEffect(() => { selectEl(targetEl); }, [targetEl]); // eslint-disable-line
+  useEffect(() => { selectEl(targetEl); }, [targetEl, scope]); // eslint-disable-line
 
   // 高亮选中
   useEffect(() => {
@@ -3660,12 +3285,48 @@ export function InspectorPanel({
   }, [selected, scope]);
 
   // ─── 应用改动到 DOM ───────────────────────────────────────────
+  function describePreviewValue(target: Element, prop: string): string {
+    const meta = getInspectorComponentMeta(target);
+    const capability = getComponentCapability(meta);
+    if (prop === 'component-variant') {
+      if (capability?.variantKind === 'card') {
+        const variant = inferCardVariant(getClasses(target));
+        return CARD_VARIANT_OPTIONS.find(option => option.key === variant)?.label ?? variant;
+      }
+      return normalizeButtonVariant(meta?.variant ?? '');
+    }
+    if (prop === 'component-status') return inferBadgeStatus(getClasses(target));
+    if (prop === 'component-color') return inferIconColor(target);
+    if (prop === 'component-size') {
+      return (capability?.sizeKind === 'icon' ? inferIconSize(target) : capability?.sizeKind === 'badge' ? inferBadgeSize(target) : inferButtonSize(target)).toUpperCase();
+    }
+    const value = getComputedStyle(target).getPropertyValue(prop).trim();
+    if (prop === 'box-shadow') return getShadowChangeDisplay(value, getAuthoredStyleValue(target, prop), shadowTokens);
+    if (prop === 'gap' && value === 'normal') return '0px';
+    if (prop === 'translate') {
+      const translate = parseTranslate(value);
+      const base = getPositionBase(target, translate);
+      return formatPositionRecord({ x: base.x + translate.x, y: base.y + translate.y });
+    }
+    return /color$/.test(prop) ? getDisplayLabel(value, tokenMap, colorPalette, tokenLabels).label : value;
+  }
+
+  function previewChange(prop: string, targets: Element[], mutate: () => void, styles: string[] = [], classes = false) {
+    const info = getDraftTargetInfo(selectedRef.current);
+    previewHistoryRef.current.apply(info.key, prop, targets, mutate, {
+      styles, classes, describe: target => describePreviewValue(target, prop),
+    });
+  }
+
   function applyToDOM(changes: { prop: string; val: string }[]) {
     const el = selectedRef.current;
     if (!el) return;
     const targets = getScopeTargets(el, scope);
     changes.forEach(({ prop, val }) => {
-      targets.forEach(t => (t as HTMLElement).style.setProperty(prop, val));
+      const heightProp = prop === 'height' || prop === 'min-height' || prop === 'max-height';
+      previewChange(heightProp ? 'height' : prop, targets, () => {
+        targets.forEach(t => (t as HTMLElement).style.setProperty(prop, val));
+      }, heightProp ? ['height', 'min-height', 'max-height'] : [prop]);
     });
   }
 
@@ -3701,7 +3362,8 @@ export function InspectorPanel({
   function liveApply(prop: string, val: string) {
     if (prop === 'gap' && gapTargetRef.current) {
       if (isNegativeSpacingValue(val)) return;
-      gapTargetRef.current.style.setProperty('gap', val);
+      const targets = getScopeTargets(gapTargetRef.current, scope);
+      previewChange('gap', targets, () => targets.forEach(target => (target as HTMLElement).style.setProperty('gap', val)), ['gap']);
     } else {
       applyToDOM([{ prop, val }]);
     }
@@ -3886,8 +3548,10 @@ export function InspectorPanel({
       const el = selectedRef.current as HTMLElement | null;
       if (el) {
         const targets = getScopeTargets(el, scope);
-        targets.forEach(t => (t as HTMLElement).style.removeProperty('min-height'));
-        targets.forEach(t => (t as HTMLElement).style.removeProperty('max-height'));
+        previewChange('height', targets, () => {
+          targets.forEach(t => (t as HTMLElement).style.removeProperty('min-height'));
+          targets.forEach(t => (t as HTMLElement).style.removeProperty('max-height'));
+        }, ['height', 'min-height', 'max-height']);
       }
     }
     liveApply(prop, cssValue);
@@ -3905,100 +3569,81 @@ export function InspectorPanel({
 
   function updateComponentText(value: string) {
     setComponentTextDraft(value);
-    setPendingComponentText(value === componentTextVal ? null : value);
-    getComponentContentTargets().forEach(target => { target.textContent = value; });
+    setPendingComponentText(value);
+    getComponentContentTargets().forEach(target => { setEditableText(target, value); });
   }
 
   function updateComponentTextSlot(slot: ComponentTextSlotDefinition, value: string) {
     setComponentTextSlotDrafts(prev => ({ ...prev, [slot.key]: value }));
-    setPendingComponentTextSlots(prev => {
-      const next = { ...prev };
-      if (value === componentTextSlotVals[slot.key]) {
-        delete next[slot.key];
-      } else {
-        next[slot.key] = value;
-      }
-      return next;
-    });
+    setPendingComponentTextSlots(prev => ({ ...prev, [slot.key]: value }));
     getComponentContentTargets().forEach(target => {
       const slotEl = getComponentSlotElement(target, slot);
-      if (slotEl) slotEl.textContent = value;
+      if (slotEl) setEditableText(slotEl, value);
     });
   }
 
   function updateComponentVariant(variant: ButtonVariantKey) {
     const targets = getComponentTargets();
-    if (variant === componentVariantVal) {
-      setPendingComponentVariant('');
-      setButtonVariantOnTargets(targets, componentVariantVal, componentVariantClassVal);
-      return;
-    }
     setPendingComponentVariant(variant);
-    setButtonVariantOnTargets(targets, variant);
+    previewChange('component-variant', targets, () => {
+      setButtonVariantOnTargets(targets, variant, variant === componentVariantVal ? componentVariantClassVal : undefined);
+    }, [], true);
   }
 
   function updateComponentSize(size: ButtonSizeKey) {
-    const meta = getInspectorComponentMeta(selectedRef.current);
-    const capability = getComponentCapability(meta);
+    const capability = getComponentCapability(getInspectorComponentMeta(selectedRef.current));
     const targets = getComponentTargets();
-    setPendingComponentSize(size === componentSizeVal ? '' : size);
-    if (size === componentSizeVal) {
-      clearButtonSizeOnTargets(targets);
-      clearIconSizeOnTargets(targets);
-      clearBadgeSizeOnTargets(targets);
-      return;
-    }
-    if (capability?.sizeKind === 'icon') {
-      setIconSizeOnTargets(targets, size);
-      return;
-    }
-    if (capability?.sizeKind === 'badge') {
-      setBadgeSizeOnTargets(targets, size);
-      return;
-    }
-    setButtonSizeOnTargets(targets, size);
+    setPendingComponentSize(size);
+    previewChange('component-size', targets, () => {
+      if (size === componentSizeVal) {
+        if (capability?.sizeKind === 'icon') clearIconSizeOnTargets(targets);
+        else if (capability?.sizeKind === 'badge') clearBadgeSizeOnTargets(targets);
+        else clearButtonSizeOnTargets(targets);
+      } else if (capability?.sizeKind === 'icon') setIconSizeOnTargets(targets, size);
+      else if (capability?.sizeKind === 'badge') setBadgeSizeOnTargets(targets, size);
+      else setButtonSizeOnTargets(targets, size);
+    }, capability?.sizeKind === 'icon' ? ['width', 'height'] : ['min-height', 'padding', 'font-size']);
   }
 
   function updateIconColor(color: IconColorKey) {
     const targets = getComponentTargets();
-    setPendingIconColor(color === iconColorVal ? '' : color);
-    if (color === iconColorVal) {
-      clearIconColorOnTargets(targets);
-      return;
-    }
-    setIconColorOnTargets(targets, color);
+    setPendingIconColor(color);
+    previewChange('component-color', targets, () => {
+      if (color === iconColorVal) clearIconColorOnTargets(targets);
+      else setIconColorOnTargets(targets, color);
+    }, ['color']);
   }
 
   function updateBadgeStatus(status: BadgeStatusKey) {
     const targets = getComponentTargets();
-    if (status === badgeStatusVal) {
-      setPendingBadgeStatus('');
-      setBadgeStatusOnTargets(targets, badgeStatusVal, badgeStatusClassVal);
-      return;
-    }
     setPendingBadgeStatus(status);
-    setBadgeStatusOnTargets(targets, status);
+    previewChange('component-status', targets, () => {
+      setBadgeStatusOnTargets(targets, status, status === badgeStatusVal ? badgeStatusClassVal : undefined);
+    }, [], true);
   }
 
   function updateBadgeStatusOnElement(element: Element, status: BadgeStatusKey) {
     const currentStatus = inferBadgeStatus(getClasses(element));
-    const currentClass = getBadgeStatusClass(element);
-    if (status === currentStatus) {
-      setBadgeStatusOnTargets([element], currentStatus, currentClass);
-      return;
+    const info = getDraftTargetInfo(element, 'current');
+    if (status !== currentStatus) {
+      previewHistoryRef.current.apply(info.key, 'component-status', [element], () => {
+        setBadgeStatusOnTargets([element], status);
+      }, { classes: true });
+      setLocalDrafts(prev => mergeDraftChanges(prev, info, [{
+        prop: 'component-status', from: currentStatus, val: status,
+        fromKey: currentStatus, valueKey: status, label: '标签状态',
+      }], Date.now()));
     }
-    setBadgeStatusOnTargets([element], status);
+    setScope('current');
+    selectEl(element);
   }
 
   function updateCardVariant(variant: CardVariantKey) {
     const targets = getComponentTargets();
-    if (variant === cardVariantVal) {
-      setPendingCardVariant('');
-      setCardVariantOnTargets(targets, cardVariantVal, cardVariantClassVal);
-      return;
-    }
     setPendingCardVariant(variant);
-    setCardVariantOnTargets(targets, variant);
+    previewChange('component-variant', targets, () => {
+      setCardVariantOnTargets(targets, variant, variant === cardVariantVal ? cardVariantClassVal : undefined);
+    }, [], true);
   }
 
   // ─── 保存并修改 ───────────────────────────────────────────────
@@ -5201,7 +4846,7 @@ export function InspectorPanel({
     const actionLabel = params.action === 'create' ? '新增' : params.action === 'update' ? '编辑' : '删除';
     const safeName = params.name.trim() || '未命名';
     const prop = `library-${params.resource}:${params.action}:${safeName}`;
-    const info: Pick<LocalDraftEntry, 'key' | 'selector' | 'targetLabel' | 'scopeLabel'> = {
+    const info: DraftTargetInfo = {
       key: 'library:design-library',
       selector: 'Library / 设计库',
       targetLabel: 'Library / 设计库',
@@ -5462,24 +5107,21 @@ export function InspectorPanel({
       '目标：',
       '1. 扫描现有组件源码，识别组件 type、中文 label、selector、变体、尺寸和 tokenRefs。',
       '2. 优先使用 data-component / registry / 稳定 class；不确定项标为“待确认”。',
-      '3. 输出 componentPreviews registry 或下面这种 JSON 草稿。',
+      '3. 把识别规则写入 src/dev-inspector.config.ts 的 componentMappings；未人工确认前 status 必须是 pending。',
+      '4. 能提供真实 React 预览时，再补 componentPreviews；不要建立第二份 JSON 数据源。',
       '',
-      'JSON 格式：',
-      '{',
-      '  "components": [',
-      '    {',
-      '      "type": "Button",',
-      '      "label": "按钮",',
-      '      "category": "action",',
-      '      "summary": "主按钮、次按钮、弱按钮",',
-      '      "selector": ".button, [data-component=\\"Button\\"]",',
-      '      "variants": ["primary", "secondary", "ghost"],',
-      '      "sizes": ["s", "m", "l"],',
-      '      "tokenRefs": ["--color-brand-primary"],',
-      '      "status": "待确认"',
-      '    }',
-      '  ]',
-      '}',
+      '配置格式：',
+      'componentMappings: [',
+      '  {',
+      '    id: "button",',
+      '    type: "Button",',
+      '    label: "按钮",',
+      '    category: "action",',
+      '    selector: ".button, [data-component=\\"Button\\"]",',
+      '    status: "pending",',
+      '    tokenRefs: ["--color-brand-primary"],',
+      '  },',
+      '],',
       '',
       '约束：请修改源码层接入，不要直接改 dist 产物。',
     ].join('\n');
@@ -5551,98 +5193,36 @@ export function InspectorPanel({
     });
   }
 
-  function buildAiTaskPrompt(params: {
-    entryId?: string;
-    pageLabel: string;
-    targetLabel: string;
-    selector: string;
-    scopeLabel: string;
-    changes: { prop: string; from: string; val: string }[];
-    note?: string;
-  }) {
-    const changes = formatPromptChanges(params.changes);
-    return [
-      `页面：${params.pageLabel}`,
-      '待处理对象：1',
-      `1. 元素：${params.targetLabel}`,
-      `范围：${params.scopeLabel}`,
-      `选择器：${params.selector}`,
-      `类型：${getPromptChangeTypes(params.changes).join(' / ') || 'none'}`,
-      '改动：',
-      changes || '1. 无改动',
-      ...(params.note ? ['补充：', params.note] : []),
-      '给AI：按选择器先定位源码，再判断落为组件样式、token、局部覆盖或实现约束；不要手改 dist。',
-    ].join('\n');
+  function confirmLibraryComponentMapping(item: LibraryComponentItem) {
+    const mapping = item.mapping;
+    if (!mapping || mapping.status !== 'pending') return;
+    const nextItem = {
+      ...item,
+      status: '确认草稿',
+      mapping: { ...mapping, status: 'confirmed' as const },
+      source: 'draft' as const,
+    };
+    setLibraryComponentOverrides(prev => ({ ...prev, [item.id]: nextItem }));
+    recordLibraryCrudChange({
+      resource: 'component',
+      action: 'update',
+      name: mapping.type,
+      from: `${mapping.id} / pending / ${mapping.selector}`,
+      val: `${mapping.id} / confirmed / ${mapping.selector}；写回 src/dev-inspector.config.ts 的 componentMappings，不新建 JSON 数据源`,
+    });
+  }
+
+  const promptFormatters = { getChangeLabel, formatStoredChangeRecordValue };
+
+  function buildAiTaskPrompt(params: Parameters<typeof formatAiTaskPrompt>[0]) {
+    return formatAiTaskPrompt(params, promptFormatters);
   }
 
   function buildAiDraftBasketPrompt(drafts: LocalDraftEntry[]) {
-    const hasComponentSpec = drafts.some(draft => draft.changes.some(change => (
-      change.prop === 'component-spec'
-      || change.prop.startsWith('component-new-variant:')
-      || change.prop.startsWith('component-variant-group:')
-    )));
-    const hasLibraryChange = drafts.some(draft => draft.changes.some(change => change.prop.startsWith('library-')));
-    const mode = hasLibraryChange
-      ? 'library-crud'
-      : hasComponentSpec ? 'component-spec' : 'style-update';
-    const sections = drafts
-      .sort((a, b) => a.updatedAt - b.updatedAt)
-      .map((draft, index) => {
-      const changes = formatPromptChanges(draft.changes);
-        return [
-          `${index + 1}. 元素：${draft.targetLabel}`,
-          `范围：${draft.scopeLabel}`,
-          `选择器：${draft.selector}`,
-          `类型：${getPromptChangeTypes(draft.changes).join(' / ') || 'none'}`,
-          '改动：',
-          changes || '1. 无改动',
-        ].join('\n');
-      })
-      .join('\n\n');
-    const aiHint = hasLibraryChange
-      ? '给AI：先定位正式 token 配置、组件能力表或源码定义，再处理增删改；删除前先检查使用关系；不要手改 dist。'
-      : hasComponentSpec
-      ? '给AI：组件规格和新变体按已确认草稿处理；先定位组件定义、可编辑内容、变体维度和 token 映射；不要手改 dist。'
-      : '给AI：按对象逐一定位源码，再判断落为组件样式、token、局部覆盖或实现约束；不要手改 dist。';
-    return [
-      `页面：${document.title || '当前页面'}（${window.location.href}）`,
-      `待处理对象：${drafts.length}`,
-      sections,
-      ...(note ? ['补充：', note] : []),
-      aiHint,
-    ].join('\n');
-  }
-
-  function getPromptChangeType(prop: string) {
-    if (prop.startsWith('annotation:')) return 'annotation';
-    if (prop === 'component-spec') return 'component-spec';
-    if (prop.startsWith('component-new-variant:')) return 'component-new-variant';
-    if (prop.startsWith('component-variant-group:')) return 'component-variant-group';
-    if (prop.startsWith('library-token:create')) return 'library-token-create';
-    if (prop.startsWith('library-token:update')) return 'library-token-update';
-    if (prop.startsWith('library-token:delete')) return 'library-token-delete';
-    if (prop.startsWith('library-component:create')) return 'library-component-create';
-    if (prop.startsWith('library-component:update')) return 'library-component-update';
-    if (prop.startsWith('library-component:delete')) return 'library-component-delete';
-    return 'style';
-  }
-
-  function getPromptChangeTypes(changes: { prop: string; from: string; val: string }[]) {
-    return Array.from(new Set(changes.map(change => getPromptChangeType(change.prop))));
-  }
-
-  function formatPromptChanges(changes: { prop: string; from: string; val: string }[]) {
-    return changes.map((change, index) => {
-      const type = getPromptChangeType(change.prop);
-      if (type === 'annotation') {
-        return [
-          `${index + 1}. 标注：${change.val || '空'}`,
-        ].join('\n');
-      }
-      return [
-        `${index + 1}. ${getChangeLabel(change.prop)}：${formatStoredChangeRecordValue(change.prop, change.from) || '空'} → ${formatStoredChangeRecordValue(change.prop, change.val) || '空'}`,
-      ].join('\n');
-    }).join('\n');
+    return formatAiDraftBasketPrompt(drafts, {
+      pageLabel: `${document.title || '当前页面'}（${window.location.href}）`,
+      note,
+    }, promptFormatters);
   }
 
   function debugAiPrompt(prompt: string, source: 'single' | 'draft-basket' | 'plugin') {
@@ -5807,14 +5387,23 @@ export function InspectorPanel({
     return formatted.replace(/\s+/g, ' ');
   }
 
-  function getPendingChangeRecords() {
-    const records: { prop: string; from: string; val: string }[] = [];
+  function getPendingChangeRecords(includeUnchanged = false) {
+    const records: LocalDraftChange[] = [];
     const add = (prop: string, from: string, val: string) => {
-      if (normalizeChangeRecordValue(prop, from) === normalizeChangeRecordValue(prop, val)) return;
+      const el = selectedRef.current;
+      const targetScope = isInstanceContentChange(prop) ? 'current' : scope;
+      const originals = previewHistoryRef.current.originalValues(getDraftTargetInfo(el, targetScope).key, prop);
+      const distinct = [...new Set(originals.map(value => normalizeChangeRecordValue(prop, value)))];
+      const mixed = distinct.length > 1;
+      const baseline = originals[0] ?? from;
+      if (!includeUnchanged && !mixed && normalizeChangeRecordValue(prop, baseline) === normalizeChangeRecordValue(prop, val)) return;
       records.push({
         prop,
-        from: formatChangeRecordValue(prop, from),
+        from: mixed ? `混合（${[...new Set(originals.map(value => formatChangeRecordValue(prop, value)))].join(' / ')}）` : formatChangeRecordValue(prop, baseline),
         val: formatChangeRecordValue(prop, val),
+        label: getChangeLabel(prop),
+        fromKey: mixed ? `mixed:${JSON.stringify(distinct)}` : normalizeChangeRecordValue(prop, baseline),
+        valueKey: normalizeChangeRecordValue(prop, val),
       });
     };
     if (pendingFontSize)   add('font-size', fontSizeVal, pendingFontSize);
@@ -5836,7 +5425,7 @@ export function InspectorPanel({
     if (pendingHeight)      add('height', heightVal, pendingHeight);
     if (pendingJustifyContent) add('justify-content', justifyVal, pendingJustifyContent);
     if (pendingAlignItems)     add('align-items', alignItemsVal, pendingAlignItems);
-    if (pendingComponentText !== null && pendingComponentText !== componentTextVal) {
+    if (pendingComponentText !== null) {
       add('component-text', componentTextVal || '空', pendingComponentText || '空');
     }
     for (const [slotKey, nextValue] of Object.entries(pendingComponentTextSlots)) {
@@ -5866,69 +5455,16 @@ export function InspectorPanel({
 
   useEffect(() => {
     const el = selectedRef.current;
-    if (!el) return;
-    const changes = getPendingChangeRecords();
-    const info = getDraftTargetInfo(el);
-    const hasCurrentPendingState = Object.keys(pendingColors).length > 0
-      || !!pendingTextColor
-      || !!pendingRadius
-      || !!pendingShadow
-      || !!pendingBorderColor
-      || !!pendingBorderWidth
-      || !!pendingBorderStyle
-      || !!pendingFontSize
-      || !!pendingFontWeight
-      || !!pendingPadding
-      || !!pendingMargin
-      || !!pendingGap
-      || !!pendingTranslate
-      || !!pendingWidth
-      || !!pendingHeight
-      || !!pendingJustifyContent
-      || !!pendingAlignItems
-      || pendingComponentText !== null
-      || Object.keys(pendingComponentTextSlots).length > 0
-      || !!pendingComponentVariant
-      || !!pendingComponentSize
-      || !!pendingIconColor
-      || !!pendingBadgeStatus
-      || !!pendingCardVariant
-      || !!pendingNewToken;
-    if (changes.length === 0) {
-      if (hasCurrentPendingState) removeLocalDraftEntry(info.key);
-      return;
-    }
-    setLocalDrafts(prev => {
-      const existing = prev[info.key];
-      const existingByProp = new Map(existing?.changes.map(change => [change.prop, change]) ?? []);
-      const mergedByProp = new Map<string, LocalDraftChange>();
-      existing?.changes.forEach(change => mergedByProp.set(change.prop, change));
-      changes.forEach(change => {
-        const previous = existingByProp.get(change.prop);
-        mergedByProp.set(change.prop, {
-          ...change,
-          from: previous?.from ?? change.from,
-        });
-      });
-      const mergedChanges = Array.from(mergedByProp.values());
-      const comparableExisting = existing
-        ? {
-            key: existing.key,
-            selector: existing.selector,
-            targetLabel: existing.targetLabel,
-            scopeLabel: existing.scopeLabel,
-            changes: existing.changes,
-          }
-        : null;
-      const comparableNext = { ...info, changes: mergedChanges };
-      if (JSON.stringify(comparableExisting) === JSON.stringify(comparableNext)) return prev;
-      const nextEntry: LocalDraftEntry = {
-        ...info,
-        changes: mergedChanges,
-        updatedAt: Date.now(),
-      };
-      return { ...prev, [info.key]: nextEntry };
-    });
+    // Selection hydration runs earlier in this commit; do not attach old pending
+    // state to the new ref before React has rendered the new selection snapshot.
+    if (!el || el !== selected || el !== targetEl) return;
+    if (pendingContext.element !== el || pendingContext.scope !== scope) return;
+    const changes = getPendingChangeRecords(true);
+    const current = getDraftTargetInfo(el, 'current');
+    const scoped = getDraftTargetInfo(el, scope);
+    const next = changes.length ? mergeScopedDraftChanges(localDrafts, current, scoped, changes, Date.now()) : localDrafts;
+    previewHistoryRef.current.prune(next);
+    if (next !== localDrafts) setLocalDrafts(next);
   });
 
   function getChangeLabel(prop: string) {
@@ -6026,7 +5562,7 @@ export function InspectorPanel({
     } else if (prop === 'component-text') {
       setPendingComponentText(null);
       setComponentTextDraft(componentTextVal);
-      getComponentContentTargets().forEach(target => { target.textContent = componentTextVal; });
+      getComponentContentTargets().forEach(target => { setEditableText(target, componentTextVal); });
     } else if (prop.startsWith('component-slot:')) {
       const slotKey = prop.replace('component-slot:', '');
       setPendingComponentTextSlots(prev => {
@@ -6039,7 +5575,7 @@ export function InspectorPanel({
       if (slot) {
         getComponentContentTargets().forEach(target => {
           const slotEl = getComponentSlotElement(target, slot);
-          if (slotEl) slotEl.textContent = componentTextSlotVals[slot.key] ?? '';
+          if (slotEl) setEditableText(slotEl, componentTextSlotVals[slot.key] ?? '');
         });
       }
     } else if (prop === 'component-variant') {
@@ -6056,25 +5592,39 @@ export function InspectorPanel({
 
   function getDraftSelectorTargets(selector: string): Element[] {
     try {
-      return Array.from(document.querySelectorAll(selector));
+      return Array.from(document.querySelectorAll(selector)).filter(target => !isInsidePanel(target));
     } catch {
       return [];
     }
   }
 
   function resetDraftChangeOnPage(draft: LocalDraftEntry, change: LocalDraftChange) {
-    const isCurrentDraft = selectedRef.current ? getDraftTargetInfo(selectedRef.current).key === draft.key : false;
+    const targetScope = isInstanceContentChange(change.prop) || change.prop.startsWith('annotation:') ? 'current' : scope;
+    const isCurrentDraft = selectedRef.current ? getDraftTargetInfo(selectedRef.current, targetScope).key === draft.key : false;
     if (isCurrentDraft) clearPendingForProp(change.prop);
-    if (change.prop.startsWith('annotation:')) return;
+    if (change.prop.startsWith('annotation:')) {
+      if (isCurrentDraft) setAnnotationText('');
+      return;
+    }
     if (change.prop.startsWith('library-')) return;
     if (change.prop === 'component-spec' || change.prop.startsWith('component-new-variant:')) return;
+    if (previewHistoryRef.current.restore(draft.key, change.prop)) return;
 
     const targets = getDraftSelectorTargets(draft.selector);
     if (change.prop === 'component-text') {
-      targets.forEach(target => { target.textContent = change.from === '空' ? '' : change.from; });
+      targets.forEach(target => { setEditableText(target, change.from === '空' ? '' : change.from); });
       return;
     }
-    if (change.prop.startsWith('component-slot:')) return;
+    if (change.prop.startsWith('component-slot:')) {
+      const slotKey = change.prop.slice('component-slot:'.length);
+      targets.forEach(target => {
+        const capability = getComponentCapability(getInspectorComponentMeta(target));
+        const slot = capability?.textSlots?.find(item => item.key === slotKey);
+        const slotEl = slot ? getComponentSlotElement(target, slot) : null;
+        if (slotEl) setEditableText(slotEl, change.from === '空' ? '' : change.from);
+      });
+      return;
+    }
     if (change.prop.startsWith('component-')) {
       if (isCurrentDraft) {
         const currentTargets = getComponentTargets();
@@ -6111,6 +5661,7 @@ export function InspectorPanel({
     const draft = localDraftsRef.current[key];
     if (draft) draft.changes.forEach(change => resetDraftChangeOnPage(draft, change));
     removeLocalDraftEntry(key);
+    selectEl(selectedRef.current);
   }
 
   function handleResetLocalDraftChange(key: string, prop: string) {
@@ -6130,6 +5681,7 @@ export function InspectorPanel({
       }
       return next;
     });
+    selectEl(selectedRef.current);
   }
 
   function isPropPending(prop: string): boolean {
@@ -6250,114 +5802,15 @@ export function InspectorPanel({
   function handleReset() {
     const el = selectedRef.current;
     if (!el) return;
-    // 还原所有 inline style 改动
-    const targets = getScopeTargets(el, scope);
-    if (pendingComponentText !== null) {
-      getComponentContentTargets().forEach(t => { t.textContent = componentTextVal; });
-    }
-    const meta = getInspectorComponentMeta(el);
-    const capability = getComponentCapability(meta);
-    for (const slot of capability?.textSlots ?? []) {
-      if (!(slot.key in pendingComponentTextSlots)) continue;
-      getComponentContentTargets().forEach(t => {
-        const slotEl = getComponentSlotElement(t, slot);
-        if (slotEl) slotEl.textContent = componentTextSlotVals[slot.key] ?? '';
-      });
-    }
-    if (pendingComponentVariant) {
-      setButtonVariantOnTargets(targets, componentVariantVal, componentVariantClassVal);
-    }
-    if (pendingComponentSize) {
-      clearButtonSizeOnTargets(targets);
-      clearIconSizeOnTargets(targets);
-      clearBadgeSizeOnTargets(targets);
-    }
-    if (pendingIconColor) {
-      clearIconColorOnTargets(targets);
-    }
-    if (pendingBadgeStatus) {
-      setBadgeStatusOnTargets(targets, badgeStatusVal, badgeStatusClassVal);
-    }
-    if (pendingCardVariant) {
-      setCardVariantOnTargets(targets, cardVariantVal, cardVariantClassVal);
-    }
-    targets.forEach(t => {
-      const hEl = t as HTMLElement;
-      [...Object.keys(pendingColors)].forEach(p => hEl.style.removeProperty(p));
-      if (pendingRadius)      hEl.style.removeProperty('border-radius');
-      if (pendingShadow)      hEl.style.removeProperty('box-shadow');
-      if (pendingBorderColor) hEl.style.removeProperty('border-color');
-      if (pendingBorderWidth) hEl.style.removeProperty('border-width');
-      if (pendingBorderStyle) hEl.style.removeProperty('border-style');
-      if (pendingPadding) hEl.style.removeProperty('padding');
-      if (pendingMargin)  hEl.style.removeProperty('margin');
-      if (pendingGap)     hEl.style.removeProperty('gap');
-      if (pendingTranslate) hEl.style.removeProperty('translate');
-      if (pendingWidth) hEl.style.removeProperty('width');
-      if (pendingHeight) hEl.style.removeProperty('height');
-      if (pendingHeight) hEl.style.removeProperty('min-height');
-      if (pendingHeight) hEl.style.removeProperty('max-height');
-      if (pendingJustifyContent) hEl.style.removeProperty('justify-content');
-      if (pendingAlignItems) hEl.style.removeProperty('align-items');
+    const keys = new Set([getDraftTargetInfo(el, 'current').key, getDraftTargetInfo(el, scope).key]);
+    keys.forEach(key => {
+      const draft = localDraftsRef.current[key];
+      if (draft) draft.changes.forEach(change => resetDraftChangeOnPage(draft, change));
     });
-    if (pendingGap && gapTargetRef.current) {
-      gapTargetRef.current.style.removeProperty('gap');
-    }
-    setPendingColors({});
-    setPendingRadius('');
-    setPendingShadow('');
-    setShadowCustomMode(false);
-    setShowShadowColorDrop(false);
-    setPendingFontSize(''); setPendingFontWeight(''); setPendingTextColor('');
-    setPendingBorderColor(''); setPendingBorderWidth(''); setPendingBorderStyle('');
-    setContainerCustomMode(false);
-    setShowContainerStyleDrop(false);
-    setShowBorderWidthDrop(false);
-    setShowRadiusDrop(false);
-    setPendingPadding(''); setPendingMargin(''); setPendingGap('');
-    setSpaceCustomModes({ padding: false, margin: false, gap: false });
-    setPendingTranslate(null); setPendingWidth(''); setPendingHeight('');
-    setPendingWidthMode(null); setPendingHeightMode(null);
-    setPendingJustifyContent('');
-    setPendingAlignItems('');
-    setSizeDraft({});
-    setComponentTextDraft(componentTextVal);
-    setComponentTextSlotDrafts(componentTextSlotVals);
-    setPendingComponentText(null);
-    setPendingComponentTextSlots({});
-    setPendingComponentVariant('');
-    setPendingComponentSize('');
-    setPendingIconColor('');
-    setPendingBadgeStatus('');
-    setPendingCardVariant('');
+    setLocalDrafts(prev => Object.fromEntries(Object.entries(prev).filter(([key]) => !keys.has(key))));
+    selectEl(el);
+    setAnnotationText('');
     setCustomColorVals({});
-    // 重新读取当前计算值
-    setColors(Object.fromEntries(
-      COLOR_PROPS.map(({ prop }) => [prop, getComputedColor(el, prop)])
-        .filter(([, v]) => v && v !== 'rgba(0, 0, 0, 0)' && v !== 'transparent')
-    ));
-    const cs = getComputedStyle(el);
-    setRadiusVal(getComputedRadius(el));
-    setShadowVal(cs.boxShadow.trim() === 'rgba(0, 0, 0, 0) 0px 0px 0px 0px' ? 'none' : cs.boxShadow.trim());
-    setShadowAuthoredVal(getAuthoredStyleValue(el, 'box-shadow'));
-    const normSpace = (v: string) => {
-      const parts = v.trim().split(' ');
-      return parts.every(p => p === parts[0]) ? parts[0] : v.trim();
-    };
-    setPaddingVal(normSpace(`${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`));
-    setMarginVal(normSpace(`${cs.marginTop} ${cs.marginRight} ${cs.marginBottom} ${cs.marginLeft}`));
-    const g = cs.gap.trim();
-    setGapVal(g === 'normal' ? '0px' : g);
-    const nextTranslate = parseTranslate(cs.translate);
-    setTranslateVal(nextTranslate);
-    setPositionBaseVal(getPositionBase(el, nextTranslate));
-    setWidthVal(cs.width.trim());
-    setHeightVal(cs.height.trim());
-    setWidthMode(inferSizeMode(el, 'width', cs.width.trim()));
-    setHeightMode(inferSizeMode(el, 'height', cs.height.trim()));
-    setJustifyVal(cs.justifyContent.trim() || 'normal');
-    setAlignItemsVal(cs.alignItems.trim() || 'normal');
-    removeLocalDraftEntry(getDraftTargetInfo(el).key);
   }
 
   function handleClose() {
@@ -6536,7 +5989,7 @@ export function InspectorPanel({
       )
       : ''),
   );
-  const panelTitle = '页面样式';
+  const panelTitle = componentMeta ? '组件属性' : '元素样式';
   const activePaddingValue = pendingPadding || paddingVal;
   const activeMarginValue = pendingMargin || marginVal;
   const activeGapValue = pendingGap || gapVal;
@@ -6579,21 +6032,47 @@ export function InspectorPanel({
   const componentPreviewByType = new Map(
     componentPreviews.map(preview => [preview.type.trim().toLowerCase(), preview]),
   );
+  const componentMappingByType = new Map(
+    componentMappings.map(mapping => [mapping.type.trim().toLowerCase(), mapping]),
+  );
+  const getComponentMappingStatusLabel = (mapping?: DevInspectorComponentMapping) => {
+    if (!mapping) return '';
+    return mapping.status === 'confirmed' ? '映射已确认' : '映射待确认';
+  };
   const systemComponentTypes = new Set(Object.keys(COMPONENT_CAPABILITIES).map(type => type.toLowerCase()));
+  const previewComponentTypes = new Set(componentPreviews.map(preview => preview.type.trim().toLowerCase()));
   const buildLibraryComponentItemFromPreview = (preview: DevInspectorComponentPreview): LibraryComponentItem => {
     const type = preview.type.trim() || 'Custom';
-    const category = preview.category ?? getLibraryComponentCategory(type);
+    const mapping = componentMappingByType.get(type.toLowerCase());
+    const category = preview.category ?? mapping?.category ?? getLibraryComponentCategory(type);
     return {
       id: `component-preview:${type}`,
       category,
       categoryLabel: getLibraryComponentCategoryLabel(category),
-      type,
-      label: preview.label || LIBRARY_COMPONENT_LABELS[type] || type,
-      summary: preview.summary || '真实组件预览',
-      selector: preview.selector || `真实组件 ${type}`,
-      status: preview.status || '真实组件',
+      type: mapping?.type || type,
+      label: mapping?.label || preview.label || LIBRARY_COMPONENT_LABELS[type] || type,
+      summary: mapping?.summary || preview.summary || '真实组件预览',
+      selector: mapping?.selector || preview.selector || `真实组件 ${type}`,
+      status: getComponentMappingStatusLabel(mapping) || preview.status || '真实组件',
       preview,
+      mapping,
       source: 'system',
+    };
+  };
+  const buildLibraryComponentItemFromMapping = (mapping: DevInspectorComponentMapping): LibraryComponentItem => {
+    const type = mapping.type.trim() || 'Custom';
+    const category = mapping.category ?? getLibraryComponentCategory(type);
+    return {
+      id: `component-mapping:${mapping.id}`,
+      category,
+      categoryLabel: getLibraryComponentCategoryLabel(category),
+      type,
+      label: mapping.label || LIBRARY_COMPONENT_LABELS[type] || type,
+      summary: mapping.summary || '项目组件映射',
+      selector: mapping.selector,
+      status: getComponentMappingStatusLabel(mapping),
+      mapping,
+      source: 'mapping',
     };
   };
   const componentLibraryItems: LibraryComponentItem[] = [
@@ -6601,17 +6080,19 @@ export function InspectorPanel({
       .map(([type, capability]) => {
         const id = `component:${type}`;
         const registeredPreview = componentPreviewByType.get(type.toLowerCase());
-        const category = registeredPreview?.category ?? getLibraryComponentCategory(type);
+        const mapping = componentMappingByType.get(type.toLowerCase());
+        const category = registeredPreview?.category ?? mapping?.category ?? getLibraryComponentCategory(type);
         const item: LibraryComponentItem = {
           id,
           category,
           categoryLabel: getLibraryComponentCategoryLabel(category),
           type,
-          label: registeredPreview?.label || LIBRARY_COMPONENT_LABELS[type] || type,
-          summary: registeredPreview?.summary || getComponentCapabilitySummary(type, capability),
-          selector: registeredPreview?.selector || (type === 'Icon' ? 'svg.lucide' : `.${type.toLowerCase()}, [data-component="${type}"]`),
-          status: registeredPreview?.status || '已接入',
+          label: mapping?.label || registeredPreview?.label || LIBRARY_COMPONENT_LABELS[type] || type,
+          summary: mapping?.summary || registeredPreview?.summary || getComponentCapabilitySummary(type, capability),
+          selector: mapping?.selector || registeredPreview?.selector || (type === 'Icon' ? 'svg.lucide' : `.${type.toLowerCase()}, [data-component="${type}"]`),
+          status: getComponentMappingStatusLabel(mapping) || registeredPreview?.status || '已接入',
           preview: registeredPreview,
+          mapping,
           source: 'system',
         };
         return libraryComponentOverrides[id] ? { ...item, ...libraryComponentOverrides[id] } : item;
@@ -6623,6 +6104,14 @@ export function InspectorPanel({
         const item = buildLibraryComponentItemFromPreview(preview);
         return libraryComponentOverrides[item.id] ? { ...item, ...libraryComponentOverrides[item.id] } : item;
       })
+      .filter(item => !libraryDeletedComponentIds[item.id]),
+    ...componentMappings
+      .filter(mapping => {
+        const type = mapping.type.trim().toLowerCase();
+        return !systemComponentTypes.has(type) && !previewComponentTypes.has(type);
+      })
+      .map(buildLibraryComponentItemFromMapping)
+      .map(item => libraryComponentOverrides[item.id] ? { ...item, ...libraryComponentOverrides[item.id] } : item)
       .filter(item => !libraryDeletedComponentIds[item.id]),
     ...libraryCustomComponents,
   ];
@@ -6755,6 +6244,16 @@ export function InspectorPanel({
   function renderLibraryComponentPreview(item: LibraryComponentItem, mode: 'card' | 'detail' = 'card') {
     if (item.preview?.variants.length) {
       return renderRegisteredComponentPreview(item, item.preview, mode);
+    }
+
+    if (item.mapping) {
+      return (
+        <div className="di-library-preview-generic" aria-label={`${item.label} 暂无真实预览`}>
+          <ComponentIcon size={22} strokeWidth={2.2} aria-hidden="true" />
+          <strong>暂无真实预览</strong>
+          <span>{item.selector}</span>
+        </div>
+      );
     }
 
     const normalizedType = item.type.trim().toLowerCase();
@@ -7014,19 +6513,20 @@ export function InspectorPanel({
                           placeholder="名称、值、用途"
                         />
                       </label>
-                      <div className="di-library-categories" aria-label="Token 分类">
-                        {LIBRARY_TOKEN_CATEGORIES.map(category => (
-                          <button
-                            type="button"
-                            key={category.key}
-                            className={`di-library-category${libraryTokenCategory === category.key ? ' di-library-category--active' : ''}`}
-                            onClick={() => setLibraryTokenCategory(category.key)}
-                          >
-                            {category.label}
-                            <span className="di-library-category-count">{libraryTokenCategoryCounts[category.key] ?? 0}</span>
-                          </button>
-                        ))}
-                      </div>
+                      <label className="di-library-category-select">
+                        <span>分类</span>
+                        <select
+                          value={libraryTokenCategory}
+                          aria-label="Token 分类"
+                          onChange={event => setLibraryTokenCategory(event.currentTarget.value as LibraryTokenCategory)}
+                        >
+                          {LIBRARY_TOKEN_CATEGORIES.map(category => (
+                            <option key={category.key} value={category.key}>
+                              {category.label}（{libraryTokenCategoryCounts[category.key] ?? 0}）
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
 
                     <div className="di-library-summary">
@@ -7438,7 +6938,7 @@ export function InspectorPanel({
                                 </div>
                               </div>
                               <div className="di-library-workbench-copy-cell">
-                                <code>{getChangeLabel(change.prop)}</code>
+                                <code>{change.label ?? getChangeLabel(change.prop)}</code>
                                 <span>{formatStoredChangeRecordValue(change.prop, change.from)} → {formatStoredChangeRecordValue(change.prop, change.val)}</span>
                               </div>
                               <span className="di-library-workbench-status">{entry.scopeLabel}</span>
@@ -7714,6 +7214,9 @@ export function InspectorPanel({
                           <div className="di-library-detail-actions">
                             <button type="button" onClick={() => copyTextToClipboard(selectedLibraryComponentSpec.selector)}>复制 selector</button>
                             <button type="button" onClick={() => copyTextToClipboard(selectedLibraryComponentSpec.variant.propsLabel || '')}>复制 props</button>
+                            {selectedLibraryComponentSpec.component.mapping?.status === 'pending' ? (
+                              <button type="button" onClick={() => confirmLibraryComponentMapping(selectedLibraryComponentSpec.component)}>确认映射</button>
+                            ) : null}
                             <button type="button" onClick={() => openLibraryComponentEdit(selectedLibraryComponentSpec.component)}>编辑组件</button>
                             <button type="button" onClick={() => deleteLibraryComponent(selectedLibraryComponentSpec.component)}>删除草稿</button>
                           </div>
@@ -7736,6 +7239,9 @@ export function InspectorPanel({
                           </dl>
                           <div className="di-library-detail-actions">
                             <button type="button" onClick={() => copyTextToClipboard(selectedLibraryComponent.selector)}>复制 selector</button>
+                            {selectedLibraryComponent.mapping?.status === 'pending' ? (
+                              <button type="button" onClick={() => confirmLibraryComponentMapping(selectedLibraryComponent)}>确认映射</button>
+                            ) : null}
                             <button type="button" onClick={() => openLibraryComponentEdit(selectedLibraryComponent)}>编辑</button>
                             <button type="button" onClick={() => deleteLibraryComponent(selectedLibraryComponent)}>删除</button>
                           </div>
@@ -8634,12 +8140,33 @@ export function InspectorPanel({
             )}
 
             {componentMeta && (
-              <div className="di-section di-layout-section">
+              <div className={`di-section di-layout-section${componentLayoutOpen ? '' : ' di-layout-section--collapsed'}`}>
                 <div className="di-section-title-row di-section-title-row--action">
-                  <div className="di-section-title">外部布局</div>
-                  {renderSectionReset('layout', '外部布局')}
+                  <div className="di-section-title-group">
+                    <div className="di-section-title">外部布局</div>
+                    {!componentLayoutOpen && (
+                      <span className="di-layout-summary">
+                        {formatLengthControlValue(pendingWidth || widthVal)} × {formatLengthControlValue(pendingHeight || heightVal)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="di-section-title-actions">
+                    {renderSectionReset('layout', '外部布局')}
+                    <button
+                      type="button"
+                      className="di-section-icon-action"
+                      onClick={() => setComponentLayoutOpen(open => !open)}
+                      title={componentLayoutOpen ? '收起外部布局' : '展开外部布局'}
+                      aria-label={componentLayoutOpen ? '收起外部布局' : '展开外部布局'}
+                      aria-expanded={componentLayoutOpen}
+                    >
+                      {componentLayoutOpen
+                        ? <Minus size={14} strokeWidth={2.4} aria-hidden="true" />
+                        : <Plus size={14} strokeWidth={2.4} aria-hidden="true" />}
+                    </button>
+                  </div>
                 </div>
-                <div className="di-layout-grid">
+                {componentLayoutOpen && <div className="di-layout-grid">
                   <div className="di-layout-card di-layout-card--position">
                     <div className="di-layout-card-title">位置</div>
                     <div className="di-position-fields" aria-label="移动组件">
@@ -8709,7 +8236,7 @@ export function InspectorPanel({
                       );
                     })}
                   </div>
-                </div>
+                </div>}
               </div>
             )}
 
@@ -8989,7 +8516,7 @@ export function InspectorPanel({
                       const el = selectedRef.current;
                       if (!el) return;
                       const ts = getScopeTargets(el, scope);
-                      ts.forEach(t => { t.textContent = e.currentTarget.value; });
+                      ts.forEach(t => { setEditableText(t, e.currentTarget.value); });
                     }}
                   />
                 </div>
@@ -9806,7 +9333,7 @@ export function InspectorPanel({
                           {entry.changes.map((change, idx) => (
                             <li className="di-inbox-change-item" key={`${entry.key}-${change.prop}-${idx}`}>
                               <span className="di-inbox-change-text">
-                                {idx + 1}. {getChangeLabel(change.prop)}：{formatStoredChangeRecordValue(change.prop, change.from)} → {formatStoredChangeRecordValue(change.prop, change.val)}
+                                {idx + 1}. {change.label ?? getChangeLabel(change.prop)}：{formatStoredChangeRecordValue(change.prop, change.from)} → {formatStoredChangeRecordValue(change.prop, change.val)}
                               </span>
                               <button
                                 className="di-inbox-icon-btn di-inbox-icon-btn--mini"
@@ -9874,7 +9401,7 @@ export function InspectorPanel({
           <div className={`di-foot${canCreateComponent ? ' di-foot--with-maker' : ' di-foot--without-maker'}`}>
             <div className="di-foot-secondary-actions">
               <button className="di-btn-cancel" onClick={handleReset}>重置</button>
-              <button className="di-btn-cancel" onClick={() => {
+              {!componentMeta && <button className="di-btn-cancel" onClick={() => {
                 const el = selectedRef.current;
                 if (!el) return;
                 // 合并实际值 + pending 改动，pending 优先
@@ -9912,7 +9439,7 @@ export function InspectorPanel({
                 setHasCopied(true);
                 setCopyMsg('已复制 ✓');
                 setTimeout(() => setCopyMsg(''), 1500);
-              }}>{copyMsg || '复制样式'}</button>
+              }}>{copyMsg || '复制样式'}</button>}
               {canCreateComponent && (
                 <button
                   className="di-btn-cancel di-btn-maker"
@@ -9927,13 +9454,12 @@ export function InspectorPanel({
               className="di-btn-save"
               onClick={handleSubmitToAi}
               disabled={!hasPending}
-              style={!hasPending ? { opacity: 0.4, cursor: 'not-allowed' } : {}}
               title="复制一段可直接发给 AI 的任务文本"
             >{renderSubmitLabel(submitMsg)}</button>
           </div>
             );
           })()}
-          {hasCopied && (
+          {hasCopied && !componentMeta && (
             <div className="di-paste-bar">
               <button className="di-btn-paste" onClick={() => {
                 _copiedStyles.forEach(({ prop, val }) => {
@@ -9970,11 +9496,61 @@ export function InspectorPanel({
 
 // ─── 主组件：管理 active + panels 数组 ───────────────────────────
 export default function DevInspector() {
+  const { componentMappings } = useDevInspectorConfig();
   const [active, setActive] = useState(false);
   const [tokenMap, setTokenMap] = useState<Record<string, string>>({});
   const [panels, setPanels] = useState<{ id: string; el: Element }[]>([]);
   const [viewportTick, setViewportTick] = useState(0);
   const modalOpenRef = useRef(false);
+
+  useEffect(() => {
+    const touched: Array<{ element: Element; attribute: string; value: string }> = [];
+    const assignIfMissing = (element: Element, attribute: string, value: string | undefined) => {
+      if (!value || element.hasAttribute(attribute)) return;
+      element.setAttribute(attribute, value);
+      touched.push({ element, attribute, value });
+    };
+
+    const confirmedMappings = componentMappings.filter(mapping => mapping.status === 'confirmed');
+    const applyMappings = (root: ParentNode) => {
+      confirmedMappings.forEach(mapping => {
+        try {
+          const matches = root instanceof Element && root.matches(mapping.selector) ? [root] : [];
+          const descendants = Array.from(root.querySelectorAll(mapping.selector));
+          [...matches, ...descendants].forEach(element => {
+            if (isInsidePanel(element)) return;
+            const explicitType = element.getAttribute('data-component');
+            if (explicitType && explicitType !== mapping.type) return;
+            assignIfMissing(element, 'data-component', mapping.type);
+            assignIfMissing(element, 'data-di-name', mapping.label);
+            assignIfMissing(element, 'data-di-variant', mapping.variant);
+          });
+        } catch (error) {
+          console.warn(`[DevInspector] Invalid component mapping selector: ${mapping.selector}`, error);
+        }
+      });
+    };
+
+    applyMappings(document);
+    const observer = new MutationObserver(mutations => {
+      mutations.forEach(mutation => {
+        if (mutation.type === 'attributes' && mutation.target instanceof Element) {
+          applyMappings(mutation.target);
+        }
+        mutation.addedNodes.forEach(node => {
+          if (node instanceof Element) applyMappings(node);
+        });
+      });
+    });
+    observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      touched.forEach(({ element, attribute, value }) => {
+        if (element.getAttribute(attribute) === value) element.removeAttribute(attribute);
+      });
+    };
+  }, [componentMappings]);
 
   useEffect(() => { setTokenMap(scanTokenMap()); }, []);
 
@@ -10072,6 +9648,10 @@ export default function DevInspector() {
       >
         {active ? '退出' : '编辑'}
       </button>
+
+      {active && !primaryEl && (
+        <div className="di-selection-hint" role="status">请选择页面元素</div>
+      )}
 
       {/* 已选中标签 */}
       {active && primaryEl && (() => {

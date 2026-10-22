@@ -15,6 +15,34 @@
 
 ---
 
+## 2026-10-22
+
+### 收口启动入口、核心状态与真实接入边界
+
+- 改动：统一根目录 dev/dev:demo 启动与参数透传，明确产品和协作规范边界；抽出任务格式化、草稿合并、实例 selector，修复选中切换串单和跨对象内容重置；init 保留宿主配置，doctor 识别 TSX 配置和静态 runtime/CSS 导入。
+- 影响：当前实例任务具备唯一定位，核心状态可回归；已有真实 preview registry 不会被重复初始化清空；生产隔离风险可在诊断阶段发现。真实宿主隔离验证不修改其原目录。
+- 相关文件：`package.json`、`README.md`、`AGENTS.md`、`packages/dev-inspector/src/{DevInspector.tsx,selection.ts,drafts.ts,ai-task.ts}`、`packages/dev-inspector-vite/src/cli.ts`、`tests/`、`docs/TESTING.md`、`docs/CODE_STRUCTURE.md`。
+
+### 分离组件识别与样式，验证真实宿主文案闭环
+
+- 改动：组件识别、能力表和保留子树的文案预览分别独立；外部组件不再继承未经验证的类名编辑器。样式按职责拆为七份，发布仍输出完整 CSS，并补充真实 Arcloom 隔离验收。
+- 影响：带图标按钮修改文案不丢结构，组件语义名不再取工具类；原 CSS 规则和值与层叠顺序保持一致。宿主的预览 → 任务 → 调用处源码修改 → 重载 → 生产隔离已形成可复测记录。
+- 相关文件：`packages/dev-inspector/src/{component-identity.ts,capabilities.ts,content.ts,styles/}`、`packages/dev-inspector/tsup.config.ts`、`scripts/test-consumer-install.mjs`、`tests/inspector-content.test.mjs`、`tests/arcloom-host-acceptance.md`。
+
+### 收口范围分流与可逆预览验收
+
+- 改动：内容与群组样式分别记账，固定宿主上下文 selector 与字段基线；抽出 preview-history 保存跨对象 inline style / class 并恢复重叠预览；子组件状态动作进入实际 Badge 草稿。消费端采用正常安装布局并检查真实动态 import，补齐浏览器动态映射与实际路由首响应证据。
+- 影响：切换范围不迁移草稿，退回原值不清空标注，删除或重置只回滚对应效果；消费端不再因接口可用而漏报 runtime 加载失败。五项长期收口目标形成逐项验收索引。
+- 相关文件：`packages/dev-inspector/src/{DevInspector.tsx,drafts.ts,selection.ts,preview-history.ts}`、`scripts/test-consumer-install.mjs`、`tests/inspector-preview.test.mjs`、`tests/inspector-ui-cases.md`、`tests/cases.md`、`docs/TESTING.md`。
+
+## 2026-07-27
+
+### 建立真实 Vite + React 项目接入闭环
+
+- 改动：Vite 包新增 `dev-inspector init/doctor` CLI，runtime 新增 `defineDevInspectorConfig` 和 `componentMappings` pending / confirmed 确认协议，接入方式改为开发态动态加载，并加入真实 tgz 消费端验收。
+- 影响：外部项目可通过统一命令完成安装、配置和诊断；组件、真实预览和 token 共用 TypeScript 配置 SSOT；生产构建不包含 Inspector；服务端写入限制在项目根目录并校验请求体。
+- 相关文件：`packages/dev-inspector-vite/src/cli.ts`、`packages/dev-inspector-vite/src/index.ts`、`packages/dev-inspector/src/config.ts`、`scripts/test-consumer-install.mjs`、`tests/cli-integration.test.mjs`、包内 README。
+
 ## 2026-05-17
 
 ### 调整产品文档分层

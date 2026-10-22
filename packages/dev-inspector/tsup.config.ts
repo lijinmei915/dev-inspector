@@ -10,9 +10,9 @@ export default defineConfig({
   clean: true,
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   onSuccess: async () => {
-    // CSS 单独拷贝，由消费者通过 '@lijinmei-810/dev-inspector/style.css' 引入
+    // Publish the bundled CSS so source @imports never escape the package.
     copyFileSync(
-      resolve('src/dev-inspector.css'),
+      resolve('dist/index.css'),
       resolve('dist/dev-inspector.css'),
     );
   },

@@ -8,10 +8,13 @@
 
 ## 当前结构
 
-- 代码位置：`TODO`
-- 页面入口：`TODO`
-- 共享组件：`TODO`
-- 逻辑与工具：`TODO`
+- Runtime：`packages/dev-inspector/src/index.ts` 是公共导出，`mount.tsx` 负责挂载，`DevInspectorProvider.tsx` 提供合并后的配置。
+- 面板：`packages/dev-inspector/src/DevInspector.tsx` 保留选择、预览与 React 状态协调；`dev-inspector.css` 按原顺序装配 `styles/` 中的 shell、library、panel、controls、layout、actions、compact，覆盖规则最后加载。
+- 内部逻辑：`selection.ts` 生成唯一实例 selector；`drafts.ts` 定义草稿、作用范围分流与不可变合并；`preview-history.ts` 保存原始 inline style / class，并按草稿与属性恢复重叠预览；`ai-task.ts` 将显式传入的页面、草稿和格式化上下文转成任务文本，不读取 DOM。
+- 组件语义：`component-identity.ts` 负责类名、属性、状态与语义名识别；`capabilities.ts` 承接能力表和内置编辑兼容性；`content.ts` 在保留图标、包装和子组件的前提下预览、恢复文字。
+- 配置与插件：`config.ts` 负责默认配置与类型，`tokens/typography.json` 承接 Inspector 字体层级；`plugins/component-maker.ts` 承接组件制作任务。
+- Vite companion：`packages/dev-inspector-vite/src/index.ts` 承接开发服务接口，`cli.ts` 承接 init/doctor。
+- 本地验证：`packages/demo/src/main.tsx` 是 demo 入口，`demo-components.tsx` 提供真实预览；`tests/` 与 `scripts/test-consumer-install.mjs` 分别承接回归用例和打包消费端验证。
 
 ## 结构规则
 
@@ -21,4 +24,4 @@
 
 ## 待补充
 
-- `TODO`
+- 面板状态协调仍较集中；进一步拆分先经过对应回归，不另建第二份规则源。
