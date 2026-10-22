@@ -17,6 +17,13 @@
 
 ## 2026-10-22
 
+### 移除不可达界面与专用代码
+
+- 改动：移除没有开启入口的旧组件制作整页及变体生成/预览链、未使用 SideInput 和保存回调、空状态与导入；组件制作模块收敛为当前规格格式化，清理 139 条专用 CSS，并启用 TypeScript 未使用声明检查。
+- 影响：公开 API、当前组件创建抽屉、Library 与服务端接口保留；剩余样式规则顺序和值不变。运行时 ESM 与发布 CSS 的未压缩大小分别减少 10.7% / 12.7%。
+- 相关文件：`packages/dev-inspector/src/DevInspector.tsx`、`plugins/component-maker.ts`、`styles/{controls,panel}.css`、`tsconfig.json`、`tests/inspector-ui-cases.md`。
+
+
 ### 收口启动入口、核心状态与真实接入边界
 
 - 改动：统一根目录 dev/dev:demo 启动与参数透传，明确产品和协作规范边界；抽出任务格式化、草稿合并、实例 selector，修复选中切换串单和跨对象内容重置；init 保留宿主配置，doctor 识别 TSX 配置和静态 runtime/CSS 导入。

@@ -15,7 +15,14 @@
 - 当前阻塞：无明确阻塞；Input / Textarea / IconButton 等组合组件尚未进入能力表。
 - 当前授权的五项长期收口目标已验收；后续维持内核与现有回归。新增组件类型或外部能力协议需另定任务范围。
 
-## 本次已完成
+## 最新：代码瘦身
+
+- 用户要求清理不需要的代码；移除 activePlugin 无开启入口的旧组件制作整页、其变体建议/预览/复制任务链，以及未使用的 SideInput、handleSave、局部状态、导入和派生值。当前创建组件抽屉、Library、AI 修改篮、公开 API 和服务端接口保留。
+- 清理 139 条旧界面专用 CSS，涉及两个样式文件；剩余 306 条规则的 selector、声明和顺序经 AST 对比完全一致。四个源码文件净减少约 2,080 行；runtime ESM 未压缩产物减少 10.7%，发布 CSS 减少 12.7%。
+- `noUnusedLocals` / `noUnusedParameters` 已加入正式类型检查。37 项自动测试、真实 tgz 消费端验收、全 workspace 构建通过；浏览器验证组件规格抽屉、修改篮生成、Library 全开、Card 文案预览及重置。
+- 本轮清理整理为独立本地提交，提交号以 git log 为准；前一提交为 `aa8f7e9`。用户明确要求先不 push。`.ai/`、`.project-os/`、`docs/data/` 仍原样保留，未纳入清理。
+
+## 上次收口已完成
 
 - 用户已授权按长期收口路线自主推进。启动入口已修复，保留 dev:demo 并支持端口参数；AGENTS 已区分 DevInspector 产品与 Project OS 协作规范，原有路由和首响应契约区块保持不变。
 - 修复真实浏览器发现的跨对象幻影草稿、当前实例 selector 不唯一和非当前卡片内容插槽重置不恢复；草稿定位在编辑前固定。任务格式化、草稿合并与实例 selector 分别抽到 `ai-task.ts`、`drafts.ts`、`selection.ts`。

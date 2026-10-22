@@ -170,7 +170,7 @@ Inspector 展示名规则：
 
 | 能力 | 输入 | 输出 | 当前边界 |
 |------|------|------|----------|
-| 组件创建 | 当前普通元素、Inspector 展示名、真实 selector、当前文案、容器 / 用途 / 名称 / 使用场景 / 可改内容草稿 | `组件规格` 修改项和 AI 任务文本 | 记录到本次修改篮，不自动创建组件文件；当前复用 `packages/dev-inspector/src/plugins/component-maker.ts` 的格式化与 prompt 逻辑 |
+| 组件创建 | 当前普通元素、Inspector 展示名、真实 selector、当前文案、容器 / 用途 / 名称 / 使用场景 / 可改内容草稿 | `组件规格` 修改项和 AI 任务文本 | 记录到本次修改篮，不自动创建组件文件；当前复用 `packages/dev-inspector/src/plugins/component-maker.ts` 的组件规格格式化逻辑 |
 
 规则：
 

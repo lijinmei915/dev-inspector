@@ -1,31 +1,22 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CircleHelp, Component as ComponentIcon, Library as LibraryIcon, Minus, Plus, RotateCcw, Trash2, Upload, WandSparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, CircleHelp, Component as ComponentIcon, Library as LibraryIcon, Minus, Plus, RotateCcw, Trash2, Upload, WandSparkles, X } from 'lucide-react';
 import './dev-inspector.css';
 import { useDevInspectorConfig } from './DevInspectorProvider';
 import { getUniqueElementSelector } from './selection';
 import { getEditableText as getButtonText, setEditableText } from './content';
 import { PreviewHistory } from './preview-history';
 import { COMPONENT_CAPABILITIES, getComponentCapability } from './capabilities';
-import { getClasses, isStateClass, getComponentClasses, getStateClasses, getRegisteredComponentType, isCardRootClass, classIncludes, inferVariantFromClasses, getComponentStateLabel, getInspectorComponentMeta, getComponentDisplayName, inferCardVariant, inferBadgeStatus, BUTTON_VARIANT_CLASS_BY_KEY, BUTTON_VARIANT_CLASS_NAMES } from './component-identity';
+import { getClasses, isStateClass, getComponentClasses, getStateClasses, getComponentStateLabel, getInspectorComponentMeta, getComponentDisplayName, inferCardVariant, inferBadgeStatus, BUTTON_VARIANT_CLASS_BY_KEY, BUTTON_VARIANT_CLASS_NAMES } from './component-identity';
 import type { InspectorComponentMeta, ButtonVariantKey, CardVariantKey, BadgeStatusKey } from './component-identity';
 import type { ComponentCapability, ComponentTextSlotDefinition } from './capabilities';
 import { buildAiTaskPrompt as formatAiTaskPrompt, buildAiDraftBasketPrompt as formatAiDraftBasketPrompt } from './ai-task';
 import { mergeDraftChanges, mergeScopedDraftChanges, isInstanceContentChange } from './drafts';
 import type { DraftTargetInfo, LocalDraftChange, LocalDraftEntry } from './drafts';
 import type { DevInspectorTokenConfig } from './config';
-import type {
-  ContainerStyleOption,
-  DevInspectorComponentMapping,
-  DevInspectorComponentPreview,
-  DevInspectorComponentPreviewCategory,
-  DevInspectorComponentPreviewVariant,
-  PaletteColor,
-  PaletteGroup,
-  TypographyStyleOption,
-} from './config';
-import { buildComponentMakerPrompt, formatComponentMakerSpecDraft, formatComponentMakerVariantDraft } from './plugins/component-maker';
-import type { ComponentMakerContext, ComponentMakerEditablePart, ComponentMakerSpecDraft, ComponentMakerVariantDraft, ComponentMakerVariantItem } from './plugins/component-maker';
+import type { ContainerStyleOption, DevInspectorComponentMapping, DevInspectorComponentPreview, DevInspectorComponentPreviewCategory, DevInspectorComponentPreviewVariant, PaletteColor, TypographyStyleOption } from './config';
+import { formatComponentMakerSpecDraft } from './plugins/component-maker';
+import type { ComponentMakerEditablePart, ComponentMakerSpecDraft } from './plugins/component-maker';
 
 declare global {
   interface Window {
@@ -157,17 +148,7 @@ type SizeAxis = 'width' | 'height';
 type SizeMode = 'fill' | 'hug' | 'fixed';
 type AlignProp = 'justify-content' | 'align-items';
 type ScopeMode = 'current' | 'component';
-type InspectorPluginMode = 'component-maker';
-type ComponentMakerSourceMode = 'existing' | 'new';
-type ComponentMakerAction = 'create-current' | 'add-slot' | 'create-current-variant' | 'create-other-variant';
 type ComponentCreateResolution = 'reuse' | 'new';
-type ComponentMakerVariantVisual = 'neutral' | 'compact' | 'floating' | 'emphasis' | 'success' | 'warning' | 'danger' | 'disabled' | 'brand' | 'size';
-type ComponentMakerVariantSuggestion = ComponentMakerVariantItem & {
-  id: string;
-  label: string;
-  description: string;
-  visual: ComponentMakerVariantVisual;
-};
 type StyleIntentChange = { prop: string; val: string; from?: string };
 type StyleIntentEntryGroup = { selector: string; changes: StyleIntentChange[] };
 type StyleIntentQueueEntry = {
@@ -194,14 +175,6 @@ const EMPTY_COMPONENT_SPEC_DRAFT: ComponentMakerSpecDraft = {
   variants: '',
   slots: '',
   styleRules: '',
-};
-
-const EMPTY_COMPONENT_VARIANT_DRAFT: ComponentMakerVariantDraft = {
-  dimension: '',
-  name: '',
-  base: '',
-  rules: '',
-  items: [],
 };
 
 const SIZE_OPTIONS: { label: string; mode: SizeMode; value?: string }[] = [
@@ -333,40 +306,6 @@ const COMPONENT_TYPE_OPTIONS: ComponentTypeOption[] = [
   { label: '图标', name: 'Icon', hint: '图形符号', group: 'media', category: '符号', codeName: 'icon', slotLabel: '图标名称' },
   { label: '导航项', name: 'Nav item', hint: '导航入口', group: 'navigation', category: '导航', codeName: 'nav-item', slotLabel: '导航文案' },
   { label: '面包屑项', name: 'Breadcrumb item', hint: '层级导航项', group: 'navigation', category: '导航', codeName: 'breadcrumb-item', slotLabel: '导航文案' },
-];
-
-const COMPONENT_MAKER_ACTION_OPTIONS: { key: ComponentMakerAction; label: string; hint: string }[] = [
-  { key: 'create-current', label: '新建组件', hint: '把当前对象沉淀为默认组件' },
-  { key: 'add-slot', label: '加入组件', hint: '作为组件里的可编辑内容' },
-  { key: 'create-current-variant', label: '新增当前变体', hint: '把当前样式作为该组件新变体' },
-  { key: 'create-other-variant', label: '新增其他变体', hint: '手动定义未出现在页面上的变体' },
-];
-
-const COMPONENT_MAKER_ACTION_LABELS: Record<ComponentMakerAction, string> = Object.fromEntries(
-  COMPONENT_MAKER_ACTION_OPTIONS.map(option => [option.key, option.label]),
-) as Record<ComponentMakerAction, string>;
-
-const COMPONENT_INTERACTION_STATE_OPTIONS: {
-  key: string;
-  label: string;
-  description: string;
-  visual: ComponentMakerVariantVisual;
-}[] = [
-  { key: 'hover', label: '悬停', description: '鼠标悬停反馈', visual: 'floating' },
-  { key: 'pressed', label: '按下', description: '按下瞬间反馈', visual: 'compact' },
-  { key: 'selected', label: '选中', description: '当前选中状态', visual: 'brand' },
-  { key: 'disabled', label: '禁用', description: '不可操作状态', visual: 'disabled' },
-];
-
-const COMPONENT_GENERIC_SIZE_OPTIONS: {
-  key: string;
-  label: string;
-  description: string;
-  visual: ComponentMakerVariantVisual;
-}[] = [
-  { key: 's', label: 'S', description: '小规格', visual: 'compact' },
-  { key: 'm', label: 'M', description: '默认规格', visual: 'size' },
-  { key: 'l', label: 'L', description: '大规格', visual: 'size' },
 ];
 
 const JUSTIFY_OPTIONS = [
@@ -763,10 +702,6 @@ function queryByClasses(el: Element, classes: string[]): Element[] {
 
 function getSameComponentEls(el: Element): Element[] {
   return queryByClasses(el, getComponentClasses(el));
-}
-
-function getSameStateEls(el: Element): Element[] {
-  return queryByClasses(el, getStateClasses(el));
 }
 
 const SEMANTIC_TAG_DISPLAY_NAMES: Record<string, string> = {
@@ -1349,17 +1284,6 @@ function getSelectorForScope(el: Element, scope: ScopeMode): string {
   return contextualSelector || tag;
 }
 
-function canPersistSelector(el: Element, scope: ScopeMode): boolean {
-  const classes = scope === 'component' ? getComponentClasses(el) : getStateClasses(el);
-  if (classes.length) return true;
-  if (el.classList.contains('lucide') || Array.from(el.classList).some(c => /^lucide-/.test(c))) {
-    return getContextualSelectorForScope(el, scope).length > 0;
-  }
-  const tag = el.tagName.toLowerCase();
-  if (!UNSAFE_GLOBAL_TAGS.has(tag)) return true;
-  return getContextualSelectorForScope(el, scope).length > 0;
-}
-
 function isInsidePanel(el: Element): boolean {
   return el.closest('.di-panel') !== null || el.closest('.di-trigger') !== null || el.closest('.di-label') !== null;
 }
@@ -1371,15 +1295,6 @@ function resolveSelectionTarget(raw: Element): Element {
     cursor = cursor.parentElement;
   }
   return raw;
-}
-
-function pickPanelElement(x: number, y: number, panel: HTMLElement, excluded?: Element): Element | null {
-  const stack = document.elementsFromPoint(x, y);
-  return stack.find(el =>
-    el !== excluded &&
-    el !== panel &&
-    panel.contains(el)
-  ) ?? null;
 }
 
 // 扫描 :root CSS 变量，建立 值→token 映射
@@ -1671,76 +1586,6 @@ function matchPreset<T extends { value: string }>(presets: T[], val: string): T 
 function resizeTextareaToContent(el: HTMLTextAreaElement) {
   el.style.height = 'auto';
   el.style.height = `${el.scrollHeight}px`;
-}
-
-// ── SideInput：单格输入，支持 token 下拉 ──────────────────────
-function SideInput({
-  value,
-  onChange,
-  spaceSteps,
-  wide,
-  compact,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  spaceSteps: DevInspectorTokenConfig['spaceSteps'];
-  wide?: boolean;
-  compact?: boolean;
-}) {
-  const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const step = spaceSteps.find(s => s.val === value);
-  const displayLabel = step && step.label !== '无' ? step.label : value === '0px' ? '0' : formatLengthControlValue(value);
-  const displaySub = step && step.label !== '无' ? formatLengthControlValue(value) : null;
-
-  return (
-    <div className={`di-side-combo${wide ? ' di-side-combo--wide' : ''}${compact ? ' di-side-combo--compact' : ''}`}>
-      <div className="di-side-display" ref={triggerRef} onClick={() => {
-        if (triggerRef.current) {
-          const r = triggerRef.current.getBoundingClientRect();
-          // wide 时左对齐，普通时居中
-          setPopupPos({ top: r.bottom + 4, left: wide ? r.left : r.left + r.width / 2 });
-        }
-        setFocused(true); setDraft(value);
-      }}>
-        <span className="di-side-display-label">{displayLabel}</span>
-        {displaySub && <span className="di-side-display-sub">{displaySub}</span>}
-      </div>
-      {focused && (
-        <>
-          <div className="di-side-overlay" onClick={() => setFocused(false)} />
-          <div className="di-side-popup" style={{ top: popupPos.top, left: popupPos.left, transform: wide ? 'none' : 'translateX(-50%)' }}>
-            <input
-              className="di-side-input-edit"
-              value={draft}
-              autoFocus
-              onChange={e => setDraft(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  onChange(normalizeSpacingInput(draft, spaceSteps));
-                  setFocused(false);
-                }
-                if (e.key === 'Escape') setFocused(false);
-              }}
-              placeholder="输入数值…"
-            />
-            <div className="di-side-steps">
-              {spaceSteps.map(s => (
-                <button key={s.val}
-                  className={`di-side-step-item${value === s.val ? ' di-side-step-item--on' : ''}`}
-                  onMouseDown={e => { e.preventDefault(); onChange(s.val); setFocused(false); }}>
-                  <span>{s.label}</span>
-                  {s.val !== '0px' && <span className="di-side-step-sub">{formatLengthControlValue(s.val)}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 type FourSides = { top: string; right: string; bottom: string; left: string };
@@ -2780,7 +2625,6 @@ export function InspectorPanel({
   onTargetChange: (el: Element) => void;
   onClose: () => void;
 }) {
-  const isSecondary = false;
   const { componentMappings, componentPreviews, endpoints, tokens } = useDevInspectorConfig();
   const {
     colorPalette,
@@ -2822,7 +2666,6 @@ export function InspectorPanel({
     '--di-text-tiny-badge-line-height': inspectorTypography.tinyBadge.lineHeight,
     '--di-text-tiny-badge-color': inspectorTypography.tinyBadge.color,
   } as React.CSSProperties;
-  const [isEditing, setIsEditing]   = useState(false);
   const panelElRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected]     = useState<Element>(targetEl);
   const [panelPos, setPanelPos]     = useState(() => calcPanelPos(targetEl.getBoundingClientRect()));
@@ -2896,9 +2739,6 @@ export function InspectorPanel({
   const [pendingJustifyContent, setPendingJustifyContent] = useState('');
   const [pendingAlignItems, setPendingAlignItems] = useState('');
   const [sizeDraft, setSizeDraft] = useState<Partial<Record<SizeAxis, string>>>({});
-  const [newTokenProp, setNewTokenProp]   = useState<string | null>(null);
-  const [newTokenName, setNewTokenName]   = useState('');
-  const [saveMsg, setSaveMsg]             = useState('');
   const [copyMsg, setCopyMsg]             = useState('');
   const [submitMsg, setSubmitMsg]         = useState('');
   const [componentTextVal, setComponentTextVal] = useState('');
@@ -2926,8 +2766,6 @@ export function InspectorPanel({
   const [componentLayoutOpen, setComponentLayoutOpen] = useState(false);
   const [annotationOpen, setAnnotationOpen] = useState(false);
   const [annotationText, setAnnotationText] = useState('');
-  const [componentMakerSourceMode, setComponentMakerSourceMode] = useState<ComponentMakerSourceMode>('new');
-  const [componentMakerAction, setComponentMakerAction] = useState<ComponentMakerAction>('create-current');
   const [componentSpecDraft, setComponentSpecDraft] = useState<ComponentMakerSpecDraft>(EMPTY_COMPONENT_SPEC_DRAFT);
   const [componentCreateOpen, setComponentCreateOpen] = useState(false);
   const [componentCreateContainer, setComponentCreateContainer] = useState<ComponentContainerKey>('page');
@@ -2937,13 +2775,8 @@ export function InspectorPanel({
   const [componentCreatePurpose, setComponentCreatePurpose] = useState('');
   const [componentCreateNameTouched, setComponentCreateNameTouched] = useState(false);
   const [componentCreateResolution, setComponentCreateResolution] = useState<ComponentCreateResolution>('new');
-  const [componentVariantDraft, setComponentVariantDraft] = useState<ComponentMakerVariantDraft>(EMPTY_COMPONENT_VARIANT_DRAFT);
-  const [componentVariantExcludedIds, setComponentVariantExcludedIds] = useState<string[]>([]);
-  const [componentVariantPreviewId, setComponentVariantPreviewId] = useState('');
   const [localDrafts, setLocalDrafts] = useState<Record<string, LocalDraftEntry>>({});
   const [styleIntentSummary, setStyleIntentSummary] = useState<StyleIntentSummary>({ pendingCount: 0, latestPending: null, pendingEntries: [] });
-  const [activePlugin, setActivePlugin] = useState<InspectorPluginMode | null>(null);
-  const [pluginMsg, setPluginMsg] = useState('');
   const [hasCopied, setHasCopied]         = useState(() => _copiedStyles.length > 0);
   const [expandedColor, setExpandedColor] = useState<string | null>(null);
   const [pendingNewToken, setPendingNewToken] = useState<{ cssVar: string; value: string; usage: string } | null>(null);
@@ -2968,7 +2801,6 @@ export function InspectorPanel({
   const [libraryCustomComponents, setLibraryCustomComponents] = useState<LibraryComponentItem[]>([]);
   const [libraryComponentOverrides, setLibraryComponentOverrides] = useState<Record<string, Partial<LibraryComponentItem>>>({});
   const [libraryDeletedComponentIds, setLibraryDeletedComponentIds] = useState<Record<string, string>>({});
-  const [customColorVals, setCustomColorVals] = useState<Record<string, string>>({});
   const selectedRef = useRef<Element>(targetEl);
   const previewHistoryRef = useRef(new PreviewHistory());
   const localDraftsRef = useRef<Record<string, LocalDraftEntry>>({});
@@ -3247,8 +3079,6 @@ export function InspectorPanel({
     setPendingIconColor('');
     setPendingBadgeStatus('');
     setPendingCardVariant('');
-    setComponentMakerSourceMode(selectedComponentMeta ? 'existing' : 'new');
-    setComponentMakerAction(selectedComponentMeta ? 'create-current-variant' : 'create-current');
     setComponentSpecDraft(getComponentMakerSpecDefaults(el));
     const suggestedCreateContainer = getSuggestedComponentContainer(el);
     setComponentCreateContainer(suggestedCreateContainer);
@@ -3256,14 +3086,9 @@ export function InspectorPanel({
     setComponentCreateType(getSuggestedComponentCreatePurposeType(el, suggestedCreateContainer));
     setComponentCreatePurpose(getSuggestedComponentPurpose(el));
     setComponentCreateOpen(false);
-    setComponentVariantDraft(getComponentMakerVariantDefaults(el));
-    setComponentVariantExcludedIds([]);
-    setComponentVariantPreviewId('');
-    setNewTokenProp(null);
     setPendingNewToken(null);
     setExpandedColor(null);
-    setShowScopeHelp(false);
-    setIsEditing(false); // 选中新元素时重置为查看模式
+    setShowScopeHelp(false); // 选中新元素时重置为查看模式
     setSelected(el);
     setPendingContext({ element: el, scope });
   }, [onTargetChange, targetEl, scope]);
@@ -3646,39 +3471,6 @@ export function InspectorPanel({
     }, [], true);
   }
 
-  // ─── 保存并修改 ───────────────────────────────────────────────
-  function handleSave() {
-    const payload = getPendingEntries();
-    if (!payload) return;
-    const { el, pending, entries } = payload;
-
-    if (pending.length === 0 && !note && !newTokenName) {
-      setSaveMsg('无改动');
-      setTimeout(() => setSaveMsg(''), 1500);
-      return;
-    }
-
-    applyToDOM(pending.map(([prop, val]) => ({ prop, val })));
-
-    if (!canPersistSelector(el, scope)) {
-      setSaveMsg('需选中具体类名');
-      setTimeout(() => setSaveMsg(''), 2000);
-      return;
-    }
-
-    fetch(endpoints.applyCss, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ entries }),
-    })
-      .then(r => r.json())
-      .then(r => {
-        setSaveMsg(r.ok ? '已保存 ✓' : '保存失败');
-        setTimeout(() => setSaveMsg(''), 2000);
-      })
-      .catch(() => { setSaveMsg('保存失败'); setTimeout(() => setSaveMsg(''), 2000); });
-  }
-
   async function copyTextToClipboard(text: string): Promise<boolean> {
     if (navigator.clipboard?.writeText) {
       try {
@@ -3696,34 +3488,6 @@ export function InspectorPanel({
     const copied = document.execCommand('copy');
     document.body.removeChild(ta);
     return copied;
-  }
-
-  function getPluginTargetContext(el: Element) {
-    const meta = getInspectorComponentMeta(el);
-    return {
-      meta,
-      label: getTargetDisplayLabel(el, meta),
-      selector: meta ? getSelectorForScope(el, 'component') : getSelectorForScope(el, 'current'),
-    };
-  }
-
-  function getComponentMakerSummary(el: Element): string[] {
-    const meta = getInspectorComponentMeta(el);
-    const capability = getComponentCapability(meta);
-    if (!meta || !capability) return ['当前是普通元素：请判断是否应沉淀为组件、primitive 或保持局部元素。'];
-
-    const lines = [
-      `组件名：${getComponentDisplayName(meta)}`,
-      `类型：${meta.type}`,
-      `变体：${meta.variant || 'default'}`,
-      `状态：${getComponentStateLabel(meta.state)}`,
-    ];
-    const textSlots = capability.textSlots?.map(slot => `${slot.label}=${(getComponentSlotElement(el, slot)?.textContent ?? '').trim() || '空'}`) ?? [];
-    const childSlots = capability.childSlots?.map(slot => `${slot.label}=${(getComponentSlotElement(el, slot)?.textContent ?? '').trim() || '空'}`) ?? [];
-    if (capability.editableText) lines.push(`文案：${getButtonText(el) || '空'}`);
-    if (textSlots.length) lines.push(`可编辑内容：${textSlots.join('；')}`);
-    if (childSlots.length) lines.push(`子组件：${childSlots.join('；')}`);
-    return lines;
   }
 
   function getComponentMakerComponentOptions(current: Element) {
@@ -3763,34 +3527,8 @@ export function InspectorPanel({
     return Array.from(options.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  function getComponentMakerActions(mode: ComponentMakerSourceMode) {
-    return COMPONENT_MAKER_ACTION_OPTIONS.filter(option => {
-      if (mode === 'new') return option.key !== 'add-slot';
-      return option.key !== 'create-current';
-    });
-  }
-
   function syncComponentSpecDraft(updates: Partial<ComponentMakerSpecDraft>) {
     setComponentSpecDraft(prev => ({ ...prev, ...updates }));
-  }
-
-  function updateComponentMakerSourceMode(mode: ComponentMakerSourceMode, fallbackName: string) {
-    const availableActions = getComponentMakerActions(mode);
-    const nextAction = availableActions.some(option => option.key === componentMakerAction)
-      ? componentMakerAction
-      : availableActions[0].key;
-    setComponentMakerSourceMode(mode);
-    setComponentMakerAction(nextAction);
-    syncComponentSpecDraft({
-      sourceMode: mode === 'existing' ? '已有组件' : '新建组件',
-      action: COMPONENT_MAKER_ACTION_LABELS[nextAction],
-      componentName: fallbackName,
-    });
-  }
-
-  function updateComponentMakerAction(action: ComponentMakerAction) {
-    setComponentMakerAction(action);
-    syncComponentSpecDraft({ action: COMPONENT_MAKER_ACTION_LABELS[action] });
   }
 
   function getSuggestedComponentType(el: Element): string {
@@ -3923,24 +3661,6 @@ export function InspectorPanel({
       label,
       path: containerKey ? `${groupLabel} / ${label}` : `${groupLabel} / ${category} / ${label}`,
     };
-  }
-
-  function getSuggestedComponentTypeGroup(el: Element): ComponentTypeGroup {
-    const option = getComponentTypeOption(getSuggestedComponentType(el));
-    if (option) return option.group;
-    const tag = el.tagName.toLowerCase();
-    if (/^h[1-6]$/.test(tag) || tag === 'p' || tag === 'span' || tag === 'strong' || tag === 'em' || tag === 'label' || tag === 'a') return 'text';
-    if (tag === 'button') return 'action';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return 'form';
-    if (tag === 'img' || tag === 'picture' || tag === 'svg') return 'media';
-    if (tag === 'nav') return 'navigation';
-    return 'structure';
-  }
-
-  function getComponentTypeHint(type: string): string {
-    const option = getComponentTypeOption(type);
-    const purpose = getComponentPurposeOption(type);
-    return option ? `${purpose.label} · ${purpose.hint}` : `${purpose.label} · ${purpose.hint}`;
   }
 
   function getComponentNameByType(type: string, el: Element, containerKey?: ComponentContainerKey): string {
@@ -4260,40 +3980,6 @@ export function InspectorPanel({
     };
   }
 
-  function getComponentMakerVariantDefaults(el: Element): ComponentMakerVariantDraft {
-    const meta = getInspectorComponentMeta(el);
-    const capability = getComponentCapability(meta);
-    const dimension = capability?.variantKind === 'card'
-      ? '展示'
-      : capability?.variantKind
-        ? '变体'
-        : capability?.statusKind
-          ? '状态'
-          : capability?.sizeKind
-            ? '尺寸'
-            : '自定义';
-    const base = meta
-      ? capability?.variantKind === 'card'
-        ? getCardDisplayLabel(meta.variant)
-        : meta.variant || getComponentStateLabel(meta.state)
-      : '当前样式';
-    return {
-      dimension,
-      name: '',
-      base,
-      rules: '基于当前组件样式创建新变体；只新增组件 API、token 映射和样式规则，不改业务逻辑。',
-    };
-  }
-
-  function getComponentMakerDimensionDisplayName(dimension: string): string {
-    if (dimension === '状态') return '交互状态';
-    if (dimension === '尺寸') return '大小规格';
-    if (dimension === '展示') return '展示形态';
-    if (dimension === '变体') return '外观变体';
-    if (dimension === '颜色') return '颜色规格';
-    return dimension || '规格';
-  }
-
   function normalizeComponentMakerCodePart(value: string): string {
     return value
       .trim()
@@ -4301,346 +3987,6 @@ export function InspectorPanel({
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .toLowerCase();
-  }
-
-  function getGeneratedComponentMakerVariantName(componentName: string, item: ComponentMakerVariantSuggestion | null): string {
-    const base = normalizeComponentMakerCodePart(componentName) || 'component';
-    const suffix = normalizeComponentMakerCodePart(item?.name || item?.label || 'variant') || 'variant';
-    return `${base}--${suffix}`;
-  }
-
-  function makeComponentMakerVariantSuggestion(item: {
-    id: string;
-    dimension: string;
-    name: string;
-    label: string;
-    base: string;
-    rules: string;
-    description: string;
-    visual: ComponentMakerVariantVisual;
-  }): ComponentMakerVariantSuggestion {
-    return item;
-  }
-
-  function getComponentMakerVariantSuggestions(el: Element): ComponentMakerVariantSuggestion[] {
-    const meta = getInspectorComponentMeta(el);
-    const capability = getComponentCapability(meta);
-    const base = getComponentMakerVariantDefaults(el).base || '当前样式';
-    const cs = getComputedStyle(el);
-    const colorInfo = getDisplayLabel(normalizeColor(cs.color), tokenMap, colorPalette, tokenLabels);
-    const currentStyle = `${formatFontSizeControlValue(cs.fontSize.trim())} / ${cs.fontWeight.trim()} / ${colorInfo.label}`;
-    const withBase = (item: Omit<ComponentMakerVariantSuggestion, 'base'>) => makeComponentMakerVariantSuggestion({
-      ...item,
-      base,
-    });
-
-    if (capability?.type === 'Button') {
-      return [
-        ...BUTTON_VARIANT_OPTIONS.map(option => withBase({
-          id: `button-variant-${option.key}`,
-          dimension: '变体',
-          name: option.key,
-          label: option.label,
-          description: '按钮外观分支',
-          rules: `补齐 ${option.label} 的默认、hover、focus-visible 和 disabled 视觉规则。`,
-          visual: option.key === 'primary' ? 'brand' : option.key === 'ghost' ? 'neutral' : option.key === 'text' ? 'compact' : 'floating',
-        })),
-        ...BUTTON_SIZE_OPTIONS.map(option => withBase({
-          id: `button-size-${option.key}`,
-          dimension: '尺寸',
-          name: option.key.toUpperCase(),
-          label: option.label,
-          description: `${option.minHeight} 高度规格`,
-          rules: `新增 ${option.label} 尺寸：高度 ${option.minHeight}，内边距 ${option.padding}，字号 ${option.fontSize}。`,
-          visual: 'size',
-        })),
-        withBase({
-          id: 'button-state-disabled',
-          dimension: '状态',
-          name: 'disabled',
-          label: '禁用',
-          description: '不可点击状态',
-          rules: '新增 disabled 状态：降低对比度，保留可读性，并禁止 hover 强反馈。',
-          visual: 'disabled',
-        }),
-      ];
-    }
-
-    if (capability?.type === 'Badge') {
-      return [
-        ...BADGE_STATUS_OPTIONS.map(option => withBase({
-          id: `badge-status-${option.key}`,
-          dimension: '状态',
-          name: option.key,
-          label: option.label,
-          description: '标签语义状态',
-          rules: `补齐 ${option.label} 标签状态：背景、文字色、边框色优先复用语义 token。`,
-          visual: option.key === 'success' ? 'success' : option.key === 'warning' ? 'warning' : option.key === 'danger' ? 'danger' : option.key === 'progress' ? 'brand' : 'neutral',
-        })),
-        ...BADGE_SIZE_OPTIONS.map(option => withBase({
-          id: `badge-size-${option.key}`,
-          dimension: '尺寸',
-          name: option.key.toUpperCase(),
-          label: option.label,
-          description: `${option.minHeight} 标签尺寸`,
-          rules: `新增 ${option.label} 尺寸：高度 ${option.minHeight}，内边距 ${option.padding}，字号 ${option.fontSize}。`,
-          visual: 'size',
-        })),
-      ];
-    }
-
-    if (capability?.type === 'Card') {
-      return [
-        ...CARD_VARIANT_OPTIONS.filter(option => option.key !== 'default').map(option => withBase({
-          id: `card-display-${option.key}`,
-          dimension: '展示',
-          name: option.key,
-          label: option.label,
-          description: '卡片展示形态',
-          rules: `新增 ${option.label} 展示：基于当前卡片结构调整容器、阴影、间距和标题层级；可编辑内容保持不变。`,
-          visual: option.key === 'compact' ? 'compact' : option.key === 'floating' ? 'floating' : option.key === 'emphasis' ? 'emphasis' : 'neutral',
-        })),
-        ...COMPONENT_INTERACTION_STATE_OPTIONS.map(option => withBase({
-          id: `card-state-${option.key}`,
-          dimension: '状态',
-          name: option.key,
-          label: option.label,
-          description: option.description,
-          rules: `新增 ${option.label} 交互状态：保留卡片结构，只调整视觉反馈和可访问状态。`,
-          visual: option.visual,
-        })),
-        ...COMPONENT_GENERIC_SIZE_OPTIONS.map(option => withBase({
-          id: `card-size-${option.key}`,
-          dimension: '尺寸',
-          name: option.key,
-          label: option.label,
-          description: option.description,
-          rules: `新增 ${option.label} 大小规格：基于当前卡片调整内边距、最小高度和文字层级。`,
-          visual: option.visual,
-        })),
-      ];
-    }
-
-    if (capability?.type === 'Icon') {
-      return [
-        ...ICON_COLOR_OPTIONS.map(option => withBase({
-          id: `icon-color-${option.key}`,
-          dimension: '颜色',
-          name: option.key,
-          label: option.label,
-          description: '图标语义色',
-          rules: `新增 ${option.label} 图标颜色映射：${option.value}。`,
-          visual: option.key === 'success' ? 'success' : option.key === 'warning' ? 'warning' : option.key === 'danger' ? 'danger' : option.key === 'brand' ? 'brand' : 'neutral',
-        })),
-        ...ICON_SIZE_OPTIONS.map(option => withBase({
-          id: `icon-size-${option.key}`,
-          dimension: '尺寸',
-          name: option.key.toUpperCase(),
-          label: option.label,
-          description: `${option.size} 图标尺寸`,
-          rules: `新增 ${option.label} 图标尺寸：宽高 ${option.size}。`,
-          visual: 'size',
-        })),
-      ];
-    }
-
-    const target = meta ? getComponentDisplayName(meta) : getElementDisplayName(el, meta);
-    return [
-      withBase({
-        id: 'generic-default',
-        dimension: '展示',
-        name: 'default',
-        label: '默认',
-        description: currentStyle,
-        rules: `沉淀 ${target} 的当前样式为默认态：${currentStyle}。`,
-        visual: 'neutral',
-      }),
-      withBase({
-        id: 'generic-compact',
-        dimension: '展示',
-        name: 'compact',
-        label: '紧凑',
-        description: '压缩空间',
-        rules: '基于当前样式生成紧凑形态：字号、间距或高度降低一档，保持可读。',
-        visual: 'compact',
-      }),
-      withBase({
-        id: 'generic-emphasis',
-        dimension: '展示',
-        name: 'emphasis',
-        label: '强调',
-        description: '增强重点',
-        rules: '基于当前样式生成强调形态：提升字重或语义色，不改变业务内容。',
-        visual: 'emphasis',
-      }),
-      withBase({
-        id: 'generic-muted',
-        dimension: '状态',
-        name: 'muted',
-        label: '弱化',
-        description: '降低层级',
-        rules: '基于当前样式生成弱化形态：降低文字色层级或透明度，保留布局。',
-        visual: 'disabled',
-      }),
-      withBase({
-        id: 'generic-size-s',
-        dimension: '尺寸',
-        name: 'S',
-        label: 'S',
-        description: '小尺寸',
-        rules: '基于当前样式生成小尺寸规格，压缩字号、内边距或高度一档。',
-        visual: 'size',
-      }),
-      withBase({
-        id: 'generic-size-l',
-        dimension: '尺寸',
-        name: 'L',
-        label: 'L',
-        description: '大尺寸',
-        rules: '基于当前样式生成大尺寸规格，放大字号、内边距或高度一档。',
-        visual: 'size',
-      }),
-    ];
-  }
-
-  function stripInspectorArtifactsFromPreview(el: Element) {
-    el.classList.remove('di-selected');
-    el.removeAttribute('data-di-panel-role');
-    el.querySelectorAll('*').forEach(child => {
-      child.classList.remove('di-selected');
-      child.removeAttribute('data-di-panel-role');
-    });
-  }
-
-  function applyGenericVariantPreview(el: Element, item: ComponentMakerVariantSuggestion) {
-    if (!(el instanceof HTMLElement)) return;
-    const key = item.name.toLowerCase();
-    if (item.visual === 'compact') {
-      el.style.setProperty('transform', key === 'pressed' ? 'scale(0.98)' : 'scale(0.92)');
-      el.style.setProperty('transform-origin', 'left center');
-    }
-    if (item.visual === 'floating') {
-      el.style.setProperty('box-shadow', '0 12px 28px rgba(15, 23, 42, 0.16)');
-      el.style.setProperty('transform', 'translateY(-2px)');
-      el.style.setProperty('transform-origin', 'left center');
-    }
-    if (item.visual === 'emphasis') {
-      el.style.setProperty('font-weight', '800');
-      el.style.setProperty('color', 'var(--color-text-strong, #0f172a)');
-    }
-    if (item.visual === 'brand') {
-      el.style.setProperty('outline', '2px solid #7c3aed');
-      el.style.setProperty('outline-offset', '2px');
-    }
-    if (item.visual === 'disabled') {
-      el.style.setProperty('opacity', '0.52');
-    }
-    if (item.id.includes('-size-s')) {
-      el.style.setProperty('transform', 'scale(0.92)');
-      el.style.setProperty('transform-origin', 'left center');
-    }
-    if (item.id.includes('-size-l')) {
-      el.style.setProperty('transform', 'scale(1.04)');
-      el.style.setProperty('transform-origin', 'left center');
-    }
-  }
-
-  function applyComponentMakerPreviewVariant(el: Element, item: ComponentMakerVariantSuggestion | null) {
-    if (!item) return;
-    const key = item.name.toLowerCase();
-
-    if (item.id.startsWith('card-display-')) {
-      setCardVariantOnTargets([el], key as CardVariantKey);
-      return;
-    }
-    if (item.id.startsWith('card-state-') || item.id.startsWith('card-size-')) {
-      applyGenericVariantPreview(el, item);
-      return;
-    }
-    if (item.id.startsWith('button-variant-')) {
-      setButtonVariantOnTargets([el], key as ButtonVariantKey);
-      return;
-    }
-    if (item.id.startsWith('button-size-')) {
-      setButtonSizeOnTargets([el], key as ButtonSizeKey);
-      return;
-    }
-    if (item.id.startsWith('badge-status-')) {
-      setBadgeStatusOnTargets([el], key as BadgeStatusKey);
-      return;
-    }
-    if (item.id.startsWith('badge-size-')) {
-      setBadgeSizeOnTargets([el], key as ButtonSizeKey);
-      return;
-    }
-    if (item.id.startsWith('icon-color-')) {
-      setIconColorOnTargets([el], key as IconColorKey);
-      return;
-    }
-    if (item.id.startsWith('icon-size-')) {
-      setIconSizeOnTargets([el], key as ButtonSizeKey);
-      return;
-    }
-
-    applyGenericVariantPreview(el, item);
-  }
-
-  function getComponentMakerLivePreviewHtml(el: Element, item: ComponentMakerVariantSuggestion | null): string {
-    const clone = el.cloneNode(true) as Element;
-    stripInspectorArtifactsFromPreview(clone);
-    applyComponentMakerPreviewVariant(clone, item);
-    clone.classList.add('di-plugin-preview-node');
-    if (clone instanceof HTMLElement) {
-      clone.style.setProperty('max-width', '100%');
-      clone.style.setProperty('box-sizing', 'border-box');
-    }
-    return clone.outerHTML;
-  }
-
-  function getSelectedComponentMakerVariantItems(el: Element): ComponentMakerVariantSuggestion[] {
-    return getComponentMakerVariantSuggestions(el)
-      .filter(item => !componentVariantExcludedIds.includes(item.id));
-  }
-
-  function getActiveComponentMakerVariantDraft(el: Element): ComponentMakerVariantDraft {
-    const selectedItems = getSelectedComponentMakerVariantItems(el);
-    return {
-      ...componentVariantDraft,
-      items: selectedItems,
-      dimension: selectedItems.length === 1 ? selectedItems[0].dimension : componentVariantDraft.dimension,
-      name: selectedItems.length === 1 ? selectedItems[0].name : componentVariantDraft.name,
-      rules: selectedItems.length
-        ? '基于当前选中对象生成一组组件变体草案；选中卡片即为本次要创建的变体。'
-        : componentVariantDraft.rules,
-    };
-  }
-
-  function toggleComponentMakerVariantSuggestion(id: string) {
-    setComponentVariantPreviewId(id);
-    setComponentVariantExcludedIds(prev => (
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    ));
-  }
-
-  function copyPluginPrompt(prompt: string, successMsg: string) {
-    if (!prompt) return;
-    debugAiPrompt(prompt, 'plugin');
-    copyTextToClipboard(prompt)
-      .then(copied => {
-        setPluginMsg(copied ? successMsg : '复制失败');
-        setTimeout(() => setPluginMsg(''), copied ? 2200 : 1800);
-      })
-      .catch(() => {
-        setPluginMsg('复制失败');
-        setTimeout(() => setPluginMsg(''), 1800);
-      });
-  }
-
-  function handleRecordComponentSpecDraft(draftOverride: ComponentMakerSpecDraft = componentSpecDraft) {
-    const nextEntry = buildComponentSpecDraftEntry(draftOverride);
-    setLocalDrafts(prev => ({ ...prev, [nextEntry.key]: nextEntry }));
-    setPluginMsg('组件规格已记录 ✓');
-    setTimeout(() => setPluginMsg(''), 2200);
   }
 
   function buildComponentSpecDraftEntry(draftOverride: ComponentMakerSpecDraft): LocalDraftEntry {
@@ -4675,8 +4021,6 @@ export function InspectorPanel({
     const suggestedName = getComponentNameByType(suggestedType, el, suggestedContainer);
     const existingMatch = getExistingComponentCreateMatch(classification, suggestedName);
     const resolution: ComponentCreateResolution = existingMatch ? 'reuse' : 'new';
-    setComponentMakerSourceMode('new');
-    setComponentMakerAction('create-current');
     setComponentSpecDraft({
       ...defaults,
       sourceMode: resolution === 'reuse' ? '复用已有组件' : '新建组件',
@@ -4793,47 +4137,6 @@ export function InspectorPanel({
     setComponentCreateContainerMenuOpen(false);
     setComponentCreateTypeMenuOpen(false);
     copyDraftEntriesToAi(Object.values(nextDrafts));
-  }
-
-  function handleRecordComponentVariantDraft() {
-    const el = selected;
-    const info = getDraftTargetInfo(el);
-    const selectedItems: ComponentMakerVariantItem[] = isRecognizedComponentVariantFlow
-      ? activeComponentMakerVariantDraft.items ?? []
-      : getSelectedComponentMakerVariantItems(el);
-    if (!selectedItems.length) {
-      setPluginMsg('至少保留一个变体');
-      setTimeout(() => setPluginMsg(''), 1800);
-      return;
-    }
-    const draft = isRecognizedComponentVariantFlow
-      ? activeComponentMakerVariantDraft
-      : getActiveComponentMakerVariantDraft(el);
-    const val = formatComponentMakerVariantDraft(draft);
-    const componentName = isRecognizedComponentVariantFlow
-      ? componentMakerActiveComponentName
-      : componentSpecDraft.componentName.trim() || getElementDisplayName(el);
-    setLocalDrafts(prev => {
-      const existing = prev[info.key];
-      const existingByProp = new Map(existing?.changes.map(change => [change.prop, change]) ?? []);
-      const mergedByProp = new Map<string, LocalDraftChange>();
-      existing?.changes.forEach(change => mergedByProp.set(change.prop, change));
-      const prop = `component-variant-group:${componentName}`;
-      const previous = existingByProp.get(prop);
-      mergedByProp.set(prop, {
-        prop,
-        from: previous?.from ?? '未创建',
-        val,
-      });
-      const nextEntry: LocalDraftEntry = {
-        ...info,
-        changes: Array.from(mergedByProp.values()),
-        updatedAt: Date.now(),
-      };
-      return { ...prev, [info.key]: nextEntry };
-    });
-    setPluginMsg('变体组已记录 ✓');
-    setTimeout(() => setPluginMsg(''), 2200);
   }
 
   function recordLibraryCrudChange(params: {
@@ -5810,7 +5113,6 @@ export function InspectorPanel({
     setLocalDrafts(prev => Object.fromEntries(Object.entries(prev).filter(([key]) => !keys.has(key))));
     selectEl(el);
     setAnnotationText('');
-    setCustomColorVals({});
   }
 
   function handleClose() {
@@ -5831,12 +5133,7 @@ export function InspectorPanel({
     || !!pendingIconColor
     || !!pendingBadgeStatus
     || !!pendingCardVariant;
-  const componentSelector = componentMeta && hasComponentAttrPending && componentSelectorVal
-    ? componentSelectorVal
-    : getSelectorForScope(selected, 'component');
   const componentDisplayName = componentMeta ? getComponentDisplayName(componentMeta) : '';
-  const showComponentVariantMeta = !!componentMeta
-    && (!!componentCapability?.variantKind || componentMeta.variant !== 'default');
   const isTextOnlyTarget = isTextOnlyTargetElement(selected);
   const isPageShellTarget = isPageShellTargetElement(selected);
   const isStructuralContainerTarget = !isPageShellTarget && isStructuralContainerTargetElement(selected);
@@ -5849,14 +5146,6 @@ export function InspectorPanel({
   const activeBadgeStatus = pendingBadgeStatus || badgeStatusVal;
   const activeCardVariant = pendingCardVariant || cardVariantVal;
   const componentSizeOptions = getComponentSizeControlOptions(componentCapability);
-  const componentPrimaryText = pendingComponentText
-    ?? componentTextDraft
-    ?? componentTextVal
-    ?? componentEditableSlots
-      .map(slot => componentTextSlotDrafts[slot.key] || componentTextSlotVals[slot.key] || '')
-      .find(Boolean)
-    ?? textContent
-    ?? '';
   const componentElementInfos: ComponentElementInfo[] = componentMeta ? (() => {
     const items: ComponentElementInfo[] = [];
     const seen = new Set<Element>();
@@ -5902,9 +5191,6 @@ export function InspectorPanel({
       </button>
     ) : null
   );
-  const pluginTargetContext = getPluginTargetContext(selected);
-  const componentMakerComponentOptions = getComponentMakerComponentOptions(selected);
-  const selectedComponentOption = componentMakerComponentOptions.find(option => option.name === componentSpecDraft.componentName);
   const componentCreateSuggestedTypeGroup = selected ? getComponentPurposeOption(componentCreateType || getSuggestedComponentCreatePurposeType(selected)).group : 'structure';
   const componentCreateContainerOption = getComponentContainerOption(componentCreateContainer);
   const componentCreateTypeQuery = normalizeComponentType(componentCreateType);
@@ -5923,54 +5209,6 @@ export function InspectorPanel({
         || normalizeComponentType(option.hint).includes(componentCreateTypeQuery);
     })
     .slice(0, 10);
-  const componentMakerActiveComponentName = selectedComponentOption?.name || componentSpecDraft.componentName || pluginTargetContext.label;
-  const componentMakerActiveComponentType = selectedComponentOption?.type || pluginTargetContext.meta?.type || '组件';
-  const isComponentMakerVariantAction = componentMakerAction === 'create-current-variant' || componentMakerAction === 'create-other-variant';
-  const isRecognizedComponentVariantFlow = Boolean(pluginTargetContext.meta) && isComponentMakerVariantAction;
-  const componentMakerVariantSuggestions = getComponentMakerVariantSuggestions(selected);
-  const multiSelectedComponentMakerVariantSuggestions = componentMakerVariantSuggestions.filter(item => !componentVariantExcludedIds.includes(item.id));
-  const activeComponentMakerVariantPreview = componentMakerVariantSuggestions.find(item => item.id === componentVariantPreviewId)
-    ?? multiSelectedComponentMakerVariantSuggestions[0]
-    ?? componentMakerVariantSuggestions[0]
-    ?? null;
-  const selectedComponentMakerVariantSuggestions = isRecognizedComponentVariantFlow
-    ? (activeComponentMakerVariantPreview ? [activeComponentMakerVariantPreview] : [])
-    : multiSelectedComponentMakerVariantSuggestions;
-  const generatedComponentMakerVariantName = getGeneratedComponentMakerVariantName(componentMakerActiveComponentName, activeComponentMakerVariantPreview);
-  const componentMakerVariantCodeName = componentVariantDraft.name.trim() || generatedComponentMakerVariantName;
-  const componentMakerVariantGroups = componentMakerVariantSuggestions.reduce<Array<[string, ComponentMakerVariantSuggestion[]]>>((groups, item) => {
-    const existing = groups.find(([dimension]) => dimension === item.dimension);
-    if (existing) {
-      existing[1].push(item);
-    } else {
-      groups.push([item.dimension, [item]]);
-    }
-    return groups;
-  }, []);
-  const activeComponentMakerVariantDraft = isComponentMakerVariantAction
-    ? {
-      ...getActiveComponentMakerVariantDraft(selected),
-      items: selectedComponentMakerVariantSuggestions,
-      name: componentMakerVariantCodeName,
-      dimension: activeComponentMakerVariantPreview?.dimension ?? componentVariantDraft.dimension,
-    }
-    : componentVariantDraft;
-  const componentMakerContext: ComponentMakerContext = {
-    pageTitle: document.title || '当前页面',
-    pageUrl: window.location.href,
-    targetLabel: pluginTargetContext.label,
-    selector: pluginTargetContext.selector,
-    scopeLabel: scope === 'current' ? '当前元素' : '相同元素',
-    recognitionLines: getComponentMakerSummary(selected),
-    isRecognizedComponent: Boolean(pluginTargetContext.meta),
-    specDraft: componentSpecDraft,
-    variantDraft: activeComponentMakerVariantDraft,
-  };
-  const componentMakerActions = getComponentMakerActions(componentMakerSourceMode);
-  const componentMakerVariantActionOptions = COMPONENT_MAKER_ACTION_OPTIONS.filter(option =>
-    option.key === 'create-current-variant' || option.key === 'create-other-variant'
-  );
-  const componentMakerLivePreviewHtml = getComponentMakerLivePreviewHtml(selected, activeComponentMakerVariantPreview);
   const canCreateComponent = Boolean(selected) && !componentMeta;
   const componentCreateTargetLabel = selected ? getElementDisplayName(selected, componentMeta) : '当前元素';
   const componentCreateSelector = selected ? getSelectorForScope(selected, 'current') : '';
@@ -5978,7 +5216,6 @@ export function InspectorPanel({
   const componentCreateRulePreview = getComponentCreateStyleRules(componentCreateType, componentCreatePurpose, componentCreateSuggestedTypeGroup, componentCreateContainer)
     .split('；')
     .filter(Boolean);
-  const componentCreateEditableParts = componentSpecDraft.editableParts ?? [];
   const componentCreateExistingMatch = getExistingComponentCreateMatch(
     componentCreateClassification.path,
     componentSpecDraft.componentName || (selected
@@ -7499,7 +6736,7 @@ export function InspectorPanel({
             </div>
           )}
 
-          <div className={`di-body${activePlugin === 'component-maker' ? ' di-body--plugin-page' : ''}`}>
+          <div className="di-body">
 
             {/* 作用范围 */}
             <div className="di-section">
@@ -7528,366 +6765,7 @@ export function InspectorPanel({
               </div>
             </div>
 
-            {activePlugin === 'component-maker' && (
-              <div className="di-section di-plugin-section di-plugin-section--page">
-                <div className="di-plugin-page-head">
-                  <button
-                    type="button"
-                    className="di-plugin-back"
-                    onClick={() => setActivePlugin(null)}
-                  >
-                    <ArrowLeft size={14} strokeWidth={2.1} aria-hidden="true" />
-                    样式面板
-                  </button>
-                  <div className="di-plugin-page-title">
-                    <ComponentIcon size={14} strokeWidth={2.2} aria-hidden="true" />
-                    组件制作
-                  </div>
-                  {pluginMsg && <span className="di-plugin-msg">{pluginMsg}</span>}
-                </div>
-                <div className="di-plugin-panel di-plugin-panel--maker">
-                  {isRecognizedComponentVariantFlow ? (
-                    <div className="di-plugin-maker-compact di-plugin-maker-compact--variant">
-                      <div className="di-plugin-control-row">
-                        <span className="di-plugin-label">组件</span>
-                        <div className="di-plugin-component-main">
-                          <strong>{componentMakerActiveComponentName}</strong>
-                          <span>{componentMakerActiveComponentType}</span>
-                        </div>
-                      </div>
-                      <div className="di-plugin-control-row">
-                        <span className="di-plugin-label">新增</span>
-                        <div className="di-plugin-action-tiles" role="group" aria-label="新增组件变体">
-                          {componentMakerVariantActionOptions.map(option => (
-                            <button
-                              key={option.key}
-                              type="button"
-                              className={`di-plugin-action-tile${componentMakerAction === option.key ? ' di-plugin-action-tile--on' : ''}`}
-                              onClick={() => updateComponentMakerAction(option.key)}
-                              title={option.hint}
-                            >
-                              {option.key === 'create-current-variant' ? '当前变体' : '其他变体'}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="di-plugin-maker-compact">
-                      <div className="di-plugin-control-row">
-                        <span className="di-plugin-label">组件</span>
-                        <div className="di-plugin-component-main">
-                          <strong>{componentMakerActiveComponentName}</strong>
-                          <span>{componentMakerActiveComponentType}</span>
-                        </div>
-                      </div>
-                      <div className="di-plugin-control-row">
-                        <span className="di-plugin-label">归属</span>
-                        <div className="di-plugin-source-toggle" role="group" aria-label="归属组件来源">
-                          <button
-                            type="button"
-                            className={`di-plugin-choice${componentMakerSourceMode === 'existing' ? ' di-plugin-choice--on' : ''}`}
-                            disabled={componentMakerComponentOptions.length === 0}
-                            onClick={() => {
-                              const fallback = selectedComponentOption?.name ?? componentMakerComponentOptions[0]?.name ?? componentSpecDraft.componentName;
-                              updateComponentMakerSourceMode('existing', fallback);
-                            }}
-                          >
-                            已有组件
-                          </button>
-                          <button
-                            type="button"
-                            className={`di-plugin-choice${componentMakerSourceMode === 'new' ? ' di-plugin-choice--on' : ''}`}
-                            onClick={() => updateComponentMakerSourceMode('new', componentSpecDraft.componentName || getElementDisplayName(selected))}
-                          >
-                            新建组件
-                          </button>
-                        </div>
-                      </div>
-                      <div className="di-plugin-control-row di-plugin-control-row--input">
-                        <span className="di-plugin-label">{componentMakerSourceMode === 'existing' ? '选择' : '命名'}</span>
-                        {componentMakerSourceMode === 'existing' ? (
-                          componentMakerComponentOptions.length > 0 ? (
-                            <select
-                              className="di-plugin-inline-input"
-                              value={selectedComponentOption?.name ?? componentMakerComponentOptions[0]?.name ?? ''}
-                              onChange={event => {
-                                const { value } = event.currentTarget;
-                                syncComponentSpecDraft({
-                                  sourceMode: '已有组件',
-                                  componentName: value,
-                                });
-                              }}
-                            >
-                              {componentMakerComponentOptions.map(option => (
-                                <option key={option.name} value={option.name}>
-                                  {option.name} · {option.type} · {option.count}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span className="di-plugin-empty-note">未识别到已有组件，请新建</span>
-                          )
-                        ) : (
-                          <input
-                            className="di-plugin-inline-input"
-                            value={componentSpecDraft.componentName}
-                            placeholder="page-title / card-task"
-                            onChange={event => {
-                              const { value } = event.currentTarget;
-                              syncComponentSpecDraft({
-                                sourceMode: '新建组件',
-                                componentName: value,
-                              });
-                            }}
-                          />
-                        )}
-                      </div>
-                      <div className="di-plugin-control-row">
-                        <span className="di-plugin-label">任务</span>
-                        <div className="di-plugin-action-tiles" role="group" aria-label="组件制作动作">
-                          {componentMakerActions.map(option => (
-                            <button
-                              key={option.key}
-                              type="button"
-                              className={`di-plugin-action-tile${componentMakerAction === option.key ? ' di-plugin-action-tile--on' : ''}`}
-                              onClick={() => updateComponentMakerAction(option.key)}
-                              title={option.hint}
-                            >
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
-                  <div className={`di-plugin-control-card${isRecognizedComponentVariantFlow ? ' di-plugin-control-card--variant-flow' : ''}`}>
-                    {isRecognizedComponentVariantFlow ? (
-                      <div className="di-plugin-variant-workflow">
-                        <label className="di-plugin-control-row di-plugin-control-row--input">
-                          <span className="di-plugin-label">代码名</span>
-                          <input
-                            className="di-plugin-inline-input di-plugin-code-name-input"
-                            value={componentMakerVariantCodeName}
-                            onChange={event => setComponentVariantDraft(prev => ({ ...prev, name: event.currentTarget.value }))}
-                          />
-                        </label>
-
-                        <div className="di-plugin-sandbox-controls di-plugin-sandbox-controls--single">
-                          {componentMakerVariantGroups.map(([dimension, items]) => (
-                            <div className="di-plugin-sandbox-row" key={dimension}>
-                              <span className="di-plugin-label">{getComponentMakerDimensionDisplayName(dimension)}</span>
-                              <div className="di-plugin-sandbox-options">
-                                {items.map(item => {
-                                  const isPreview = activeComponentMakerVariantPreview?.id === item.id;
-                                  return (
-                                    <button
-                                      key={item.id}
-                                      type="button"
-                                      className={`di-plugin-sandbox-option${isPreview ? ' di-plugin-sandbox-option--on di-plugin-sandbox-option--preview' : ''}`}
-                                      aria-pressed={isPreview}
-                                      onClick={() => setComponentVariantPreviewId(item.id)}
-                                      onMouseEnter={() => setComponentVariantPreviewId(item.id)}
-                                      title={item.rules}
-                                    >
-                                      {item.label}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className={`di-plugin-live-preview di-plugin-live-preview--${activeComponentMakerVariantPreview?.visual ?? 'neutral'}`}>
-                          <div className="di-plugin-live-preview-head">
-                            <span className="di-plugin-label">真实预览</span>
-                            <span className="di-plugin-variant-count">{activeComponentMakerVariantPreview?.description ?? '当前组件'}</span>
-                          </div>
-                          <div className="di-plugin-real-preview-frame">
-                            <div
-                              className="di-plugin-real-preview-inner"
-                              dangerouslySetInnerHTML={{ __html: componentMakerLivePreviewHtml }}
-                            />
-                          </div>
-                          <div className="di-plugin-preview-meta">
-                            <strong>{activeComponentMakerVariantPreview?.label ?? '当前'}</strong>
-                            <span>{getComponentMakerDimensionDisplayName(activeComponentMakerVariantPreview?.dimension ?? '变体')}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        {!isComponentMakerVariantAction && (
-                          <div className="di-plugin-control-row">
-                            <span className="di-plugin-label">规格</span>
-                            <span className="di-plugin-value">{COMPONENT_MAKER_ACTION_LABELS[componentMakerAction]}</span>
-                          </div>
-                        )}
-                        {isComponentMakerVariantAction ? (
-                      <div className="di-plugin-variant-sandbox">
-                        {componentMakerComponentOptions.length > 0 && (
-                          <div className="di-plugin-library-row">
-                            <span className="di-plugin-label">组件库</span>
-                            <div className="di-plugin-library-pills" aria-label="页面组件库">
-                              {componentMakerComponentOptions.slice(0, 5).map(option => {
-                                const isCurrent = option.name === (selectedComponentOption?.name ?? componentSpecDraft.componentName);
-                                return (
-                                  <button
-                                    key={option.name}
-                                    type="button"
-                                    className={`di-plugin-library-pill${isCurrent ? ' di-plugin-library-pill--on' : ''}`}
-                                    onClick={() => {
-                                      updateComponentMakerSourceMode('existing', option.name);
-                                      setComponentVariantPreviewId('');
-                                    }}
-                                    title={`${option.name} · ${option.type} · ${option.count}`}
-                                  >
-                                    {option.name}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        <div className={`di-plugin-live-preview di-plugin-live-preview--${activeComponentMakerVariantPreview?.visual ?? 'neutral'}`}>
-                          <div className="di-plugin-live-preview-head">
-                            <span className="di-plugin-label">真实预览</span>
-                            <span className="di-plugin-variant-count">
-                              {selectedComponentMakerVariantSuggestions.length} / {componentMakerVariantSuggestions.length}
-                            </span>
-                          </div>
-                          <div className="di-plugin-real-preview-frame">
-                            <div
-                              className="di-plugin-real-preview-inner"
-                              dangerouslySetInnerHTML={{ __html: componentMakerLivePreviewHtml }}
-                            />
-                          </div>
-                          <div className="di-plugin-preview-meta">
-                            <strong>{activeComponentMakerVariantPreview?.label ?? '当前'}</strong>
-                            <span>{activeComponentMakerVariantPreview?.dimension ?? '变体'}</span>
-                          </div>
-                        </div>
-
-                        <div className="di-plugin-sandbox-controls">
-                          {componentMakerVariantGroups.map(([dimension, items]) => (
-                            <div className="di-plugin-sandbox-row" key={dimension}>
-                              <span className="di-plugin-label">{dimension}</span>
-                              <div className="di-plugin-sandbox-options">
-                                {items.map(item => {
-                                  const isSelected = !componentVariantExcludedIds.includes(item.id);
-                                  const isPreview = activeComponentMakerVariantPreview?.id === item.id;
-                                  return (
-                                    <button
-                                      key={item.id}
-                                      type="button"
-                                      className={`di-plugin-sandbox-option${isSelected ? ' di-plugin-sandbox-option--on' : ''}${isPreview ? ' di-plugin-sandbox-option--preview' : ''}`}
-                                      aria-pressed={isSelected}
-                                      onClick={() => toggleComponentMakerVariantSuggestion(item.id)}
-                                      onMouseEnter={() => setComponentVariantPreviewId(item.id)}
-                                      title={item.rules}
-                                    >
-                                      {item.label}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="di-plugin-selected-variants">
-                          <span className="di-plugin-label">已选</span>
-                          <div className="di-plugin-selected-chip-row">
-                            {selectedComponentMakerVariantSuggestions.length > 0 ? (
-                              selectedComponentMakerVariantSuggestions.map(item => (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  className="di-plugin-selected-chip"
-                                  onClick={() => toggleComponentMakerVariantSuggestion(item.id)}
-                                  title="点击移除"
-                                >
-                                  {item.label}
-                                </button>
-                              ))
-                            ) : (
-                              <span className="di-plugin-empty-note">至少选择一个变体</span>
-                            )}
-                          </div>
-                          <div className="di-plugin-variant-tools">
-                            <button type="button" onClick={() => setComponentVariantExcludedIds([])}>全选</button>
-                            <button
-                              type="button"
-                              onClick={() => setComponentVariantExcludedIds(componentMakerVariantSuggestions.map(item => item.id))}
-                            >
-                              清空
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="di-plugin-spec-grid">
-                        <label className="di-plugin-spec-field">
-                          <span>可改内容</span>
-                          <input
-                            value={componentSpecDraft.slots}
-                            onChange={event => {
-                              const { value } = event.currentTarget;
-                              syncComponentSpecDraft({ slots: value });
-                            }}
-                          />
-                        </label>
-                        <label className="di-plugin-spec-field">
-                          <span>状态/变体</span>
-                          <input
-                            value={componentSpecDraft.variants}
-                            onChange={event => {
-                              const { value } = event.currentTarget;
-                              syncComponentSpecDraft({ variants: value });
-                            }}
-                          />
-                        </label>
-                        <label className="di-plugin-spec-field di-plugin-spec-field--wide">
-                          <span>规则</span>
-                          <textarea
-                            value={componentSpecDraft.styleRules}
-                            onChange={event => {
-                              const { value } = event.currentTarget;
-                              syncComponentSpecDraft({ styleRules: value });
-                            }}
-                          />
-                        </label>
-                      </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  <div className="di-plugin-actions">
-                    <button
-                      type="button"
-                      className="di-plugin-action"
-                      onClick={() => {
-                        if (isComponentMakerVariantAction) handleRecordComponentVariantDraft();
-                        else handleRecordComponentSpecDraft();
-                      }}
-                    >
-                      {isComponentMakerVariantAction ? '记录变体组' : '记录组件规格'}
-                    </button>
-                    <button
-                      type="button"
-                      className="di-plugin-action di-plugin-action--secondary"
-                      onClick={() => copyPluginPrompt(buildComponentMakerPrompt(componentMakerContext), '组件任务已复制 ✓')}
-                    >
-                      复制组件任务
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {componentMeta && (
               <div className="di-section">

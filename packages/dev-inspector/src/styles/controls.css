@@ -362,22 +362,6 @@
 /* di-boxing-row / di-boxing-mid 已由 nth-child 替代，保留空 */
 
 /* compact SideInput（boxing 里用）*/
-.di-side-combo--compact { width: 30px; }
-.di-side-combo--compact .di-side-display {
-  width: 30px;
-  height: 28px;
-  border-radius: 7px;
-  padding: 2px 0;
-  overflow: hidden;
-}
-.di-side-combo--compact .di-side-display-label {
-  font-size: 11px;
-  line-height: 1.05;
-}
-.di-side-combo--compact .di-side-display-sub {
-  font-size: 9px;
-  line-height: 1.05;
-}
 
 /* ── 四方向输入 ── */
 .di-fourside {
@@ -399,22 +383,6 @@
 .di-fourside-center {
   flex-shrink: 0;
 }
-.di-side-combo {
-  position: relative;
-  width: 36px;
-}
-.di-side-combo--wide {
-  width: 100%;
-}
-.di-side-combo--wide .di-side-display {
-  width: 100%;
-  flex-direction: column;
-  gap: 0;
-  height: 28px;
-}
-.di-side-combo--wide .di-side-popup {
-  min-width: 100px;
-}
 .di-gap-input-row {
   flex: 1;
   display: grid;
@@ -430,79 +398,6 @@
   outline: 1.5px solid rgba(124,58,237,0.45);
   flex-shrink: 0;
 }
-.di-side-display {
-  width: 36px;
-  height: 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e5e7eb;
-  border-radius: 5px;
-  cursor: pointer;
-  background: #fff;
-  transition: border-color 0.1s;
-  gap: 0;
-  padding: 1px 0;
-}
-.di-side-display:hover { border-color: #c4b5fd; }
-.di-side-display-label {
-  font-size: 10px;
-  font-weight: 600;
-  color: #374151;
-  line-height: 1.1;
-  font-family: monospace;
-}
-.di-side-display-sub {
-  font-size: 8px;
-  color: #9ca3af;
-  line-height: 1;
-  font-family: monospace;
-}
-.di-side-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 29;
-}
-.di-side-popup {
-  position: fixed;
-  z-index: 99999;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-  overflow: hidden;
-  min-width: 90px;
-}
-.di-side-input-edit {
-  width: 100%;
-  padding: 5px 8px;
-  border: none;
-  border-bottom: 1px solid #f3f4f6;
-  font-size: 11px;
-  font-family: monospace;
-  outline: none;
-  color: #374151;
-  background: #faf5ff;
-}
-.di-side-steps { display: flex; flex-direction: column; }
-.di-side-step-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 4px 8px;
-  border: none;
-  background: none;
-  font-size: 11px;
-  color: #374151;
-  font-family: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-.di-side-step-item:hover { background: #f5f3ff; color: #7c3aed; }
-.di-side-step-item--on { color: #7c3aed; font-weight: 700; background: #f5f3ff; }
-.di-side-step-sub { font-size: 9px; color: #9ca3af; }
 
 /* 透明 / 无色：棋盘格 + 斜线，避免被误认为白色 */
 .di-color-swatch--empty,
