@@ -4,6 +4,17 @@
 > 什么时候更新：宿主接入协议变化、闭环复测或发现兼容性问题时。
 > 不要写什么：长期路线、宿主完整源码、未经验证的兼容范围。
 
+## 正式工作区接入（2026-10-22）
+
+本节为用户选择后的正式接入；下方原有记录仍是此前的隔离验收，不再把“原目录未改”解释为当前状态。
+
+- 宿主目录为 `/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库`；通过 `file:../dev-inspector/packages/*` 与 `--install-links` 安装本地包快照，未发布 npm 版本。已有 Vite 插件与 TSX registry 保留，runtime/CSS/config 迁为 DEV 内动态 import。
+- 配置保留宿主真实 Button 规格，新增 12 个公开 `--arc-*` 颜色 Hook 的引用；无字号、间距、阴影等宿主声明时将预设留空，避免继承 demo 配置。组件实现和 Token SSOT 未改。
+- 实际浏览器验证：复制按钮改文案后保留 1 个 SVG；任务日志准确包含原文、预览文案、当前实例范围及 #intro 锚点 selector；DOM 查询唯一命中；重置恢复原文、修改篮归零；Library 中 12 个声明项名称和值引用一致，Button 真实预览正常。
+- doctor 全部通过，重复 init dry-run 的 changed=[]；构建与性能预算通过，8 个生产 JS/CSS 不含三类 Inspector 标记。宿主视觉回归 257 passed，使用空闲 8774 端口的 Studio 回归 35 passed。
+- 宿主 check-all 初次 57 项通过、2 项失败：Studio 默认端口与 8766 demo 冲突，已复跑通过；迁移审计拒绝 docs/data/icons.manifest.json 来源，输入哈希匹配且脚本/图标与接入前一致，保留为独立已有失败。不能据此宣称整个宿主全部检查通过。
+- 正式开发服务保留在 `http://127.0.0.1:8772/`；原 DevInspector demo 的 8766 未停止。两仓库本轮改动均未提交或推送；宿主原有和并行改动保留。
+
 ## 环境与范围
 
 - 验证日期：2026-10-22；浏览器为 Codex 内置浏览器。

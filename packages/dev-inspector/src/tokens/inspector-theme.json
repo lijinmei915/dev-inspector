@@ -1,0 +1,524 @@
+{
+  "schemaVersion": 1,
+  "name": "dev-inspector-current",
+  "description": "保留当前视觉的 Inspector 独立主题。角色对齐不等于数值一致或已绑定 Arcloom。",
+  "arcloom": {
+    "contract": "arcloom-theme.contract.json",
+    "contractVersion": "1.0.0-draft.55",
+    "policy": "reference-only; no host inheritance; no component or Foundation overrides"
+  },
+  "tokens": {
+    "--di-color-divider-subtle": {
+      "value": "#f3f4f6",
+      "usage": "内容分隔",
+      "arcloom": {
+        "id": "color.divider.subtle",
+        "cssVar": "--arc-color-divider-subtle",
+        "stability": "experimental",
+        "binding": "reference-only"
+      }
+    },
+    "--di-radius-control": {
+      "value": "8px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-color-border-default": {
+      "value": "#e5e7eb",
+      "usage": "默认控件边界",
+      "arcloom": {
+        "id": "color.border.default",
+        "cssVar": "--arc-color-border-default",
+        "stability": "experimental",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-surface-raised": {
+      "value": "#fff",
+      "usage": "面板与容器表面",
+      "arcloom": {
+        "id": "color.surface.raised",
+        "cssVar": "--arc-color-surface-raised",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-text-label": {
+      "usage": "字段标签",
+      "typographySource": "sectionLabel.color"
+    },
+    "--di-compat-color-f9fafb": {
+      "value": "#f9fafb",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-accent": {
+      "value": "#7c3aed",
+      "usage": "语义命中、选中及主操作共用的当前紫色；各用途在角色映射中分别记录"
+    },
+    "--di-color-border-accent": {
+      "value": "#c4b5fd",
+      "usage": "选中及交互强调边框"
+    },
+    "--di-color-action-subtle": {
+      "value": "#faf5ff",
+      "usage": "轻量交互与强调区域浅底"
+    },
+    "--di-compat-color-f3e8ff": {
+      "value": "#f3e8ff",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-accent-alpha-02": {
+      "value": "rgba(124,58,237,0.2)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-032": {
+      "value": "rgba(124,58,237,0.32)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-action-primary-hover": {
+      "value": "#6d28d9",
+      "usage": "主要操作悬停色",
+      "arcloom": {
+        "id": "color.action.primary-hover",
+        "cssVar": "--arc-color-action-primary-hover",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-accent-subtle": {
+      "value": "#ede9fe",
+      "usage": "语义标识浅底"
+    },
+    "--di-color-action-primary": {
+      "value": "#7c3aed",
+      "usage": "主要操作底色",
+      "arcloom": {
+        "id": "color.action.primary",
+        "cssVar": "--arc-color-action-primary",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-text-inverse": {
+      "value": "#fff",
+      "usage": "反色文字",
+      "arcloom": {
+        "id": "color.text.inverse",
+        "cssVar": "--arc-color-text-inverse",
+        "stability": "experimental",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-accent-alpha-03": {
+      "value": "rgba(124,58,237,0.3)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-radius-group": {
+      "value": "10px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-compat-color-0f172a": {
+      "value": "#0f172a",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-text-muted": {
+      "usage": "辅助信息",
+      "arcloom": {
+        "id": "color.text.muted",
+        "cssVar": "--arc-color-text-muted",
+        "stability": "stable",
+        "binding": "reference-only"
+      },
+      "typographySource": "meta.color"
+    },
+    "--di-color-text-body": {
+      "usage": "说明正文",
+      "typographySource": "body.color"
+    },
+    "--di-compat-color-4b5563": {
+      "value": "#4b5563",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-e2e8f0": {
+      "value": "#e2e8f0",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-radius-control-compact": {
+      "value": "7px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-color-text-secondary": {
+      "value": "#64748b",
+      "usage": "次要内容",
+      "arcloom": {
+        "id": "color.text.secondary",
+        "cssVar": "--arc-color-text-secondary",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-surface-subtle": {
+      "value": "#f8fafc",
+      "usage": "字段分组与工作区弱表面",
+      "arcloom": {
+        "id": "color.surface.subtle",
+        "cssVar": "--arc-color-surface-subtle",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-text-disabled": {
+      "value": "#9ca3af",
+      "usage": "弱化与禁用内容",
+      "arcloom": {
+        "id": "color.text.disabled",
+        "cssVar": "--arc-color-text-disabled",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-radius-pill": {
+      "value": "999px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-compat-color-a78bfa": {
+      "value": "#a78bfa",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-font-family-ui": {
+      "value": "\"PingFang SC\", system-ui, sans-serif",
+      "usage": "面板现有字体栈"
+    },
+    "--di-color-ink-alpha-018": {
+      "value": "rgba(15,23,42,0.18)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-surface-control": {
+      "value": "#fff",
+      "usage": "控件表面",
+      "arcloom": {
+        "id": "color.surface.control",
+        "cssVar": "--arc-color-surface-control",
+        "stability": "experimental",
+        "binding": "reference-only"
+      }
+    },
+    "--di-radius-control-small": {
+      "value": "6px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-color-black-alpha-008": {
+      "value": "rgba(0,0,0,0.08)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-compat-color-d1d5db": {
+      "value": "#d1d5db",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-text-primary": {
+      "usage": "主要标题及强文字",
+      "arcloom": {
+        "id": "color.text.primary",
+        "cssVar": "--arc-color-text-primary",
+        "stability": "stable",
+        "binding": "reference-only"
+      },
+      "typographySource": "title.color"
+    },
+    "--di-color-surface-floating": {
+      "value": "#fff",
+      "usage": "浮层表面",
+      "arcloom": {
+        "id": "color.surface.floating",
+        "cssVar": "--arc-color-surface-floating",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-black-alpha-012": {
+      "value": "rgba(0,0,0,0.12)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-surface-accent": {
+      "value": "#f5f3ff",
+      "usage": "语义区域弱底色"
+    },
+    "--di-color-accent-alpha-06": {
+      "value": "rgba(124,58,237,0.6)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-01": {
+      "value": "rgba(124,58,237,0.1)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-025": {
+      "value": "rgba(124,58,237,0.25)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-045": {
+      "value": "rgba(124,58,237,0.45)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-black-alpha-01": {
+      "value": "rgba(0,0,0,0.1)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-border-subtle": {
+      "value": "#eef2f7",
+      "usage": "弱边界",
+      "arcloom": {
+        "id": "color.border.subtle",
+        "cssVar": "--arc-color-border-subtle",
+        "stability": "experimental",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-black-alpha-035": {
+      "value": "rgba(0,0,0,0.35)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-radius-panel": {
+      "value": "16px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-color-black-alpha-018": {
+      "value": "rgba(0,0,0,0.18)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-008": {
+      "value": "rgba(124,58,237,0.08)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-radius-card": {
+      "value": "12px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-color-black-alpha-015": {
+      "value": "rgba(0,0,0,0.15)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-compat-color-ef4444": {
+      "value": "#ef4444",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-accent-alpha-016": {
+      "value": "rgba(124,58,237,0.16)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-035": {
+      "value": "rgba(124,58,237,0.35)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-compat-color-fbfdff": {
+      "value": "#fbfdff",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-8b5cf6": {
+      "value": "#8b5cf6",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-accent-alpha-012": {
+      "value": "rgba(124,58,237,0.12)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-white-alpha-082": {
+      "value": "rgba(255, 255, 255, 0.82)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-ink-alpha-014": {
+      "value": "rgba(15, 23, 42, 0.14)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-ink-alpha-008": {
+      "value": "rgba(15, 23, 42, 0.08)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-compat-color-334155": {
+      "value": "#334155",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-radius-floating": {
+      "value": "14px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-compat-color-f1f5f9": {
+      "value": "#f1f5f9",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-dbeafe": {
+      "value": "#dbeafe",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-2563eb": {
+      "value": "#2563eb",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-dcfce7": {
+      "value": "#dcfce7",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-16a34a": {
+      "value": "#16a34a",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-fef3c7": {
+      "value": "#fef3c7",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-d97706": {
+      "value": "#d97706",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-fee2e2": {
+      "value": "#fee2e2",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-dc2626": {
+      "value": "#dc2626",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-ink-alpha-016": {
+      "value": "rgba(15, 23, 42, 0.16)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-compat-color-475569": {
+      "value": "#475569",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-ddd6fe": {
+      "value": "#ddd6fe",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-f5f0ff": {
+      "value": "#f5f0ff",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-eff6ff": {
+      "value": "#eff6ff",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-bfdbfe": {
+      "value": "#bfdbfe",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-cbd5e1": {
+      "value": "#cbd5e1",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-f4efff": {
+      "value": "#f4efff",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-compat-color-8190a5": {
+      "value": "#8190a5",
+      "usage": "历史视觉兼容值；未映射到项目9角色"
+    },
+    "--di-color-accent-alpha-04": {
+      "value": "rgba(124,58,237,0.4)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-action-primary-active": {
+      "value": "#5b21b6",
+      "usage": "编辑入口激活色",
+      "arcloom": {
+        "id": "color.action.primary-active",
+        "cssVar": "--arc-color-action-primary-active",
+        "stability": "stable",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-91-33-182-alpha-045": {
+      "value": "rgba(91,33,182,0.45)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-accent-alpha-05": {
+      "value": "rgba(124,58,237,0.5)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-radius-label": {
+      "value": "20px",
+      "usage": "保留当前圆角；未映射项目9尺寸档"
+    },
+    "--di-color-accent-alpha-022": {
+      "value": "rgba(124,58,237,0.22)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-color-black-alpha-006": {
+      "value": "rgba(0,0,0,0.06)",
+      "usage": "保留基准的透明色；暂不声明项目9绑定"
+    },
+    "--di-shadow-panel": {
+      "value": "0 8px 32px var(--di-color-black-alpha-012), 0 2px 8px var(--di-color-black-alpha-006)",
+      "usage": "面板原始阴影；保留模糊与层次"
+    },
+    "--di-color-selection": {
+      "value": "#7c3aed",
+      "usage": "宿主被选对象的 Inspector 标记色；不属于宿主的主题角色"
+    },
+    "--di-color-selection-hover": {
+      "value": "rgba(124,58,237,0.5)",
+      "usage": "宿主悬停标记色；不属于宿主的主题角色"
+    },
+    "--di-color-checker-muted": {
+      "value": "#e5e7eb",
+      "usage": "透明棋盘格灰色；不代表边框"
+    },
+    "--di-color-checker-light": {
+      "value": "#fff",
+      "usage": "透明棋盘格浅色；不代表容器"
+    },
+    "--di-color-surface-pending": {
+      "value": "#eef2f7",
+      "usage": "待确认标识表面；保留当前值"
+    },
+    "--di-color-action-primary-disabled": {
+      "value": "#c4b5fd",
+      "usage": "主要操作禁用色",
+      "arcloom": {
+        "id": "color.action.primary-disabled",
+        "cssVar": "--arc-color-action-primary-disabled",
+        "stability": "experimental",
+        "binding": "reference-only"
+      }
+    },
+    "--di-color-border-hover-muted": {
+      "value": "#9ca3af",
+      "usage": "颜色添加入口的中性悬停边界"
+    },
+    "--di-color-empty-indicator": {
+      "typographySource": "meta.color",
+      "usage": "空色预览的斜线标记；复用既有基准值，不代表文字语义"
+    },
+    "--di-style-hint-fill": {
+      "value": "var(--di-color-accent-alpha-012)",
+      "usage": "配置对应提示的半透明区域"
+    },
+    "--di-style-hint-border": {
+      "value": "var(--di-color-accent-alpha-03)",
+      "usage": "配置对应提示区域边界"
+    },
+    "--di-style-hint-label-padding": {
+      "value": "2px 6px",
+      "usage": "配置读数标签内边距"
+    },
+    "--di-style-hint-label-size": {
+      "typographySource": "meta.fontSize",
+      "usage": "配置读数标签字号"
+    },
+    "--di-style-hint-line-width": {
+      "value": "1px",
+      "usage": "配置对应提示区域描边宽度"
+    },
+    "--di-style-hint-label-weight": {
+      "typographySource": "meta.fontWeight",
+      "usage": "配置读数标签字重"
+    },
+    "--di-style-hint-label-line-height": {
+      "typographySource": "meta.lineHeight",
+      "usage": "配置读数标签行高"
+    },
+    "--di-style-hint-max-width": {
+      "value": "320px",
+      "usage": "页面属性提示标签的最大宽度"
+    }
+  }
+}

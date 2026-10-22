@@ -6,6 +6,7 @@ import { useDevInspectorConfig } from './DevInspectorProvider';
 import { getUniqueElementSelector } from './selection';
 import { getEditableText as getButtonText, setEditableText } from './content';
 import { PreviewHistory } from './preview-history';
+import { StyleHint } from './StyleHint';
 import { COMPONENT_CAPABILITIES, getComponentCapability } from './capabilities';
 import { getClasses, isStateClass, getComponentClasses, getStateClasses, getComponentStateLabel, getInspectorComponentMeta, getComponentDisplayName, inferCardVariant, inferBadgeStatus, BUTTON_VARIANT_CLASS_BY_KEY, BUTTON_VARIANT_CLASS_NAMES } from './component-identity';
 import type { InspectorComponentMeta, ButtonVariantKey, CardVariantKey, BadgeStatusKey } from './component-identity';
@@ -1285,7 +1286,7 @@ function getSelectorForScope(el: Element, scope: ScopeMode): string {
 }
 
 function isInsidePanel(el: Element): boolean {
-  return el.closest('.di-panel') !== null || el.closest('.di-trigger') !== null || el.closest('.di-label') !== null;
+  return el.closest('.di-panel, .di-trigger, .di-label, .di-style-overlay') !== null;
 }
 
 function resolveSelectionTarget(raw: Element): Element {
@@ -1725,7 +1726,7 @@ function SpaceCard({ title, variant, value, onChange, spaceSteps, custom, onCust
   }
 
   return (
-    <div className={`di-space-card di-space-card--${variant}`}>
+    <div className={`di-space-card di-space-card--${variant}`} data-di-hint={variant}>
       <div className="di-space-row-head">
         <span className="di-space-title">{title}</span>
         <div className={`di-space-control-line${isCustom ? ' di-space-control-line--custom' : ''}${isCustom && variant !== 'gap' ? ' di-space-control-line--sides' : ''}${isCustom && variant === 'gap' ? ' di-space-control-line--gap' : ''}`}>
@@ -1804,6 +1805,7 @@ function SpaceCard({ title, variant, value, onChange, spaceSteps, custom, onCust
                 <div
                   className="di-space-custom-row"
                   key={item.key}
+                  data-di-hint-part={item.key}
                   style={{ '--di-space-input-width': `${getCompactAxisInputWidth(item.label, formatLengthControlValue(item.value))}px` } as CSSProperties}
                 >
                   <AxisNumberInput
@@ -5633,6 +5635,7 @@ export function InspectorPanel({
       )}
 
       {(
+        <StyleHint target={selected}>
         <div
           ref={panelElRef}
           className={`di-panel${componentCreateOpen || libraryOpen ? ' di-panel--drawer-open' : ''}${libraryWorkbenchOpen ? ' di-panel--workbench-open' : ''}`}
@@ -6770,7 +6773,7 @@ export function InspectorPanel({
             {componentMeta && (
               <div className="di-section">
                 <div className="di-section-title">组件</div>
-                <div className="di-component-card">
+                <div className="di-component-card" data-di-hint="component">
                   <div className="di-component-head">
                     <div className="di-component-main">
                       <div className="di-component-title-row">
@@ -6857,7 +6860,9 @@ export function InspectorPanel({
                   {componentCapability && (
                     <div className="di-component-fields">
                       {componentEditableSlots.map(slot => (
-                        <label className="di-component-field di-component-field--text" key={slot.key}>
+                        <label className="di-component-field di-component-field--text" key={slot.key}
+                          data-di-hint="text" data-di-hint-label={slot.label}
+                          data-di-hint-target={getUniqueElementSelector(getComponentSlotElement(selected, slot) ?? selected, '*')}>
                           <span>{slot.label}</span>
                           <input
                             className="di-component-text-input"
@@ -6880,7 +6885,9 @@ export function InspectorPanel({
                                 ? inferBadgeStatus(getClasses(element))
                                 : null;
                               return (
-                              <div className={`di-component-child-item${showChildLabel ? ' di-component-child-item--with-label' : ''}`} key={slot.key}>
+                              <div className={`di-component-child-item${showChildLabel ? ' di-component-child-item--with-label' : ''}`} key={slot.key}
+                                data-di-hint="component" data-di-hint-label={childName}
+                                data-di-hint-target={element ? getUniqueElementSelector(element, element.tagName.toLowerCase()) : undefined}>
                                 {showChildLabel && <span className="di-component-child-label">{slot.label}</span>}
                                 {element && childCapability?.statusKind === 'badge' ? (
                                   <div className="di-component-child-variant-grid" role="group" aria-label={`${childName} 状态`}>
@@ -7045,14 +7052,14 @@ export function InspectorPanel({
                   </div>
                 </div>
                 {componentLayoutOpen && <div className="di-layout-grid">
-                  <div className="di-layout-card di-layout-card--position">
+                  <div className="di-layout-card di-layout-card--position" data-di-hint="position">
                     <div className="di-layout-card-title">位置</div>
                     <div className="di-position-fields" aria-label="移动组件">
                       {([
                         { key: 'x', label: 'X', value: getDisplayPosition(pendingTranslate ?? translateVal).x },
                         { key: 'y', label: 'Y', value: getDisplayPosition(pendingTranslate ?? translateVal).y },
                       ] as const).map(item => (
-                        <div className="di-position-row" key={item.key}>
+                        <div className="di-position-row" key={item.key} data-di-hint-axis={item.key}>
                           <AxisNumberInput
                             label={item.label}
                             value={formatLengthControlValue(`${Math.round(item.value)}px`)}
@@ -7066,7 +7073,7 @@ export function InspectorPanel({
                     </div>
                   </div>
 
-                  <div className="di-layout-card di-layout-card--size">
+                  <div className="di-layout-card di-layout-card--size" data-di-hint="size">
                     <div className="di-layout-card-title">尺寸</div>
                     {([
                       { key: 'width', label: 'W', current: widthVal, pending: pendingWidth, mode: widthMode, pendingMode: pendingWidthMode },
@@ -7076,7 +7083,7 @@ export function InspectorPanel({
                       const inputVal = formatLengthControlValue(sizeDraft[item.key] ?? cur);
                       const activeMode = item.pendingMode ?? item.mode;
                       return (
-                        <div className="di-size-row" key={item.key}>
+                        <div className="di-size-row" key={item.key} data-di-hint-axis={item.key === 'width' ? 'x' : 'y'}>
                           <div className="di-size-field">
                             <AxisNumberInput
                               label={item.label}
@@ -7122,7 +7129,7 @@ export function InspectorPanel({
               <>
             {/* 文字区（内容 + 一行式文字工具条） */}
             {!hideTextStyleSection && (
-            <div className="di-section di-text-section">
+            <div className="di-section di-text-section" data-di-hint="text">
               <div className="di-section-title-row di-section-title-row--action">
                 <div className="di-section-title">文字</div>
                 {renderSectionReset('text', '文字')}
@@ -7405,7 +7412,7 @@ export function InspectorPanel({
 
             {/* 外观区 */}
             {!isTextOnlyTarget && (
-            <div className="di-section di-appearance-section">
+            <div className="di-section di-appearance-section" data-di-hint="appearance">
               {(() => {
                 const curBackgroundColor = pendingColors['background-color'] ?? colors['background-color'] ?? 'transparent';
                 const curBorderWidth = pendingBorderWidth || borderWidthVal || '0px';
@@ -7538,7 +7545,7 @@ export function InspectorPanel({
 
                     {showContainerCustomControls ? (
                       <>
-                        <div className="di-typography-control-wrap di-appearance-field">
+                        <div className="di-typography-control-wrap di-appearance-field" data-di-hint="background">
                           <span className="di-appearance-field-label">背景</span>
                           <ColorSelectButton
                             className="di-typography-control di-typography-control--color"
@@ -7571,7 +7578,7 @@ export function InspectorPanel({
                           )}
                         </div>
 
-                        <div className="di-typography-control-wrap di-appearance-field">
+                        <div className="di-typography-control-wrap di-appearance-field" data-di-hint="border">
                           <span className="di-appearance-field-label">边框</span>
                           <ColorSelectButton
                             className="di-typography-control di-typography-control--color"
@@ -7605,7 +7612,7 @@ export function InspectorPanel({
                           )}
                         </div>
 
-                        <div className="di-typography-control-wrap di-appearance-field">
+                        <div className="di-typography-control-wrap di-appearance-field" data-di-hint="border">
                           <span className="di-appearance-field-label">粗细</span>
                           <button
                             className="di-typography-control di-border-control--width"
@@ -7652,7 +7659,7 @@ export function InspectorPanel({
                           )}
                         </div>
 
-                        <div className="di-typography-control-wrap di-appearance-field">
+                        <div className="di-typography-control-wrap di-appearance-field" data-di-hint="border">
                           <span className="di-appearance-field-label">线条</span>
                           <button
                             className="di-typography-control di-border-control--line"
@@ -7701,7 +7708,7 @@ export function InspectorPanel({
                           )}
                         </div>
 
-                        <div className="di-typography-control-wrap di-appearance-field">
+                        <div className="di-typography-control-wrap di-appearance-field" data-di-hint="radius">
                           <span className="di-appearance-field-label">圆角</span>
                           <button
                             className="di-typography-control di-border-control--radius"
@@ -7811,14 +7818,14 @@ export function InspectorPanel({
                 {renderSectionReset('layout', '布局')}
               </div>
               <div className="di-layout-grid">
-                <div className="di-layout-card di-layout-card--position">
+                <div className="di-layout-card di-layout-card--position" data-di-hint="position">
                   <div className="di-layout-card-title">位置</div>
                   <div className="di-position-fields" aria-label="移动元素">
                     {([
                       { key: 'x', label: 'X', value: getDisplayPosition(pendingTranslate ?? translateVal).x },
                       { key: 'y', label: 'Y', value: getDisplayPosition(pendingTranslate ?? translateVal).y },
                     ] as const).map(item => (
-                      <div className="di-position-row" key={item.key}>
+                      <div className="di-position-row" key={item.key} data-di-hint-axis={item.key}>
                         <AxisNumberInput
                           label={item.label}
                           value={formatLengthControlValue(`${Math.round(item.value)}px`)}
@@ -7832,7 +7839,7 @@ export function InspectorPanel({
                   </div>
                 </div>
 
-                <div className="di-layout-card di-layout-card--size">
+                <div className="di-layout-card di-layout-card--size" data-di-hint="size">
                   <div className="di-layout-card-title">尺寸</div>
                   {([
                     { key: 'width', label: 'W', current: widthVal, pending: pendingWidth, mode: widthMode, pendingMode: pendingWidthMode },
@@ -7842,7 +7849,7 @@ export function InspectorPanel({
                     const inputVal = formatLengthControlValue(sizeDraft[item.key] ?? cur);
                     const activeMode = item.pendingMode ?? item.mode;
                     return (
-                      <div className="di-size-row" key={item.key}>
+                      <div className="di-size-row" key={item.key} data-di-hint-axis={item.key === 'width' ? 'x' : 'y'}>
                         <div className="di-size-field">
                           <AxisNumberInput
                             label={item.label}
@@ -7882,7 +7889,7 @@ export function InspectorPanel({
                 </div>
 
                 {canAlignChildren && (
-                <div className="di-layout-card di-layout-card--alignment">
+                <div className="di-layout-card di-layout-card--alignment" data-di-hint="align">
                   <div className="di-layout-card-title">对齐</div>
                   <div className="di-alignment-fields">
                     {([
@@ -7924,7 +7931,7 @@ export function InspectorPanel({
             )}
 
             {/* 阴影区 */}
-            <div className="di-section di-shadow-section">
+            <div className="di-section di-shadow-section" data-di-hint="shadow">
               <div className="di-shadow-panel">
                 {(() => {
                   const activeShadow = pendingShadow || shadowVal;
@@ -8367,6 +8374,7 @@ export function InspectorPanel({
           )}
 
         </div>
+        </StyleHint>
       )}
     </>
   );

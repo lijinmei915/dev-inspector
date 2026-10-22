@@ -37,6 +37,17 @@
 - 圆角 token
 - 阴影 token
 
+## Inspector 自身主题与宿主 token
+
+- 面板自身视觉以 `packages/dev-inspector/src/tokens/inspector-theme.json` 为源，由 `node scripts/build-inspector-theme.mjs` 生成 `styles/theme.css`；`npm run check:theme` 检查派生产物同步，根构建会先运行该检查。
+- 默认主题保留现有紫色、表面、边界、透明色、圆角、面板阴影与字体栈。布局、控件尺寸、交互和组件实现保持原样；JSX 内联预览值不属于本轮迁移范围。
+- 已有文字五档继续以 `typography.json` 为 SSOT；主题中的四个对应文字色通过 `typographySource` 引用，不重复维护物理值。原有 `inspectorTypography` 配置与注入逻辑保留。
+- 同为白色也分别维护容器、控件、浮层角色；透明棋盘格色不借用边框角色。无可靠角色对应的旧值明确保留为 `compat`，不因同值就合并语义。
+- `arcloom` 元数据仅记录项目9公开 Hook 的角色参考、合同版本及成熟度；`binding: reference-only` 不表示实际引用了 `--arc-*`，也不表示默认值相等。可通过 `node scripts/build-inspector-theme.mjs --check --arcloom-contract <合同JSON路径>` 校验参考是否漂移。
+- `--di-*` 默认值仅声明在 Inspector 自身的面板、入口、选中标签、提示与弹窗边界，不写到 `:root` / `body`，不读取或覆盖宿主 `--arc-*`，不导入项目9全局 reset / 字体样式。
+- 作用于宿主节点的选中/悬停 outline 使用带基准 fallback 的 Inspector 标记色；不是宿主的语义绑定。当前宿主 token 扫描只读取 `:root` 规则，不把这份局部主题加入宿主 token 列表。
+- 第一轮不替换 Button / Input，不新增角色选择界面，不宣称已完成 Arcloom 组件或 Foundation 迁移。验收证据见 `tests/inspector-theme-acceptance.md`。
+
 ## Inspector 文字层级
 
 Inspector 面板内的常用文字先收敛为最小五档，后续新增文本样式优先复用，不再按单个模块局部猜测：

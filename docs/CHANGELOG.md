@@ -17,6 +17,12 @@
 
 ## 2026-10-22
 
+### 保留视觉基准并独立 Inspector 主题来源
+
+- 改动：将样式层的颜色、常用圆角、字体栈和面板阴影抽到局部主题，由 JSON 生成 CSS；记录项目9公开角色的参考元数据，并加入生成同步与可选外部合同校验。
+- 影响：现有规则顺序、解析后的声明值与布局保持一致；主题不写入全局、不消费宿主主题，组件实现和公开 API 保留。截图与计算样式对比见 `tests/inspector-theme-acceptance.md`。
+- 相关文件：`tokens/inspector-theme.json`、`styles/theme.css`、原七份样式、`scripts/build-inspector-theme.mjs`、根 `package.json`。
+
 ### 移除不可达界面与专用代码
 
 - 改动：移除没有开启入口的旧组件制作整页及变体生成/预览链、未使用 SideInput 和保存回调、空状态与导入；组件制作模块收敛为当前规格格式化，清理 139 条专用 CSS，并启用 TypeScript 未使用声明检查。

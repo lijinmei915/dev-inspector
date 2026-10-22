@@ -27,12 +27,12 @@
 - 规则层：`packages/dev-inspector/src/config.ts` 提供 typography、container、spacing、shadow 等 token 配置；设计规则记录在 `docs/design/*`。
 - 执行层：`packages/dev-inspector/src/DevInspector.tsx` 负责选中、高亮、作用范围、样式读取、live apply 和 AI 任务文本生成。
 - 内部逻辑：`component-identity.ts` / `capabilities.ts` 承接组件识别与能力边界，`selection.ts` 负责唯一实例 selector，`content.ts` 保留子树进行文案预览，`drafts.ts` 负责范围分流、草稿合并与原始值保留，`preview-history.ts` 负责跨对象、跨范围的临时样式恢复，`ai-task.ts` 负责纯任务格式化；均不新增对外 API。
-- 样式：`dev-inspector.css` 仅按原顺序装配 `styles/` 七个职责区块；发布的 `style.css` 仍为独立完整样式文件。
+- 样式：`tokens/inspector-theme.json` 生成局部 `styles/theme.css`，保留当前视觉并记录 Arcloom 角色参考；`dev-inspector.css` 先装配主题，再按原顺序装配七个职责区块；发布的 `style.css` 仍为独立完整样式文件。尚未替换 Arcloom 组件或绑定其运行时主题。
 - Demo 层：`packages/demo` 直接引用 workspace source，用于本地 `127.0.0.1:8765` 验证，不再手改 dist。
 
 ## 当前产品模块
 
-- 选择与高亮：从页面选择元素，显示当前选中对象和相同元素数量。
+- 选择与高亮：从页面选择元素，显示当前选中对象和相同元素数量；配置字段悬停 / 键盘聚焦时，以独立只读覆盖层提示当前对象的间距、位置 / 尺寸、对齐、外观与文字区域；组件内容插槽和子组件指向实际对象，支持单边 / 单轴。
 - 作用范围：支持“当前元素”和“相同元素”；相同元素按组件语义或 primitive 规则计算。
 - 组件模式：当选中组件根节点或 UI primitive 时，默认只展示组件信息、相同元素、状态、真实变体、可编辑内容插槽、子组件入口和 AI 定位动作。
 - 组件能力表：通过 `Component Capability Registry` 集中维护 Button / Icon / Badge / Card 的可编辑白名单；Card 当前支持标题、说明文按当前实例可编辑，状态标签作为子组件入口可继续选中。

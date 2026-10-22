@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-22",
+  "url": "http://127.0.0.1:8766/",
+  "checks": {
+    "fields": [
+      "background",
+      "border",
+      "radius",
+      "position",
+      "size",
+      "align",
+      "shadow",
+      "padding",
+      "margin",
+      "gap"
+    ],
+    "textRange": true,
+    "componentTitleSlot": true,
+    "childComponentKeyboardFocus": true,
+    "gridColumnGapPx": 16,
+    "negativeMarginLeftPx": -12,
+    "widthAxisOnly": true,
+    "keyboardLeaveClears": true,
+    "escapeClears": true
+  },
+  "main": {
+    "badge": "元素间距：行 18px / 列 18px",
+    "drafts": " 2demo-block当前元素 · #root > main > section:nth-of-type(4)1. 边框粗细：0.625px → 1pxButton / button当前元素 · #root > main > section:nth-of-type(2) > [data-component=\"Button\"]:nth-of-type(1)1. 组件变体：text → primary重置复制样式创建组件发送给AI",
+    "kind": "gap",
+    "labels": [
+      "间距 18px",
+      "间距 18px",
+      "间距 18px"
+    ],
+    "pointerEvents": "none"
+  },
+  "limits": [
+    "阴影只提示作用对象，不测量模糊扩散边界",
+    "旋转、倾斜、3D、负缩放不测量",
+    "项目9安装副本未更新"
+  ]
+}

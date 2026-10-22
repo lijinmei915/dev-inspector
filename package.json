@@ -7,13 +7,14 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run check:theme && npm run build --workspaces --if-present",
+    "check:theme": "node scripts/build-inspector-theme.mjs --check",
     "dev": "npm run dev --workspace @lijinmei-810/dev-inspector-demo --",
     "dev:demo": "npm run dev --workspace @lijinmei-810/dev-inspector-demo --",
     "build:demo": "npm run build --workspace @lijinmei-810/dev-inspector-demo",
     "typecheck": "tsc --noEmit",
     "test": "npm run build --workspace @lijinmei-810/dev-inspector-vite && node --test tests/*.test.mjs",
-    "test:core": "node --test tests/inspector-core.test.mjs tests/inspector-content.test.mjs tests/inspector-preview.test.mjs",
+    "test:core": "node --test tests/inspector-core.test.mjs tests/inspector-content.test.mjs tests/inspector-preview.test.mjs tests/inspector-padding.test.mjs tests/inspector-style-hint.test.mjs",
     "test:consumer": "node scripts/test-consumer-install.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,31 @@
+{
+  "files": 7,
+  "rules": 872,
+  "declarations": 4126,
+  "ruleValuesAndOrderIdentical": true,
+  "publicRoleReferences": 16,
+  "themeTokens": 96,
+  "date": "2026-10-22",
+  "page": "http://127.0.0.1:8766/",
+  "screenshotSize": [
+    1826,
+    1281
+  ],
+  "differentPixels": 3863,
+  "computedElements": 360,
+  "computedStyleAndRectDifferences": 0,
+  "existingDraftsPreserved": 2,
+  "screenshots": {
+    "before.jpg": "7b33b20e68c4eac6ee18adca6b0d55aa39e870a964c998ce5b0705ef93f312e7",
+    "after.jpg": "b68d96f8fbf75c15ccf76c0c3ec7ca807b53f6be689c80e1439419fc66c52781"
+  },
+  "differentPixelPercent": 0.16515,
+  "differenceBounds": [
+    847,
+    175,
+    1360,
+    456
+  ],
+  "screenshotFormat": "JPEG (native tool output; no re-encoding)",
+  "pixelIdentical": false
+}

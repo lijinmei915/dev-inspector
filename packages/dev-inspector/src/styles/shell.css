@@ -1,5 +1,41 @@
 /* Dev Inspector ── 隔离样式，不影响主应用 */
 
+/* 属性对应提示：独立覆盖层，不参与宿主布局或命中测试。 */
+.di-style-hint-boundary { display: contents; }
+.di-style-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99996;
+  pointer-events: none !important;
+  user-select: none;
+  overflow: hidden;
+  font-family: var(--di-font-family-ui);
+}
+.di-style-overlay * { pointer-events: none !important; box-sizing: border-box; }
+.di-style-region { position: absolute; }
+.di-style-region--fill {
+  background: var(--di-style-hint-fill);
+  box-shadow: inset 0 0 0 var(--di-style-hint-line-width) var(--di-style-hint-border);
+}
+.di-style-region--outline { box-shadow: inset 0 0 0 var(--di-style-hint-line-width) var(--di-color-accent); }
+.di-style-region--guide { border: var(--di-style-hint-line-width) dashed var(--di-color-accent); }
+.di-style-value,
+.di-style-badge {
+  position: absolute;
+  padding: var(--di-style-hint-label-padding);
+  border-radius: var(--di-radius-control-small);
+  background: var(--di-color-accent);
+  color: var(--di-color-text-inverse);
+  font-size: var(--di-style-hint-label-size);
+  font-weight: var(--di-style-hint-label-weight);
+  line-height: var(--di-style-hint-label-line-height);
+  max-width: var(--di-style-hint-max-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.di-style-value { transform: translate(-50%, -50%); }
+
 /* ── 触发按钮 ── */
 .di-trigger {
   position: fixed;
@@ -10,17 +46,17 @@
   height: 48px;
   border-radius: 50%;
   border: none;
-  background: #7c3aed;
-  color: #fff;
+  background: var(--di-color-action-primary);
+  color: var(--di-color-text-inverse);
   font-size: 11px;
   font-weight: 700;
-  font-family: "PingFang SC", system-ui, sans-serif;
+  font-family: var(--di-font-family-ui);
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(124,58,237,0.4);
+  box-shadow: 0 4px 16px var(--di-color-accent-alpha-04);
   transition: background 0.15s, box-shadow 0.15s;
 }
-.di-trigger--on { background: #5b21b6; box-shadow: 0 4px 16px rgba(91,33,182,0.45); }
-.di-trigger:hover { box-shadow: 0 6px 20px rgba(124,58,237,0.5); }
+.di-trigger--on { background: var(--di-color-action-primary-active); box-shadow: 0 4px 16px var(--di-color-91-33-182-alpha-045); }
+.di-trigger:hover { box-shadow: 0 6px 20px var(--di-color-accent-alpha-05); }
 .di-trigger::after {
   content: attr(data-tooltip);
   position: absolute;
@@ -29,13 +65,13 @@
   width: max-content;
   max-width: 220px;
   padding: 7px 9px;
-  border-radius: 7px;
-  background: #0f172a;
-  color: #fff;
+  border-radius: var(--di-radius-control-compact);
+  background: var(--di-compat-color-0f172a);
+  color: var(--di-color-text-inverse);
   font-size: 11px;
   line-height: 1.35;
   font-weight: 650;
-  box-shadow: 0 8px 24px rgba(15,23,42,0.18);
+  box-shadow: 0 8px 24px var(--di-color-ink-alpha-018);
   opacity: 0;
   pointer-events: none;
   transform: translateY(4px);
@@ -55,7 +91,7 @@
   justify-content: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--di-radius-pill);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
@@ -72,13 +108,13 @@
   width: max-content;
   max-width: 220px;
   padding: 7px 9px;
-  border-radius: 7px;
-  background: #0f172a;
-  color: #fff;
+  border-radius: var(--di-radius-control-compact);
+  background: var(--di-compat-color-0f172a);
+  color: var(--di-color-text-inverse);
   font-size: 11px;
   line-height: 1.35;
   font-weight: 650;
-  box-shadow: 0 8px 24px rgba(15,23,42,0.18);
+  box-shadow: 0 8px 24px var(--di-color-ink-alpha-018);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.12s, transform 0.12s;
@@ -91,29 +127,29 @@
   transform: translate(-50%, 0);
 }
 .di-match-badge--matched {
-  background: #ede9fe;
-  color: #7c3aed;
+  background: var(--di-color-accent-subtle);
+  color: var(--di-color-accent);
 }
 .di-match-badge--pending {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--di-compat-color-f1f5f9);
+  color: var(--di-color-text-secondary);
 }
 .di-match-badge--token {
-  background: #ede9fe;
-  color: #7c3aed;
+  background: var(--di-color-accent-subtle);
+  color: var(--di-color-accent);
 }
 .di-match-badge--raw {
-  background: #eef2f7;
-  color: #64748b;
+  background: var(--di-color-surface-pending);
+  color: var(--di-color-text-secondary);
 }
 
 /* ── 高亮 ── */
 .di-hover {
-  outline: 2px solid rgba(124,58,237,0.5) !important;
+  outline: 2px solid var(--di-color-selection-hover, rgba(124,58,237,0.5)) !important;
   outline-offset: 2px !important;
 }
 .di-selected {
-  outline: 2px solid #7c3aed !important;
+  outline: 2px solid var(--di-color-selection, #7c3aed) !important;
   outline-offset: 2px !important;
 }
 
@@ -131,15 +167,15 @@
   z-index: 99998;
   transform: translateX(-50%);
   padding: 5px 12px;
-  border-radius: 20px;
-  background: #7c3aed;
-  color: #fff;
-  font-family: "PingFang SC", system-ui, sans-serif;
+  border-radius: var(--di-radius-label);
+  background: var(--di-color-action-primary);
+  color: var(--di-color-text-inverse);
+  font-family: var(--di-font-family-ui);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 2px 8px rgba(124,58,237,0.35);
+  box-shadow: 0 2px 8px var(--di-color-accent-alpha-035);
 }
 .di-label::after {
   content: '';
@@ -149,7 +185,7 @@
   transform: translateX(-50%);
   width: 2px;
   height: 6px;
-  background: #7c3aed;
+  background: var(--di-color-action-primary);
   border-radius: 1px;
 }
 .di-label--bottom::after {
@@ -159,7 +195,7 @@
 .di-label--inside {
   padding: 4px 10px;
   font-size: 11px;
-  box-shadow: 0 2px 8px rgba(124,58,237,0.22);
+  box-shadow: 0 2px 8px var(--di-color-accent-alpha-022);
 }
 .di-label--inside::after {
   display: none;
@@ -180,11 +216,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
-  font-family: "PingFang SC", system-ui, sans-serif;
+  background: var(--di-color-surface-raised);
+  border: 1px solid var(--di-color-border-default);
+  border-radius: var(--di-radius-panel);
+  box-shadow: var(--di-shadow-panel);
+  font-family: var(--di-font-family-ui);
   overflow: hidden;
 }
 
@@ -201,7 +237,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px 8px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--di-color-divider-subtle);
   flex-shrink: 0;
   cursor: grab;
   user-select: none;
@@ -215,10 +251,10 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 1px solid #e5e7eb;
-  border-radius: 7px;
-  background: #fff;
-  color: #64748b;
+  border: 1px solid var(--di-color-border-default);
+  border-radius: var(--di-radius-control-compact);
+  background: var(--di-color-surface-raised);
+  color: var(--di-color-text-secondary);
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s;
   line-height: 1;
@@ -226,16 +262,16 @@
 }
 .di-head-icon-btn:hover:not(:disabled),
 .di-head-icon-btn:focus-visible:not(:disabled) {
-  background: #faf5ff;
-  border-color: #c4b5fd;
-  color: #7c3aed;
+  background: var(--di-color-action-subtle);
+  border-color: var(--di-color-border-accent);
+  color: var(--di-color-accent);
   outline: none;
-  box-shadow: 0 1px 3px rgba(124,58,237,0.12);
+  box-shadow: 0 1px 3px var(--di-color-accent-alpha-012);
 }
 .di-head-icon-btn:disabled {
-  background: #fff;
-  border-color: #eef2f7;
-  color: #cbd5e1;
+  background: var(--di-color-surface-raised);
+  border-color: var(--di-color-border-subtle);
+  color: var(--di-compat-color-cbd5e1);
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -245,16 +281,16 @@
   flex: 0 0 auto;
 }
 .di-head-right { display: flex; align-items: center; gap: 8px; }
-.di-title { font-size: 15px; font-weight: 700; color: #111827; }
+.di-title { font-size: 15px; font-weight: 700; color: var(--di-color-text-primary); }
 .di-badge-dev {
   display: inline-flex;
   height: 22px;
   align-items: center;
   padding: 0 7px;
-  border: 1px solid #ede9fe;
-  border-radius: 6px;
-  background: #faf5ff;
-  color: #7c3aed;
+  border: 1px solid var(--di-color-accent-subtle);
+  border-radius: var(--di-radius-control-small);
+  background: var(--di-color-action-subtle);
+  color: var(--di-color-accent);
   font-size: 10px;
   font-weight: 850;
   line-height: 1;
@@ -266,7 +302,7 @@
 .di-spec-link {
   background: none;
   border: none;
-  color: #7c3aed;
+  color: var(--di-color-accent);
   font-size: 12px;
   font-family: inherit;
   cursor: pointer;

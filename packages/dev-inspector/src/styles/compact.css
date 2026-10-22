@@ -7,8 +7,8 @@
   gap: var(--di-field-label-gap);
   min-height: 44px;
   padding: var(--di-tool-row-padding-block) var(--di-tool-row-padding-inline);
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
   box-sizing: border-box;
 }
 
@@ -27,19 +27,19 @@
 .di-text-section .di-note--sm {
   min-height: 44px;
   margin-bottom: 6px;
-  border-radius: 10px;
+  border-radius: var(--di-radius-group);
 }
 
 .di-text-section .di-typography-toolbar {
   gap: var(--di-control-gap-x);
   padding: 6px;
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
 }
 
 .di-text-section .di-typography-control {
   height: 30px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
 }
 
 .di-text-card {
@@ -48,8 +48,8 @@
   gap: var(--di-control-gap-y);
   padding: var(--di-tool-row-padding-block) var(--di-tool-row-padding-inline);
   border: 0;
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
 }
 
 .di-text-field-row {
@@ -65,7 +65,7 @@
 }
 
 .di-text-field-label {
-  color: #9ca3af;
+  color: var(--di-color-text-disabled);
   font-size: 10px;
   font-weight: 800;
   line-height: 1.2;
@@ -76,7 +76,7 @@
   min-height: 30px;
   margin-bottom: 0;
   padding: 6px 9px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
   font-size: 12px;
   font-weight: 650;
 }
@@ -120,7 +120,7 @@
 .di-text-card .di-typography-control {
   height: 30px;
   padding: 0 6px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
 }
 
 .di-text-card .di-typography-control--style-compact {
@@ -146,16 +146,16 @@
   flex-direction: column;
   gap: var(--di-control-gap-y);
   padding: var(--di-tool-row-padding-block) var(--di-tool-row-padding-inline);
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
 }
 
 .di-annotation-count {
   height: 20px;
   padding: 0 7px;
-  border-radius: 999px;
-  background: #ede9fe;
-  color: #7c3aed;
+  border-radius: var(--di-radius-pill);
+  background: var(--di-color-accent-subtle);
+  color: var(--di-color-accent);
   font-size: 10px;
   font-weight: 800;
   line-height: 20px;
@@ -168,10 +168,10 @@
   min-height: 58px;
   max-height: 128px;
   padding: 8px 9px;
-  border: 1px solid #e5e7eb;
-  border-radius: 7px;
-  background: #fff;
-  color: var(--di-text-body-color, #6b7280);
+  border: 1px solid var(--di-color-border-default);
+  border-radius: var(--di-radius-control-compact);
+  background: var(--di-color-surface-raised);
+  color: var(--di-text-body-color, var(--di-color-text-body));
   font-family: inherit;
   font-size: var(--di-text-body-size, 12px);
   font-weight: var(--di-text-body-weight, 400);
@@ -183,15 +183,15 @@
 }
 
 .di-annotation-textarea::placeholder {
-  color: var(--di-text-meta-color, #94a3b8);
+  color: var(--di-text-meta-color, var(--di-color-text-muted));
   font-size: var(--di-text-meta-size, 11px);
   font-weight: var(--di-text-meta-weight, 600);
   line-height: var(--di-text-meta-line-height, 1.35);
 }
 
 .di-annotation-textarea:focus {
-  border-color: #a78bfa;
-  background: #fff;
+  border-color: var(--di-compat-color-a78bfa);
+  background: var(--di-color-surface-raised);
 }
 
 .di-layout-section .di-section-title,
@@ -216,7 +216,7 @@
 }
 
 .di-layout-summary {
-  color: var(--di-text-meta-color, #94a3b8);
+  color: var(--di-text-meta-color, var(--di-color-text-muted));
   font-size: var(--di-text-meta-size, 11px);
   font-weight: var(--di-text-meta-weight, 600);
   line-height: var(--di-text-meta-line-height, 1.35);
@@ -229,22 +229,22 @@
   bottom: 82px;
   z-index: 99999;
   padding: 7px 10px;
-  border-radius: 7px;
-  background: #0f172a;
-  color: #fff;
-  font-family: "PingFang SC", system-ui, sans-serif;
+  border-radius: var(--di-radius-control-compact);
+  background: var(--di-compat-color-0f172a);
+  color: var(--di-color-text-inverse);
+  font-family: var(--di-font-family-ui);
   font-size: 11px;
   font-weight: 650;
   line-height: 1.35;
-  box-shadow: 0 8px 24px rgba(15,23,42,0.18);
+  box-shadow: 0 8px 24px var(--di-color-ink-alpha-018);
   pointer-events: none;
 }
 
 .di-layout-section .di-layout-card {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--di-radius-group);
   padding: var(--di-tool-row-padding-block) var(--di-tool-row-padding-inline);
-  background: #f8fafc;
+  background: var(--di-color-surface-subtle);
 }
 
 .di-layout-section .di-layout-card--position,
@@ -268,7 +268,7 @@
 
 .di-layout-section .di-layout-card-title {
   grid-column: 1 / -1;
-  color: #9ca3af;
+  color: var(--di-color-text-disabled);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
@@ -289,7 +289,7 @@
 .di-layout-section .di-position-value,
 .di-layout-section .di-size-value {
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
 }
 
 .di-layout-section .di-size-row {
@@ -319,7 +319,7 @@
   top: 50%;
   z-index: 1;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--di-color-text-muted);
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
@@ -331,10 +331,10 @@
   min-width: 0;
   height: 28px;
   padding: 0 8px 0 42px;
-  border: 1px solid #e5e7eb;
-  border-radius: 7px;
-  background: #fff;
-  color: #374151;
+  border: 1px solid var(--di-color-border-default);
+  border-radius: var(--di-radius-control-compact);
+  background: var(--di-color-surface-control);
+  color: var(--di-color-text-label);
   font-size: 11px;
   font-family: inherit;
   font-weight: 650;
@@ -346,9 +346,9 @@
 
 .di-alignment-select:hover,
 .di-alignment-select:focus-visible {
-  border-color: #c4b5fd;
-  background: #faf5ff;
-  color: #7c3aed;
+  border-color: var(--di-color-border-accent);
+  background: var(--di-color-action-subtle);
+  color: var(--di-color-accent);
 }
 
 .di-typography-control > svg,
@@ -401,8 +401,8 @@
 
 .di-shadow-section .di-shadow-card {
   padding: var(--di-tool-row-padding-block) var(--di-tool-row-padding-inline);
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
   gap: var(--di-control-gap-y);
 }
 
@@ -418,7 +418,7 @@
 }
 
 .di-shadow-section .di-shadow-field-row .di-text-field-label {
-  color: #9ca3af;
+  color: var(--di-color-text-disabled);
   font-size: 10px;
   font-weight: 800;
   line-height: 1.2;
@@ -436,7 +436,7 @@
 
 .di-shadow-section .di-shadow-token-trigger {
   height: 30px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
 }
 
 .di-shadow-section .di-shadow-token-trigger--custom {
@@ -455,8 +455,8 @@
 .di-shadow-section .di-shadow-custom-grid,
 .di-space-section .di-space-custom-grid {
   border: 0;
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
 }
 
 .di-shadow-section .di-shadow-field-row--params .di-shadow-custom-grid {
@@ -469,7 +469,7 @@
 .di-shadow-section .di-color-select,
 .di-space-section .di-space-custom-input {
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
 }
 
 .di-shadow-section .di-color-select--fill {
@@ -491,8 +491,8 @@
   column-gap: var(--di-field-label-gap);
   row-gap: var(--di-control-gap-y);
   padding: var(--di-space-row-padding-block) var(--di-tool-row-padding-inline);
-  border-radius: 10px;
-  background: #f8fafc;
+  border-radius: var(--di-radius-group);
+  background: var(--di-color-surface-subtle);
 }
 
 .di-space-section .di-space-card--gap {
@@ -505,7 +505,7 @@
 
 .di-space-section .di-space-title {
   align-self: center;
-  color: #9ca3af;
+  color: var(--di-color-text-disabled);
   font-size: 10px;
   font-weight: 800;
   line-height: 1.2;
@@ -565,7 +565,7 @@
 
 .di-space-section .di-space-token-trigger {
   height: 30px;
-  border-radius: 7px;
+  border-radius: var(--di-radius-control-compact);
   width: max-content;
   min-width: max-content;
   max-width: 100%;
@@ -590,7 +590,7 @@
 
 .di-space-section .di-space-token-meta {
   display: block;
-  color: #94a3b8;
+  color: var(--di-color-text-muted);
   font-size: 11px;
   font-weight: 650;
 }

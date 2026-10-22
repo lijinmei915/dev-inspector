@@ -1,4 +1,5 @@
 /* Inspector 样式入口：保持导入顺序，compact 覆盖必须最后加载。 */
+@import "./styles/theme.css";
 @import "./styles/shell.css";
 @import "./styles/library.css";
 @import "./styles/panel.css";
