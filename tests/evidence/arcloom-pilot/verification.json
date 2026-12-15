@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-23",
+  "url": "http://127.0.0.1:8773/",
+  "baseline": {
+    "brand": "#6d5dfc",
+    "density": "default",
+    "primary": "#6d5dfc",
+    "rowHeight": 35.99609375,
+    "rows": [
+      "\t示例客户 · 青禾商贸\t010-0000-0001\t启用\t演示负责人甲",
+      "\t示例客户 · 山岚食品\t010-0000-0002\t停用\t演示负责人乙",
+      "\t示例客户 · 云杉供应链\t010-0000-0003\t启用\t演示负责人甲"
+    ]
+  },
+  "roundOne": {
+    "brand": "#6d5dfc",
+    "density": "compact",
+    "height": 27.998046875,
+    "rows": [
+      "\t示例客户 · 青禾商贸\t010-0000-0001\t启用\t演示负责人甲",
+      "\t示例客户 · 山岚食品\t010-0000-0002\t停用\t演示负责人乙",
+      "\t示例客户 · 云杉供应链\t010-0000-0003\t启用\t演示负责人甲"
+    ]
+  },
+  "roundTwo": {
+    "background": "oklch(0.644178 0.18832 281.346)",
+    "icons": 1,
+    "size": "sm",
+    "text": "新增客户",
+    "variant": "default"
+  },
+  "final": {
+    "brand": "#6d5dfc",
+    "button": [
+      {
+        "icons": 1,
+        "size": "sm",
+        "text": "新增客户",
+        "variant": "default"
+      }
+    ],
+    "density": "compact",
+    "rowHeight": 27.998046875,
+    "rows": 3
+  },
+  "finalPanel": "组件属性\n设计库\n作用范围\n当前元素\n相同元素 1\n组件\narcloomdatatable-客户表格\n待补充\n元素信息\n布局\n位置\nX\nY\n尺寸\nW\nFill\nHug\nFixed\nH\nFill\nHug\nFixed\n标注\n本次修改内容 0\n还没有记录的修改\n重置\n发送给AI",
+  "interactions": {
+    "newCustomerSearch": "新增示例客户 7, one matching row",
+    "pausedRows": [
+      "示例客户 · 山岚食品010-0000-0002停用演示负责人乙",
+      "示例客户 · 南风百货010-0000-0005停用演示负责人甲"
+    ],
+    "pagination": 2,
+    "selectedRows": 3
+  },
+  "execution": "Current assistant followed clipboard tasks; no automatic AI runner.",
+  "checks": {
+    "coreTests": 56,
+    "typecheck": true,
+    "pilotApiTypecheck": true,
+    "workspaceBuild": true,
+    "pilotBuild": true,
+    "productionIsolation": true,
+    "consumerInstall": true,
+    "sourceIntegrity": "12 explicitly tracked sources unchanged"
+  }
+}

@@ -1,0 +1,795 @@
+{
+  "kind": "engineering-fixed-response",
+  "realModelAcceptance": "not_run: user will configure API later",
+  "root": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot",
+  "results": [
+    {
+      "systemId": "none",
+      "action": "generate",
+      "taskId": "0c7a9ac4-458a-4ea7-8289-11b7a7b2a91f",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 1781 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-D4CP2WBC.css                             420.02 kB │ gzip:  53.72 kB\ndist/assets/dev-inspector-C2BfJwcC.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-CN3QU05k.js                51.00 kB │ gzip:  16.37 kB\ndist/assets/index-I73aYz6-.js                              393.21 kB │ gzip: 119.37 kB\ndist/assets/src-gWmk0ETw.js                                397.05 kB │ gzip:  95.54 kB\n\n✓ built in 6.31s\n"
+        }
+      ],
+      "sourceBefore": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />新增客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    </CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "sourceAfter": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+      "designSource": "none"
+    },
+    {
+      "systemId": "none",
+      "action": "modify",
+      "taskId": "139d8eae-af80-4c41-bb3c-e956b9a9d63a",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 1781 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-DEkPRo0C.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-ttN0_-3S.js                51.00 kB │ gzip:  16.38 kB\ndist/assets/index-MX6llm7R.js                              393.21 kB │ gzip: 119.37 kB\ndist/assets/src-JW1iYzJx.js                                397.05 kB │ gzip:  95.54 kB\n\n✓ built in 8.76s\n"
+        }
+      ],
+      "sourceBefore": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+      "sourceAfter": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+      "designSource": "none"
+    },
+    {
+      "systemId": "none",
+      "action": "append",
+      "taskId": "2c8737ec-9ed9-4e05-be9b-17ae7f84c668",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 1781 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-C5LfFOJY.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-CCM23Ms8.js                51.00 kB │ gzip:  16.38 kB\ndist/assets/index-BfyuNan1.js                              393.31 kB │ gzip: 119.42 kB\ndist/assets/src-tdJ1V97m.js                                397.05 kB │ gzip:  95.54 kB\n\n✓ built in 6.62s\n"
+        }
+      ],
+      "sourceBefore": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+      "sourceAfter": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+      "designSource": "none"
+    },
+    {
+      "systemId": "none",
+      "action": "regenerate",
+      "taskId": "5178ccda-6c0b-4008-99b8-0f800c14f5be",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 1781 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-C_urrNAz.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-DjOqNkSq.js                51.00 kB │ gzip:  16.38 kB\ndist/assets/index-RHMdO5vk.js                              393.22 kB │ gzip: 119.38 kB\ndist/assets/src-Ck5j2Yza.js                                397.05 kB │ gzip:  95.54 kB\n\n✓ built in 4.86s\n"
+        }
+      ],
+      "sourceBefore": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+      "sourceAfter": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表重生成</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+      "designSource": "none"
+    },
+    {
+      "systemId": "arcloom",
+      "action": "generate",
+      "taskId": "09f2abce-bea4-42f9-9d9d-cf6d96181133",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 8195 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.46 kB │ gzip:   0.34 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-C08fIoY8.js                        0.07 kB │ gzip:   0.08 kB\ndist/assets/dev-inspector.config-BdrgdnqR.js                 4.24 kB │ gzip:   2.03 kB\ndist/assets/index-BelCkSE9.js                              369.16 kB │ gzip: 111.21 kB\ndist/assets/jsx-dev-runtime-gl1x6Qhq.js                    387.47 kB │ gzip: 117.29 kB\ndist/assets/src-BPmyhtnH.js                                397.07 kB │ gzip:  95.55 kB\n\n✓ built in 1.19s\n"
+        }
+      ],
+      "sourceBefore": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+      "sourceAfter": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />新增客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    </CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "designSource": "Theme 4.11.0; source sha256:8dc06e0bb77c4e9d39dcb703bcc8eaa6ad172fa9e69cf5d684dbe301cdf95c45"
+    },
+    {
+      "systemId": "arcloom",
+      "action": "modify",
+      "taskId": "1f6b96b4-5d26-4c3c-a044-1145527ed1bd",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 8195 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.46 kB │ gzip:   0.34 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-C08fIoY8.js                        0.07 kB │ gzip:   0.08 kB\ndist/assets/dev-inspector.config-CaIQ2yab.js                 4.24 kB │ gzip:   2.03 kB\ndist/assets/index-DStk3ssq.js                              369.16 kB │ gzip: 111.22 kB\ndist/assets/jsx-dev-runtime-gl1x6Qhq.js                    387.47 kB │ gzip: 117.29 kB\ndist/assets/src-BPmyhtnH.js                                397.07 kB │ gzip:  95.55 kB\n\n✓ built in 1.68s\n"
+        }
+      ],
+      "sourceBefore": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />新增客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    </CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "sourceAfter": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />添加客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    </CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "designSource": "Theme 4.11.0; source sha256:8dc06e0bb77c4e9d39dcb703bcc8eaa6ad172fa9e69cf5d684dbe301cdf95c45"
+    },
+    {
+      "systemId": "arcloom",
+      "action": "append",
+      "taskId": "ad78e1ed-31db-41e8-ba9d-01977b986c82",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "选区匹配",
+          "required": true,
+          "status": "passed",
+          "detail": "局部任务要求选区在候选与重载页面中唯一存在。"
+        },
+        {
+          "name": "保持配色",
+          "required": true,
+          "status": "passed",
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
+        },
+        {
+          "name": "保留选区图标",
+          "required": true,
+          "status": "passed",
+          "detail": "首版局部修改保留现有图标数量。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 8195 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.46 kB │ gzip:   0.34 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-C08fIoY8.js                        0.07 kB │ gzip:   0.08 kB\ndist/assets/dev-inspector.config-DG-KTynL.js                 4.24 kB │ gzip:   2.03 kB\ndist/assets/index-CPm3eThu.js                              369.31 kB │ gzip: 111.26 kB\ndist/assets/jsx-dev-runtime-gl1x6Qhq.js                    387.47 kB │ gzip: 117.29 kB\ndist/assets/src-BPmyhtnH.js                                397.07 kB │ gzip:  95.55 kB\n\n✓ built in 3.81s\n"
+        }
+      ],
+      "sourceBefore": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />添加客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    </CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "sourceAfter": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />添加客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    <span className=\"text-caption text-muted-foreground\">工程验收补充</span></CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "designSource": "Theme 4.11.0; source sha256:8dc06e0bb77c4e9d39dcb703bcc8eaa6ad172fa9e69cf5d684dbe301cdf95c45"
+    },
+    {
+      "systemId": "arcloom",
+      "action": "regenerate",
+      "taskId": "e2dc46df-caad-4e67-bda2-dcfe2cc6277d",
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ],
+      "appliedChecks": [
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "应用后生产构建",
+          "required": true,
+          "status": "passed",
+          "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 8195 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.46 kB │ gzip:   0.34 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-B_6YLxyE.css                     150.87 kB │ gzip:  20.47 kB\ndist/assets/index-i4wukJL1.css                             420.24 kB │ gzip:  53.76 kB\ndist/assets/dev-inspector-C08fIoY8.js                        0.07 kB │ gzip:   0.08 kB\ndist/assets/dev-inspector.config-BdrgdnqR.js                 4.24 kB │ gzip:   2.03 kB\ndist/assets/index-BelCkSE9.js                              369.16 kB │ gzip: 111.21 kB\ndist/assets/jsx-dev-runtime-gl1x6Qhq.js                    387.47 kB │ gzip: 117.29 kB\ndist/assets/src-BPmyhtnH.js                                397.07 kB │ gzip:  95.55 kB\n\n✓ built in 1.96s\n"
+        }
+      ],
+      "sourceBefore": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />添加客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    <span className=\"text-caption text-muted-foreground\">工程验收补充</span></CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "sourceAfter": "\"use client\"\n// @generated arcloom:list-page —— 由 `npm run gen:list-page` 产出，结构勿手改，只填 columns/数据（见 docs/PAGES.md）。\n\nimport { useState } from \"react\"\n\nimport { CrmAppShell } from \"@/components/recipes/crm-app-shell\"\nimport { ListPageHeader } from \"@/components/recipes/list-page-header\"\nimport { ListToolbar } from \"@/components/recipes/list-toolbar\"\nimport { DataTable, type Column } from \"@/components/recipes/data-table\"\nimport { Pagination } from \"@/components/ui/pagination\"\nimport { Button } from \"@/components/ui/button\"\nimport { PlusIcon } from \"@/lib/icons\"\nimport { Tag } from \"@/components/ui/tag\"\n\n// 客户列表重生成页 —— 由 `npm run gen:list-page` 生成（模板见 scripts/gen-list-page.mjs）。\n// 只改 columns / rows / 配置；结构勿动（拼装规则见 docs/PAGES.md）。\n\ntype CustomerRow = { id: number; name: string; phone: string; status: 'active' | 'paused'; owner: string }\n\n// All records are synthetic; no customer service or database is connected.\nconst initialRows: CustomerRow[] = [\n  { id: 1, name: \"示例客户 · 青禾商贸\", phone: \"010-0000-0001\", status: 'active', owner: '演示负责人甲' },\n  { id: 2, name: \"示例客户 · 山岚食品\", phone: \"010-0000-0002\", status: 'paused', owner: '演示负责人乙' },\n  { id: 3, name: \"示例客户 · 云杉供应链\", phone: \"010-0000-0003\", status: 'active', owner: '演示负责人甲' },\n  { id: 4, name: \"示例客户 · 星野零售\", phone: \"010-0000-0004\", status: 'active', owner: '演示负责人乙' },\n  { id: 5, name: \"示例客户 · 南风百货\", phone: \"010-0000-0005\", status: 'paused', owner: '演示负责人甲' },\n  { id: 6, name: \"示例客户 · 松间配送\", phone: \"010-0000-0006\", status: 'active', owner: '演示负责人乙' },\n]\n\nconst columns: Column<CustomerRow>[] = [\n  { key: \"name\", header: \"客户名称\", sortable: true, sortValue: r => r.name, cell: r => r.name },\n  { key: \"phone\", header: \"电话（示例）\", dataType: 'identifier', cell: r => r.phone },\n  { key: \"status\", header: \"状态\", dataType: 'status', cell: r => <Tag variant={r.status === 'active' ? 'success' : 'secondary'}>{r.status === 'active' ? '启用' : '停用'}</Tag> },\n  { key: \"owner\", header: \"负责人\", cell: r => r.owner },\n]\n\nconst headerViews = [{ key: \"all\", label: \"全部客户\" }, { key: 'active', label: '启用客户' }, { key: 'paused', label: '停用客户' }]\nconst searchScopes = [{ key: \"name\", label: \"客户名称\" }, { key: 'phone', label: '电话' }]\n\nfunction CustomerListPage() {\n  const [q, setQ] = useState(\"\")\n  const [scope, setScope] = useState(\"name\")\n  const [headerView, setHeaderView] = useState(\"all\")\n  const [selected, setSelected] = useState<Set<string | number>>(new Set())\n  const [rows, setRows] = useState(initialRows)\n  const [page, setPage] = useState(1)\n  const filtered = rows.filter(row => (headerView === 'all' || row.status === headerView)\n    && String(row[scope === 'phone' ? 'phone' : 'name']).toLowerCase().includes(q.trim().toLowerCase()))\n  const pageSize = 3\n  const visibleRows = filtered.slice((page - 1) * pageSize, page * pageSize)\n  function addExampleCustomer() {\n    setRows(prev => [...prev, { id: prev.length + 1, name: `新增示例客户 ${prev.length + 1}`, phone: '010-0000-0000', status: 'active', owner: '演示负责人甲' }])\n    setQ(''); setHeaderView('all'); setPage(1)\n  }\n\n  return (\n    <CrmAppShell>\n      <ListPageHeader\n        title=\"客户管理（示例数据）\"\n        views={headerViews}\n        view={headerView}\n        onViewChange={value => { setHeaderView(value); setPage(1) }}\n        actions={\n          <>\n            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />新增客户</Button>\n          </>\n        }\n      />\n      <ListToolbar\n        search={q}\n        onSearchChange={value => { setQ(value); setPage(1) }}\n        scope={scope}\n        scopes={searchScopes}\n        onScopeChange={value => { setScope(value); setPage(1) }}\n        searchPlaceholder=\"搜索示例客户\"\n      />\n      <div className=\"min-h-0 flex-1 overflow-auto\">\n        <DataTable\n          columns={columns}\n          data={visibleRows}\n          rowKey={(r) => r.id}\n          selectable\n          selected={selected}\n          onSelectedChange={setSelected}\n          density=\"compact\"\n        />\n      </div>\n      <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n        <span className=\"text-caption text-muted-foreground\">已选 {selected.size} 项</span>\n        <Pagination page={page} total={filtered.length} pageSize={pageSize} onPageChange={setPage} />\n      </div>\n    </CrmAppShell>\n  )\n}\n\nexport { CustomerListPage }\n",
+      "designSource": "Theme 4.11.0; source sha256:8dc06e0bb77c4e9d39dcb703bcc8eaa6ad172fa9e69cf5d684dbe301cdf95c45"
+    }
+  ],
+  "hostReady": true,
+  "invalidApiBlocked": {
+    "taskId": "88c74756-82ae-4f56-9d7d-f21aba51f1d7",
+    "checks": [
+      {
+        "name": "源码范围与候选规则",
+        "required": true,
+        "status": "passed",
+        "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+      },
+      {
+        "name": "候选 TypeScript 检查",
+        "required": true,
+        "status": "failed",
+        "detail": "src/pages/customer-list.tsx: Type '\"not-a-real-density\"' is not assignable to type 'DataTableDensity'."
+      }
+    ],
+    "attempts": 3
+  },
+  "status": "passed"
+}

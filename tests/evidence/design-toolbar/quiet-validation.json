@@ -1,0 +1,54 @@
+{
+  "scope": "secondary color constraint and readable service errors",
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "passed": 79,
+      "failed": 0
+    },
+    {
+      "command": "npm run build --workspace @lijinmei-810/dev-inspector",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0,
+      "warnings": [
+        "existing HANDOFF roadmap heuristic",
+        "existing PROJECT roadmap heuristic"
+      ]
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "browser": {
+    "url": "http://127.0.0.1:8773/",
+    "observed": [
+      "Chinese connection failure and retry",
+      "raw TypeError only in expanded diagnostics",
+      "color option moved to more and default unchanged",
+      "connection recovered after restarting actual local service",
+      "final model configuration pending"
+    ],
+    "screenshots": [
+      "quiet-toolbar.png",
+      "color-constraint-menu.png"
+    ],
+    "capabilitiesFinalHttpStatus": 200
+  },
+  "modelContract": "fixture asserts explicit color request priority and unchanged source boundaries",
+  "realModel": "not_run: configuration pending",
+  "committed": false,
+  "pushed": false
+}

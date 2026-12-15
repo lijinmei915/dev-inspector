@@ -1,0 +1,8 @@
+{
+  "kind": "engineering-fixed-response",
+  "realModelAcceptance": "not_run: user will configure API later",
+  "root": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LZVX8v/pilot",
+  "results": [],
+  "status": "failed",
+  "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(blocked.checks.some(check=>check.name.includes('TypeScript')&&check.status==='failed'))\n\n    at file:///Users/heqiao/Desktop/Claude%E7%BB%83%E4%B9%A0/dev-inspector/scripts/check-generation-workflow.mjs:51:84\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+}

@@ -1,0 +1,59 @@
+{
+  "checks": [
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "output": "tests.log"
+    },
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "output": "typecheck.log"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0,
+      "output": "build.log"
+    },
+    {
+      "command": "npm run check:pilot",
+      "exitCode": 0,
+      "output": "pilot-typecheck.log"
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0,
+      "output": "pilot-build.log"
+    },
+    {
+      "command": "npm run test:consumer",
+      "exitCode": 0,
+      "output": "consumer.log"
+    },
+    {
+      "command": "npm run check:generation",
+      "exitCode": 0,
+      "output": "workflow.log"
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0,
+      "output": "runtime.log"
+    },
+    {
+      "command": "node scripts/check-arcloom-pilot.mjs --artifact",
+      "exitCode": 0,
+      "output": "production-isolation.log"
+    }
+  ],
+  "regressions": 76,
+  "engineeringScenarios": 8,
+  "realModelAcceptance": "not_run: user will configure later",
+  "humanVisualAcceptance": "pending",
+  "documentationWarnings": [
+    "HANDOFF.md roadmap-heavy heuristic",
+    "PROJECT.md roadmap-heavy heuristic"
+  ],
+  "realPilotSourceSha256": "e9cd83290b17a4ef633b01c973cc809b57fab27642e0f615b26ca01bb5a7011f",
+  "realPilotSourceUnchanged": true
+}

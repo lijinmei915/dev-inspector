@@ -6,4 +6,6 @@
 @import "./styles/controls.css";
 @import "./styles/layout.css";
 @import "./styles/actions.css";
+@import "./styles/tasks.css";
+@import "./styles/generation.css";
 @import "./styles/compact.css";

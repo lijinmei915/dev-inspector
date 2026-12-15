@@ -1,0 +1,52 @@
+{
+  "scope": "prompt-first floating toolbar refinement",
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "passed": 78,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0,
+      "warnings": [
+        "existing HANDOFF roadmap heuristic",
+        "existing PROJECT roadmap heuristic"
+      ]
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "browser": {
+    "url": "http://127.0.0.1:8773/",
+    "verified": [
+      "more operations menu",
+      "whole-page action explicitly clears scope",
+      "reselect switches back to modify",
+      "model-pending settings entry",
+      "shared property panel selection"
+    ],
+    "screenshots": [
+      "prompt-toolbar.png",
+      "prompt-toolbar-menu.png"
+    ]
+  },
+  "realModel": "not_run: user will configure later",
+  "committed": false,
+  "pushed": false
+}

@@ -1,0 +1,110 @@
+{
+  "date": "2026-10-25",
+  "change": "Unified selection, property drafts and per-object natural language; external AI handoff by default",
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "node --test tests/*.test.mjs",
+      "exitCode": 0,
+      "passed": 80,
+      "failed": 0,
+      "log": "/tmp/di-unified-final-tests.log"
+    },
+    {
+      "command": "node --test tests/generation-toolbar.test.mjs",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "log": "/tmp/di-unified-toolbar-final.log"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run test:consumer",
+      "exitCode": 0,
+      "note": "Real runtime and Vite .tgz consumer; local dev APIs and production isolation"
+    },
+    {
+      "command": "npm run build --workspace @lijinmei-810/dev-inspector (final)",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0,
+      "warnings": [
+        "Existing HANDOFF roadmap heuristic",
+        "Existing PROJECT roadmap heuristic"
+      ]
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "browser": {
+    "url": "http://127.0.0.1:8773/",
+    "nativeViewport": [
+      1725,
+      1287
+    ],
+    "toolbar": [
+      720,
+      53.2421875
+    ],
+    "promptCount": 1,
+    "idlePropertyPanels": 0,
+    "screenshots": [
+      "unified-toolbar-idle.png",
+      "unified-adjustment.png",
+      "unified-draft-basket.png"
+    ],
+    "observed": [
+      "Selecting a real host button exposes Adjust on demand",
+      "Natural-language annotation and exact button text change share one basket",
+      "Duplicate annotation input and submit footer absent",
+      "No model configuration needed to review handoff",
+      "Demonstration preview restored; host source unchanged"
+    ]
+  },
+  "isolatedBrowserAssertions": [
+    "Per-object notes survive selection changes",
+    "Exact edit survives closing adjustment panel and toolbar",
+    "Removing exact edit restores original host DOM",
+    "Copy includes both natural language and precise before/after",
+    "Manual save failure preserves basket; successful save uses existing local task API",
+    "Multiple-object automatic request rejected instead of widening scope",
+    "Single-object automatic payload includes both note and exact edit, retains node/revision",
+    "Accepted automatic task owns snapshot, submitted preview restored",
+    "Basket and toolbar fit 1280x800 and 1440x900"
+  ],
+  "earlierFailures": [
+    {
+      "issue": "Repeated raw diagnostic made exact-text assertion fail intermittently",
+      "evidence": "<pre>Error: fixture 连接中断\\nError: fixture 连接中断</pre>, details open",
+      "resolution": "Deduplicate identical rendered messages; preserve separate states and different errors"
+    },
+    {
+      "issue": "Normal provider fixture exceeded shared 100ms timeout under concurrent load",
+      "resolution": "Normal responses 5000ms, intentionally hanging timeout case still 100ms; runtime timeout unchanged"
+    }
+  ],
+  "limits": [
+    "Real model not configured or validated",
+    "External AI handoff is copy/local task storage, not automatic external-tool execution",
+    "Unsubmitted drafts are current runtime session only; copy/save before reload",
+    "Legacy hosts without generationEndpoint retain prior entry"
+  ],
+  "git": {
+    "committed": false,
+    "pushed": false
+  }
+}

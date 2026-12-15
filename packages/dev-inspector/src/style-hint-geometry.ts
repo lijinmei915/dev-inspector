@@ -17,7 +17,7 @@ export function getMarginBands(rect: OverlayRect, margin: BoxSides, sx = 1, sy =
 // Measure neighboring layout boxes. Extra justification/margins are not all CSS gap.
 export function getGapRegions(children: OverlayRect[], columnGap: number | null, rowGap: number | null, sx = 1, sy = 1) {
   const boxes = children.filter(rect => [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite) && rect.width > 0 && rect.height > 0);
-  const regions: Array<{ rect: OverlayRect; axis: 'x' | 'y'; actual: number; exact: boolean }> = [];
+  const regions: Array<{ rect: OverlayRect; axis: 'x' | 'y'; actual: number; value: number; exact: boolean }> = [];
   for (const axis of ['x', 'y'] as const) {
     const start = axis === 'x' ? 'left' : 'top', length = axis === 'x' ? 'width' : 'height';
     const crossStart = axis === 'x' ? 'top' : 'left', crossLength = axis === 'x' ? 'height' : 'width';
@@ -37,7 +37,9 @@ export function getGapRegions(children: OverlayRect[], columnGap: number | null,
       // A spanning/overlapping third item makes this a misleading filled region.
       if (boxes.some(c => c !== a && c !== b && Math.min(c.left + c.width, rect.left + rect.width) - Math.max(c.left, rect.left) > 0.1 && Math.min(c.top + c.height, rect.top + rect.height) - Math.max(c.top, rect.top) > 0.1)) continue;
       const actual = (b[start] - end) / scale;
-      regions.push({ rect, axis, actual, exact: expected !== null && Math.abs(actual - expected) < 0.75 });
+      // Tolerate subpixel layout rounding, while retaining the measured geometry.
+      const exact = expected !== null && Math.abs(actual - expected) <= 0.05;
+      regions.push({ rect, axis, actual, value: exact && expected !== null ? expected : actual, exact });
       if (regions.length >= 80) return regions;
     }
   }

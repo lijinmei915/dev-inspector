@@ -7,6 +7,9 @@
     "packages/*"
   ],
   "scripts": {
+    "dev:pilot": "vite --config examples/arcloom-customer/vite.config.mts",
+    "check:pilot": "node scripts/check-arcloom-pilot.mjs",
+    "build:pilot": "vite build --config examples/arcloom-customer/vite.config.mts",
     "build": "npm run check:theme && npm run build --workspaces --if-present",
     "check:theme": "node scripts/build-inspector-theme.mjs --check",
     "dev": "npm run dev --workspace @lijinmei-810/dev-inspector-demo --",
@@ -14,13 +17,16 @@
     "build:demo": "npm run build --workspace @lijinmei-810/dev-inspector-demo",
     "typecheck": "tsc --noEmit",
     "test": "npm run build --workspace @lijinmei-810/dev-inspector-vite && node --test tests/*.test.mjs",
-    "test:core": "node --test tests/inspector-core.test.mjs tests/inspector-content.test.mjs tests/inspector-preview.test.mjs tests/inspector-padding.test.mjs tests/inspector-style-hint.test.mjs",
-    "test:consumer": "node scripts/test-consumer-install.mjs"
+    "test:core": "node --test tests/inspector-core.test.mjs tests/inspector-content.test.mjs tests/inspector-preview.test.mjs tests/inspector-padding.test.mjs tests/inspector-style-hint.test.mjs tests/inspector-colors.test.mjs tests/inspector-utils.test.mjs tests/inspector-library-maker.test.mjs",
+    "test:consumer": "node scripts/test-consumer-install.mjs",
+    "check:generation": "node scripts/check-generation-workflow.mjs"
   },
   "devDependencies": {
+    "@omnidesk/model-connection-ui": "file:vendor/model-connection-ui/omnidesk-model-connection-ui-0.1.0.tgz",
     "@types/node": "^25.7.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "playwright": "^1.61.1",
     "tsup": "^8.3.5",
     "typescript": "~5.8.2"
   }

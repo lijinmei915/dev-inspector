@@ -8,6 +8,7 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   clean: true,
+  noExternal: ['@omnidesk/model-connection-ui'],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   onSuccess: async () => {
     // Publish the bundled CSS so source @imports never escape the package.

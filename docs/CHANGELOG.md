@@ -15,6 +15,54 @@
 
 ---
 
+## 2026-11-06：多对象同轮候选与整组事务
+
+- 改动：现有 v2 任务增加可选对象列表、逐项结果及续改继承；局部对象使用同一不可变源码索引生成补丁，父子范围合并、缺失对象拒绝、候选引用随源码变化重新定位。保留无对象列表的原请求协议。
+- 影响：工具条统一积累并发送多处要求，清单支持定位 / 重新定位 / 编辑 / 移除；生成时冻结要求，候选可逐处查看和续改，应用与撤销仍受整组基线保护。基线观察使用干净源码副本；主观要求留给人工确认。外部来源、库变更和跨页不扩权。
+- 相关文件：`GenerationWorkbench.tsx`、`generation-client.ts`、`DevInspector.tsx`、`styles/generation.css`、服务端 `generation/{batch,engine,browser,preview,provider,source,types}.ts`，批量及执行器回归。验收脚本可指定独立证据目录，保留历史结果。
+
+## 2026-11-06：下线 Project OS 治理框架
+
+- 删除治理专用 skills、/os 命令、安装 / 适配脚本与模板、未注册 hooks 和路由测试，保留实际工具启动配置。
+- 用 DevInspector 简明 AGENTS 和文档维护规范替代固定路由；README、产品验收说明与路线边界同步收口。
+- `scripts/check-runtime.sh` 改为文档入口与链接检查，历史同名命令的结果仅代表当时检查范围。
+- 产品、设计规范、功能回归、验收证据及未采纳历史提案保留。没有变更 runtime、服务端、CLI 或发布产物。
+
+## 2026-10-24
+
+### 宿主内悬浮设计入口
+
+- 改动：显式生成宿主使用悬浮工具条选择对象、描述要求、撤销和查看候选；现有属性面板继续使用，详细设置折叠到右侧记录面板。
+- 影响：沿用原 v2 API、检查和源码事务，未启用宿主不变；候选预构建缓存按实例隔离并在关闭后清理，开放前预热候选静态依赖；空字重预设按真实值展示自定义，避免面板卸载。
+- 相关文件：`GenerationWorkbench.tsx`、`generation-client.ts`、`DevInspector.tsx`、`styles/generation.css`、`generation/preview.ts`、工具条浏览器测试。
+
+## 2026-10-23
+
+### 单页生成候选执行器与工程验收
+
+- 改动：增加显式 `generation` / `generationEndpoint`，实现带版本 JSX 定位、两种设计模式、服务端模型调用、独立预览与系统检查、受控应用 / 撤销及持久任务。
+- 影响：双包增加开发态可选能力；宿主必须提供预览配置与真实行为检查。模型密钥只在服务端；旧复制 / 人工任务保留，生产不注入。真实模型待配置，固定响应结果不代替产品整体验收。
+- 相关文件：`packages/dev-inspector-vite/src/generation/`、`GenerationWorkbench.tsx`、客户列表试点、`tests/generation-*`、`scripts/check-generation-workflow.mjs`。
+
+
+### 本地设计任务与结果回传
+
+- 改动：新增显式 `designTaskEndpoint`，试点保存设计任务 / 源码基线 / 来源指纹，并提供本地 AI CLI 接力、结果检查状态、原生截图附件和页面人工验收 / 反馈界面。
+- 影响：未配置宿主保持复制行为；仅试点开发服务启用本地存储，生产不包含任务通道，不自动启动模型。浏览器完整闭环仍待验收，不能视为自动执行能力已发布。
+- 相关文件：`DesignTaskWorkbench.tsx`、`design-tasks.ts`、`scripts/design-task*.mjs`、试点 Vite 配置；本地任务目录 `.dev-inspector/` 忽略。
+
+### 受控 AI 页面设计试点与项目依据
+
+- 改动：配置增加可选 `designGuidance`，单对象 / 整篮任务携带来源版本、路径、约束与验收要求；新增本地项目9客户列表试点，按其原生成器产出，只消费真实组件与主题。
+- 影响：已有项目不配置时输出保持；试点与默认 demo 分端口，源码来源只读，执行仍为复制任务后由 AI 落地，没有新增自动执行器。
+- 相关文件：`config.ts`、`ai-task.ts`、`examples/arcloom-customer/`、`scripts/check-arcloom-pilot.mjs`；验收见 `../tests/arcloom-customer-pilot.md`。
+
+### 统一颜色角色与背景资源来源
+
+- 修复颜色归一化丢失 alpha；用稳定标识保留同色多角色，显式引用与同值候选分开，面板 / 色板 / 设计库共享中文名。选择角色保存变量引用，草稿保留标识和值。
+- 设计库增加背景分类与来源筛选，项目变量、未绑定 / 复合背景、Inspector 局部主题均可查看；工具主题只读，不进入宿主项目色板。引用统计包含 body，不再用同色数冒充 token 使用。
+- demo 背景全部绑定到有名称的项目角色，颜色值保持不变；工具主题仅补目录元数据，未引入 Arcloom 运行时主题或替换组件。实现边界见 `CODE_STRUCTURE.md`，验证见 `../tests/inspector-ui-cases.md`。
+
 ## 2026-10-22
 
 ### 保留视觉基准并独立 Inspector 主题来源

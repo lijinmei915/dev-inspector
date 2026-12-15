@@ -90,7 +90,7 @@ for (const selector of ['.di-trigger', '.di-library-trigger', '.di-body', '.di-c
 
 installPackedPackage('@lijinmei-810/dev-inspector', runtimePackage);
 installPackedPackage('@lijinmei-810/dev-inspector-vite', vitePackage);
-for (const dependency of ['react', 'react-dom', 'lucide-react', 'vite']) {
+for (const dependency of ['react', 'react-dom', 'lucide-react', 'vite', 'typescript', 'magic-string', 'postcss']) {
   linkPackage(dependency, path.join(repoRoot, 'node_modules', dependency));
 }
 
@@ -107,11 +107,20 @@ fs.writeFileSync(consumerConfig, fs.readFileSync(consumerConfig, 'utf8').replace
     { id: 'dynamic-pending', selector: '.consumer-pending', type: 'UnconfirmedBanner', status: 'pending' },
   ]`));
 run(process.execPath, [path.join(vitePackage, 'dist/cli.js'), 'doctor', projectRoot], { cwd: projectRoot });
+// Exercise the new opt-in API from the packed companion, without a model or source imports.
+const viteConfigFile = path.join(projectRoot, 'vite.config.ts');
+fs.writeFileSync(viteConfigFile, fs.readFileSync(viteConfigFile, 'utf8').replace('createDevInspectorServerPlugin()', `createDevInspectorServerPlugin({
+  generation: {
+    target: { id: 'packed-consumer', label: '打包验收', file: 'src/main.tsx', exportName: 'App', url: 'http://127.0.0.1/', rootSelector: '#root' },
+    bindings: [], allowedImports: ['react', 'react-dom/client'],
+    previewConfig: () => ({}), browserChecks: async () => [],
+  },
+})`));
 run(process.execPath, [path.join(repoRoot, 'node_modules/vite/bin/vite.js'), 'build'], { cwd: projectRoot });
 
 const productionFiles = fs.readdirSync(path.join(projectRoot, 'dist/assets')).map(file => path.join(projectRoot, 'dist/assets', file));
 const productionSource = productionFiles.map(file => fs.readFileSync(file, 'utf8')).join('\n');
-if (productionSource.includes('dev-inspector-root') || productionSource.includes('请选择页面元素') || productionSource.includes('.di-panel')) {
+if (productionSource.includes('dev-inspector-root') || productionSource.includes('请选择页面元素') || productionSource.includes('.di-panel') || productionSource.includes('/__dev/generation') || productionSource.includes('DEV_INSPECTOR_AI_') || productionSource.includes('data-di-source')) {
   throw new Error('Production build contains Dev Inspector runtime code or CSS.');
 }
 
@@ -126,6 +135,8 @@ try {
   const summaryResponse = await waitForServer(`${baseUrl}/__dev/style-intents`, devServer);
   const summary = await summaryResponse.json();
   if (!summary.ok || summary.pendingCount !== 0) throw new Error('Style intent endpoint returned an invalid initial summary.');
+  const generation = await (await fetch(`${baseUrl}/__dev/generation/capabilities`)).json();
+  if (generation.protocolVersion !== 2 || generation.configured || generation.target.id !== 'packed-consumer') throw new Error('Packed generation opt-in did not expose pending capabilities.');
 
   const appResponse = await fetch(`${baseUrl}/src/main.tsx`);
   if (!appResponse.ok) throw new Error('Consumer app entry cannot be served.');

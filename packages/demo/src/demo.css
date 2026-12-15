@@ -7,6 +7,17 @@
   --color-brand-primary: #6d5dfc;
   --color-brand-soft: #ede9fe;
   --color-success-soft: #b7f7d2;
+  --color-control-surface: #ffffff;
+  --color-progress-soft: #dbeafe;
+  --color-warning-soft: #fef3c7;
+  --color-danger-soft: #fee2e2;
+  --color-surface-translucent: rgba(255, 255, 255, 0.72);
+  --color-tag-surface: #f1f5f9;
+  --color-menu-selected: #f5f3ff;
+  --color-hover-surface: #faf5ff;
+  --color-card-emphasis: #f8f7ff;
+  --color-border-default: #eef2f7;
+  --color-border-control: #dbe3ef;
   --shadow-card: 0 14px 42px rgba(15, 23, 42, 0.08);
 }
 
@@ -94,7 +105,7 @@ textarea {
 
 .secondary-button,
 .ghost-button {
-  background: #ffffff;
+  background: var(--color-control-surface);
   color: var(--color-text-default);
   border-color: #dbe3ef;
   font-size: 14px;
@@ -135,9 +146,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--color-border-control);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--color-control-surface);
   cursor: pointer;
   transition: transform 0.16s, border-color 0.16s, background 0.16s;
 }
@@ -146,7 +157,7 @@ textarea {
 .demo-icon-button.is-active {
   transform: translateY(-1px);
   border-color: rgba(109, 93, 252, 0.36);
-  background: #faf5ff;
+  background: var(--color-hover-surface);
 }
 
 .task-grid {
@@ -194,7 +205,7 @@ textarea {
 .task-card {
   min-height: 178px;
   padding: 28px;
-  border: 1px solid #eef2f7;
+  border: 1px solid var(--color-border-default);
   border-radius: 8px;
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -214,7 +225,7 @@ textarea {
 
 .task-card--emphasis {
   border-color: rgba(109, 93, 252, 0.36);
-  background: #f8f7ff;
+  background: var(--color-card-emphasis);
   box-shadow: 0 18px 48px rgba(109, 93, 252, 0.16);
 }
 
@@ -235,7 +246,7 @@ textarea {
 }
 
 .status-badge--progress {
-  background: #dbeafe;
+  background: var(--color-progress-soft);
   color: #2563eb;
 }
 
@@ -245,12 +256,12 @@ textarea {
 }
 
 .status-badge--warning {
-  background: #fef3c7;
+  background: var(--color-warning-soft);
   color: #d97706;
 }
 
 .status-badge--danger {
-  background: #fee2e2;
+  background: var(--color-danger-soft);
   color: #dc2626;
 }
 
@@ -274,9 +285,9 @@ textarea {
   display: grid;
   gap: 18px;
   padding: 24px;
-  border: 1px solid #eef2f7;
+  border: 1px solid var(--color-border-default);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--color-surface-translucent);
   box-shadow: var(--shadow-card);
 }
 
@@ -321,9 +332,9 @@ textarea {
 .plain-menu,
 .plain-list,
 .plain-form-panel {
-  border: 1px solid #eef2f7;
+  border: 1px solid var(--color-border-default);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .plain-card {
@@ -336,7 +347,7 @@ textarea {
   min-height: 24px;
   padding: 0 10px;
   border-radius: 6px;
-  background: #f1f5f9;
+  background: var(--color-tag-surface);
   color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 700;
@@ -397,7 +408,7 @@ textarea {
 }
 
 .plain-menu-item.is-active {
-  background: #f5f3ff;
+  background: var(--color-menu-selected);
   color: var(--color-brand-primary);
 }
 
@@ -414,7 +425,7 @@ textarea {
 }
 
 .plain-list-row + .plain-list-row {
-  border-top: 1px solid #eef2f7;
+  border-top: 1px solid var(--color-border-default);
 }
 
 .plain-index {
@@ -466,9 +477,9 @@ textarea {
 .plain-field input,
 .plain-field textarea {
   width: 100%;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--color-control-surface);
   color: var(--color-text-default);
   font-size: 14px;
 }
@@ -492,9 +503,9 @@ textarea {
 .plain-inline-actions button {
   height: 42px;
   padding: 0 14px;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--color-control-surface);
   color: var(--color-text-default);
   font-size: 14px;
   font-weight: 700;
@@ -511,7 +522,7 @@ textarea {
 
 .demo-form {
   padding: 24px;
-  border: 1px solid #eef2f7;
+  border: 1px solid var(--color-border-default);
   border-radius: 8px;
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -539,9 +550,9 @@ textarea {
 .demo-textarea {
   display: block;
   width: 100%;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--color-control-surface);
   color: var(--color-text-default);
   font-size: 14px;
 }

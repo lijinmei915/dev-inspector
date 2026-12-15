@@ -1,0 +1,43 @@
+页面：客户管理试点 · 示例数据（http://127.0.0.1:8773/）
+待处理对象：1
+1. 元素：ArcloomDataTable / arcloomdatatable-客户表格
+范围：当前元素
+选择器：#root > div > div > div:nth-of-type(2) > div:nth-of-type(3) > div > [data-component="ArcloomDataTable"]
+类型：annotation
+改动：
+1. 标注：把当前客户表格调紧凑一点。只修改这个页面的 DataTable.density，保持配色、字段、筛选与分页行为不变；先读项目9真实 API。
+给AI：按对象定位源码调用处，遵守下方项目设计依据与执行约束；不要手改 dist。
+
+项目设计依据：项目9 Arcloom · ready 列表页 Build Kit
+来源版本：Theme 4.0.2; source sha256:3729e9ac72427aa26a0b8bc2d31eb53aaf35a2702b98349088809d8d92f79c10
+先读取来源（路径是来源指针，不是允许修改的目标）：
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/docs/data/page-build-kit.manifest.json
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/docs/data/agent-components.manifest.json
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/docs/data/agent-recipes.manifest.json
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/registry/arcloom-theme.contract.json
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/data-table.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/list-page-header.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/list-toolbar.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/button.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/scripts/gen-list-page.mjs
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/crm-app-shell.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/pagination.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/tag.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/crm-app-shell.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/list-page-header.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/list-toolbar.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/data-table.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/button.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/pagination.tsx
+- /Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/tag.tsx
+执行约束：
+- 只修改当前试点 /Users/heqiao/Desktop/Claude练习/dev-inspector/examples/arcloom-customer/src/pages/customer-list.tsx 的业务数据、props 或调用配置。
+- 项目9来源只读，不改 Foundation、Semantic、组件源码、默认变体或生成 CSS。
+- 先读真实 apiSource；表格密度通过 DataTable.density 选择已有枚举，不用局部 CSS 覆盖行高。
+- 保持当前项目品牌色 #6d5dfc；只复用项目9现有组件、公开角色和已验证组合。
+- 缺少组件能力时报告缺口，不杜撰 props，不在调用处覆盖组件颜色、圆角、内部间距。
+- 示例数据无真实业务接口；不要声称已接入客户数据库。
+验收要求：
+- 重载后修改保留；检查搜索、状态筛选、分页、选中和新增示例客户仍可操作。
+- 比较修改前后截图、表格 density/行高、按钮文案和主题值；确认只影响请求范围。
+- 执行 npm run build:pilot 和 npm run typecheck；报告未验证事项。

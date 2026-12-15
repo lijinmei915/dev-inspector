@@ -63,6 +63,13 @@ export function getRegisteredComponentType(el: Element): string {
   return (el.getAttribute('data-component') || '').trim();
 }
 
+const TABLE_TAGS = new Set(['table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td']);
+const TABLE_ROLES = new Set(['table', 'grid', 'treegrid', 'rowgroup', 'row', 'cell', 'gridcell', 'columnheader', 'rowheader']);
+export function isTableStructure(el: Element): boolean {
+  return TABLE_TAGS.has(el.tagName.toLowerCase()) || TABLE_ROLES.has(el.getAttribute('role') || '')
+    || el.getAttribute('data-slot') === 'table-container';
+}
+
 export function isCardRootClass(className: string): boolean {
   return CARD_ROOT_CLASS_NAMES.has(className) || /(^|[-_])card($|--)/i.test(className);
 }
@@ -114,6 +121,8 @@ export function getInspectorComponentMeta(el: Element): InspectorComponentMeta |
   const componentClasses = getComponentClasses(el);
   const registeredComponentType = getRegisteredComponentType(el);
 
+  if (isTableStructure(el) && registeredComponentType.toLowerCase() === 'card') return null;
+
   if (registeredComponentType) {
     const type = registeredComponentType;
     return {
@@ -129,6 +138,8 @@ export function getInspectorComponentMeta(el: Element): InspectorComponentMeta |
       state: inferStateFromElement(el, classes),
     };
   }
+
+  if (isTableStructure(el)) return null;
 
   if (tag === 'svg' && classes.includes('lucide')) {
     const iconClass = classes.find(className => /^lucide-/.test(className));
@@ -152,7 +163,8 @@ export function getInspectorComponentMeta(el: Element): InspectorComponentMeta |
     };
   }
 
-  if (classes.some(isCardRootClass)) {
+  // Surface utilities can decorate any DOM node; only known card roots get card controls.
+  if (classes.some(className => CARD_ROOT_CLASS_NAMES.has(className))) {
     return {
       name: componentClasses.find(className => isCardRootClass(className)) ?? componentClasses[0] ?? 'card',
       type: 'Card',

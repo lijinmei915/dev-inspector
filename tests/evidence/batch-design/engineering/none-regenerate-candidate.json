@@ -1,0 +1,987 @@
+{
+  "schemaVersion": 2,
+  "id": "5178ccda-6c0b-4008-99b8-0f800c14f5be",
+  "createdAt": "2026-11-06T08:30:45.661Z",
+  "updatedAt": "2026-11-06T08:31:05.053Z",
+  "status": "review",
+  "request": {
+    "prompt": "工程固定响应验收 none/regenerate",
+    "action": "regenerate",
+    "scope": "page",
+    "systemId": "none",
+    "baseRevision": "8d52a2021643f18de29ded6498fd3567464343d94199457ee449abaa5c370cb4",
+    "keepColors": false
+  },
+  "model": "engineering-fixed-response-NOT-real-model",
+  "adapter": null,
+  "sourceStamp": "5acef923ee71bc5e25db9887343298cd16c035a802923db872c03dbf8a417caf",
+  "before": {
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+  },
+  "attempts": [
+    {
+      "summary": "工程固定响应：重新生成整页",
+      "files": {
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表重生成</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+      },
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "源码范围与候选规则",
+      "required": true,
+      "status": "passed",
+      "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+    },
+    {
+      "name": "候选 TypeScript 检查",
+      "required": true,
+      "status": "passed",
+      "detail": "独立编译候选及其真实导入，未写入正式源码。"
+    },
+    {
+      "name": "浏览器实际渲染",
+      "required": true,
+      "status": "passed",
+      "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+    },
+    {
+      "name": "客户列表与搜索",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "分页与全选",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "新增合成客户",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    }
+  ],
+  "baseline": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": {
+        "--arc-color-seed-brand": "#6d5dfc",
+        "--arc-color-surface-page": "oklch(from oklch(0.12 0 0) 0.97 calc(c * 0.1) h)",
+        "--arc-color-action-primary": "#6d5dfc"
+      },
+      "palette": [
+        "0,0,0,0",
+        "233,233,233,255",
+        "26,26,26,255"
+      ],
+      "protectedPalette": [
+        "0,0,0,0",
+        "233,233,233,255",
+        "26,26,26,255"
+      ],
+      "elementColors": {
+        "id:root": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/H1:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/SPAN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/P:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        }
+      },
+      "targets": {},
+      "selected": {
+        "count": 0
+      },
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/.dev-inspector/generation-v2/5178ccda-6c0b-4008-99b8-0f800c14f5be/before/1440x900.png"
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": {
+        "--arc-color-seed-brand": "#6d5dfc",
+        "--arc-color-surface-page": "oklch(from oklch(0.12 0 0) 0.97 calc(c * 0.1) h)",
+        "--arc-color-action-primary": "#6d5dfc"
+      },
+      "palette": [
+        "0,0,0,0",
+        "233,233,233,255",
+        "26,26,26,255"
+      ],
+      "protectedPalette": [
+        "0,0,0,0",
+        "233,233,233,255",
+        "26,26,26,255"
+      ],
+      "elementColors": {
+        "id:root": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/H1:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/SPAN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/P:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        }
+      },
+      "targets": {},
+      "selected": {
+        "count": 0
+      },
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/.dev-inspector/generation-v2/5178ccda-6c0b-4008-99b8-0f800c14f5be/before/1280x800.png"
+    }
+  ],
+  "after": {
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表重生成</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+  },
+  "candidateIndex": {
+    "revision": "422fcefd2fba768a8492a9cbcc25cb71874d5b1c0423a0ff0b664e5ab96d8b2b",
+    "nodes": [
+      {
+        "id": "n574",
+        "component": "main",
+        "selector": "[data-di-source=\"n574\"]",
+        "label": "main"
+      },
+      {
+        "id": "n580",
+        "component": "header",
+        "selector": "[data-di-source=\"n580\"]",
+        "label": "header"
+      },
+      {
+        "id": "n588",
+        "component": "h1",
+        "selector": "[data-di-source=\"n588\"]",
+        "label": "h1"
+      },
+      {
+        "id": "n604",
+        "component": "button",
+        "selector": "[data-di-source=\"n604\"]",
+        "label": "button"
+      },
+      {
+        "id": "n668",
+        "component": "input",
+        "selector": "[data-di-source=\"n668\"]",
+        "label": "input"
+      },
+      {
+        "id": "n768",
+        "component": "table",
+        "selector": "[data-di-source=\"n768\"]",
+        "label": "table"
+      },
+      {
+        "id": "n775",
+        "component": "thead",
+        "selector": "[data-di-source=\"n775\"]",
+        "label": "thead"
+      },
+      {
+        "id": "n782",
+        "component": "tr",
+        "selector": "[data-di-source=\"n782\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n786",
+        "component": "th",
+        "selector": "[data-di-source=\"n786\"]",
+        "label": "th"
+      },
+      {
+        "id": "n790",
+        "component": "input",
+        "selector": "[data-di-source=\"n790\"]",
+        "label": "input"
+      },
+      {
+        "id": "n989",
+        "component": "th",
+        "selector": "[data-di-source=\"n989\"]",
+        "label": "th"
+      },
+      {
+        "id": "n1022",
+        "component": "tbody",
+        "selector": "[data-di-source=\"n1022\"]",
+        "label": "tbody"
+      },
+      {
+        "id": "n1047",
+        "component": "tr",
+        "selector": "[data-di-source=\"n1047\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n1064",
+        "component": "td",
+        "selector": "[data-di-source=\"n1064\"]",
+        "label": "td"
+      },
+      {
+        "id": "n1068",
+        "component": "input",
+        "selector": "[data-di-source=\"n1068\"]",
+        "label": "input"
+      },
+      {
+        "id": "n1254",
+        "component": "td",
+        "selector": "[data-di-source=\"n1254\"]",
+        "label": "td"
+      },
+      {
+        "id": "n1301",
+        "component": "footer",
+        "selector": "[data-di-source=\"n1301\"]",
+        "label": "footer"
+      },
+      {
+        "id": "n1309",
+        "component": "span",
+        "selector": "[data-di-source=\"n1309\"]",
+        "label": "span"
+      },
+      {
+        "id": "n1344",
+        "component": "button",
+        "selector": "[data-di-source=\"n1344\"]",
+        "label": "button"
+      },
+      {
+        "id": "n1420",
+        "component": "button",
+        "selector": "[data-di-source=\"n1420\"]",
+        "label": "button"
+      }
+    ],
+    "bindings": [
+      {
+        "id": "table",
+        "label": "客户表格",
+        "selector": "#root [data-slot=\"table\"]",
+        "component": "DataTable",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      },
+      {
+        "id": "create",
+        "label": "新增客户按钮",
+        "selector": "#root button[data-component=\"Button\"][data-size=\"sm\"]:has([data-icon=\"inline-start\"])",
+        "component": "Button",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      },
+      {
+        "id": "page",
+        "label": "当前页面容器",
+        "selector": "#root",
+        "component": "CrmAppShell",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      }
+    ]
+  },
+  "previewUrl": "http://127.0.0.1:5173/",
+  "screenshots": {
+    "before-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/.dev-inspector/generation-v2/5178ccda-6c0b-4008-99b8-0f800c14f5be/before/1440x900.png",
+    "before-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/.dev-inspector/generation-v2/5178ccda-6c0b-4008-99b8-0f800c14f5be/before/1280x800.png",
+    "after-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/.dev-inspector/generation-v2/5178ccda-6c0b-4008-99b8-0f800c14f5be/attempt-1/1440x900.png",
+    "after-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-LB8Jou/pilot/.dev-inspector/generation-v2/5178ccda-6c0b-4008-99b8-0f800c14f5be/attempt-1/1280x800.png"
+  }
+}

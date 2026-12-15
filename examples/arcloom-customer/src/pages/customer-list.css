@@ -1,0 +1,2 @@
+/* Optional page-owned styles for generation without a selected design system.
+ * New selectors must be scoped below #root; shared theme sources remain read-only. */

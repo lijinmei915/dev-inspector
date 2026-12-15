@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-24",
+  "tests": 78,
+  "engineeringWorkflows": 8,
+  "realModelAcceptance": "not_run: user will configure later",
+  "formalPilotPageUnchanged": true,
+  "formalPilotPageSha256": "e9cd83290b17a4ef633b01c973cc809b57fab27642e0f615b26ca01bb5a7011f",
+  "checks": [
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "output": "tests.log"
+    },
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "output": "typecheck.log"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0,
+      "output": "build.log"
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0,
+      "output": "pilot-build.log"
+    },
+    {
+      "command": "node scripts/check-arcloom-pilot.mjs --artifact",
+      "exitCode": 0,
+      "output": "production.log"
+    },
+    {
+      "command": "npm run test:consumer",
+      "exitCode": 0,
+      "output": "consumer.log"
+    },
+    {
+      "command": "npm run check:generation",
+      "exitCode": 0,
+      "output": "workflow.log"
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0,
+      "output": "runtime.log"
+    }
+  ],
+  "runtimeWarnings": [
+    "HANDOFF.md roadmap-heavy heuristic",
+    "PROJECT.md roadmap-heavy heuristic"
+  ],
+  "browserChecks": [
+    "host button and table binding",
+    "toolbar typing excluded from host selection",
+    "explicit whole-page reset",
+    "unsupported selection blocks generation",
+    "side panel settings collapsed by default",
+    "1280x800 CSS viewport and reset",
+    "no model configuration: generate disabled"
+  ],
+  "realSourceWritesFromUI": false
+}

@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-25",
+  "scope": "send button interaction states",
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "node --test tests/generation-toolbar.test.mjs",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build --workspace @lijinmei-810/dev-inspector",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "browserTests": {
+    "passed": 3,
+    "coverage": [
+      "disabled hover stays unchanged",
+      "enabled hover and active differ",
+      "keyboard focus visible",
+      "Enter sends existing candidate protocol",
+      "disabled busy button blocks click",
+      "busy spinner and aria-busy",
+      "reduced motion disables spinning",
+      "empty input, stale selection and unconfigured reason titles"
+    ]
+  },
+  "nativeBrowser": {
+    "url": "http://127.0.0.1:8773/",
+    "disabled": true,
+    "title": "请先在模型设置中配置模型",
+    "ariaDescription": "请先在模型设置中配置模型",
+    "ariaBusy": "false",
+    "background": "rgb(196, 181, 253)",
+    "opacity": "1",
+    "cursor": "not-allowed",
+    "screenshot": "send-button-disabled.png"
+  },
+  "limits": [
+    "Busy state uses isolated engineering fixture, not a real model",
+    "Real model remains unconfigured",
+    "Full 79-test suite not rerun",
+    "Two pre-existing documentation warnings"
+  ]
+}

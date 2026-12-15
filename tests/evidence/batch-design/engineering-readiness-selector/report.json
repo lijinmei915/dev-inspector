@@ -1,0 +1,8 @@
+{
+  "kind": "engineering-fixed-response",
+  "realModelAcceptance": "not_run: user will configure API later",
+  "root": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-nNeBvu/pilot",
+  "results": [],
+  "status": "failed",
+  "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#root h1') to be visible\u001b[22m\n\n    at /Users/heqiao/Desktop/Claude练习/dev-inspector/scripts/check-generation-workflow.mjs:52:38"
+}

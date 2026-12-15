@@ -1,0 +1,9 @@
+{
+  "kind": "engineering-fixed-response",
+  "realModelAcceptance": "not_run: user will configure API later",
+  "root": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-2Ob9Hy/pilot",
+  "results": [],
+  "hostReady": true,
+  "status": "failed",
+  "error": "TypeError: fetch failed\n    at node:internal/deps/undici/undici:16416:13\n    at async api (file:///Users/heqiao/Desktop/Claude%E7%BB%83%E4%B9%A0/dev-inspector/scripts/check-generation-workflow.mjs:31:48)\n    at async settle (file:///Users/heqiao/Desktop/Claude%E7%BB%83%E4%B9%A0/dev-inspector/scripts/check-generation-workflow.mjs:33:98)\n    at async file:///Users/heqiao/Desktop/Claude%E7%BB%83%E4%B9%A0/dev-inspector/scripts/check-generation-workflow.mjs:59:16"
+}

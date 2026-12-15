@@ -40,7 +40,9 @@
         "cssVar": "--arc-color-surface-raised",
         "stability": "stable",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "面板与容器背景"
     },
     "--di-color-text-label": {
       "usage": "字段标签",
@@ -48,11 +50,15 @@
     },
     "--di-compat-color-f9fafb": {
       "value": "#f9fafb",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #f9fafb"
     },
     "--di-color-accent": {
       "value": "#7c3aed",
-      "usage": "语义命中、选中及主操作共用的当前紫色；各用途在角色映射中分别记录"
+      "usage": "语义命中、选中及主操作共用的当前紫色；各用途在角色映射中分别记录",
+      "category": "background",
+      "label": "共用紫色背景"
     },
     "--di-color-border-accent": {
       "value": "#c4b5fd",
@@ -60,11 +66,15 @@
     },
     "--di-color-action-subtle": {
       "value": "#faf5ff",
-      "usage": "轻量交互与强调区域浅底"
+      "usage": "轻量交互与强调区域浅底",
+      "category": "background",
+      "label": "轻量交互背景"
     },
     "--di-compat-color-f3e8ff": {
       "value": "#f3e8ff",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #f3e8ff"
     },
     "--di-color-accent-alpha-02": {
       "value": "rgba(124,58,237,0.2)",
@@ -82,11 +92,15 @@
         "cssVar": "--arc-color-action-primary-hover",
         "stability": "stable",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "主要操作悬停背景"
     },
     "--di-color-accent-subtle": {
       "value": "#ede9fe",
-      "usage": "语义标识浅底"
+      "usage": "语义标识浅底",
+      "category": "background",
+      "label": "语义标识背景"
     },
     "--di-color-action-primary": {
       "value": "#7c3aed",
@@ -96,7 +110,9 @@
         "cssVar": "--arc-color-action-primary",
         "stability": "stable",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "主要操作背景"
     },
     "--di-color-text-inverse": {
       "value": "#fff",
@@ -118,7 +134,9 @@
     },
     "--di-compat-color-0f172a": {
       "value": "#0f172a",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #0f172a"
     },
     "--di-color-text-muted": {
       "usage": "辅助信息",
@@ -140,7 +158,9 @@
     },
     "--di-compat-color-e2e8f0": {
       "value": "#e2e8f0",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #e2e8f0"
     },
     "--di-radius-control-compact": {
       "value": "7px",
@@ -164,7 +184,9 @@
         "cssVar": "--arc-color-surface-subtle",
         "stability": "stable",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "字段分组背景"
     },
     "--di-color-text-disabled": {
       "value": "#9ca3af",
@@ -200,7 +222,9 @@
         "cssVar": "--arc-color-surface-control",
         "stability": "experimental",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "控件背景"
     },
     "--di-radius-control-small": {
       "value": "6px",
@@ -232,7 +256,9 @@
         "cssVar": "--arc-color-surface-floating",
         "stability": "stable",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "浮层背景"
     },
     "--di-color-black-alpha-012": {
       "value": "rgba(0,0,0,0.12)",
@@ -240,7 +266,9 @@
     },
     "--di-color-surface-accent": {
       "value": "#f5f3ff",
-      "usage": "语义区域弱底色"
+      "usage": "语义区域弱底色",
+      "category": "background",
+      "label": "语义区域背景"
     },
     "--di-color-accent-alpha-06": {
       "value": "rgba(124,58,237,0.6)",
@@ -248,15 +276,21 @@
     },
     "--di-color-accent-alpha-01": {
       "value": "rgba(124,58,237,0.1)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 10%"
     },
     "--di-color-accent-alpha-025": {
       "value": "rgba(124,58,237,0.25)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 25%"
     },
     "--di-color-accent-alpha-045": {
       "value": "rgba(124,58,237,0.45)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 45%"
     },
     "--di-color-black-alpha-01": {
       "value": "rgba(0,0,0,0.1)",
@@ -274,7 +308,9 @@
     },
     "--di-color-black-alpha-035": {
       "value": "rgba(0,0,0,0.35)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "黑色遮罩 35%"
     },
     "--di-radius-panel": {
       "value": "16px",
@@ -286,7 +322,9 @@
     },
     "--di-color-accent-alpha-008": {
       "value": "rgba(124,58,237,0.08)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 8%"
     },
     "--di-radius-card": {
       "value": "12px",
@@ -298,19 +336,27 @@
     },
     "--di-compat-color-ef4444": {
       "value": "#ef4444",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #ef4444"
     },
     "--di-color-accent-alpha-016": {
       "value": "rgba(124,58,237,0.16)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 16%"
     },
     "--di-color-accent-alpha-035": {
       "value": "rgba(124,58,237,0.35)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 35%"
     },
     "--di-compat-color-fbfdff": {
       "value": "#fbfdff",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #fbfdff"
     },
     "--di-compat-color-8b5cf6": {
       "value": "#8b5cf6",
@@ -318,11 +364,15 @@
     },
     "--di-color-accent-alpha-012": {
       "value": "rgba(124,58,237,0.12)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "紫色叠层 12%"
     },
     "--di-color-white-alpha-082": {
       "value": "rgba(255, 255, 255, 0.82)",
-      "usage": "保留基准的透明色；暂不声明项目9绑定"
+      "usage": "保留基准的透明色；暂不声明项目9绑定",
+      "category": "background",
+      "label": "白色叠层 82%"
     },
     "--di-color-ink-alpha-014": {
       "value": "rgba(15, 23, 42, 0.14)",
@@ -342,11 +392,15 @@
     },
     "--di-compat-color-f1f5f9": {
       "value": "#f1f5f9",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #f1f5f9"
     },
     "--di-compat-color-dbeafe": {
       "value": "#dbeafe",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #dbeafe"
     },
     "--di-compat-color-2563eb": {
       "value": "#2563eb",
@@ -354,7 +408,9 @@
     },
     "--di-compat-color-dcfce7": {
       "value": "#dcfce7",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #dcfce7"
     },
     "--di-compat-color-16a34a": {
       "value": "#16a34a",
@@ -362,7 +418,9 @@
     },
     "--di-compat-color-fef3c7": {
       "value": "#fef3c7",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #fef3c7"
     },
     "--di-compat-color-d97706": {
       "value": "#d97706",
@@ -370,7 +428,9 @@
     },
     "--di-compat-color-fee2e2": {
       "value": "#fee2e2",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #fee2e2"
     },
     "--di-compat-color-dc2626": {
       "value": "#dc2626",
@@ -390,11 +450,15 @@
     },
     "--di-compat-color-f5f0ff": {
       "value": "#f5f0ff",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #f5f0ff"
     },
     "--di-compat-color-eff6ff": {
       "value": "#eff6ff",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #eff6ff"
     },
     "--di-compat-color-bfdbfe": {
       "value": "#bfdbfe",
@@ -406,7 +470,9 @@
     },
     "--di-compat-color-f4efff": {
       "value": "#f4efff",
-      "usage": "历史视觉兼容值；未映射到项目9角色"
+      "usage": "历史视觉兼容值；未映射到项目9角色",
+      "category": "background",
+      "label": "兼容背景 #f4efff"
     },
     "--di-compat-color-8190a5": {
       "value": "#8190a5",
@@ -424,7 +490,9 @@
         "cssVar": "--arc-color-action-primary-active",
         "stability": "stable",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "编辑入口激活背景"
     },
     "--di-color-91-33-182-alpha-045": {
       "value": "rgba(91,33,182,0.45)",
@@ -460,15 +528,21 @@
     },
     "--di-color-checker-muted": {
       "value": "#e5e7eb",
-      "usage": "透明棋盘格灰色；不代表边框"
+      "usage": "透明棋盘格灰色；不代表边框",
+      "category": "background",
+      "label": "透明预览棋盘灰色"
     },
     "--di-color-checker-light": {
       "value": "#fff",
-      "usage": "透明棋盘格浅色；不代表容器"
+      "usage": "透明棋盘格浅色；不代表容器",
+      "category": "background",
+      "label": "透明预览棋盘浅色"
     },
     "--di-color-surface-pending": {
       "value": "#eef2f7",
-      "usage": "待确认标识表面；保留当前值"
+      "usage": "待确认标识表面；保留当前值",
+      "category": "background",
+      "label": "待确认背景"
     },
     "--di-color-action-primary-disabled": {
       "value": "#c4b5fd",
@@ -478,7 +552,9 @@
         "cssVar": "--arc-color-action-primary-disabled",
         "stability": "experimental",
         "binding": "reference-only"
-      }
+      },
+      "category": "background",
+      "label": "主要操作禁用背景"
     },
     "--di-color-border-hover-muted": {
       "value": "#9ca3af",
@@ -486,11 +562,15 @@
     },
     "--di-color-empty-indicator": {
       "typographySource": "meta.color",
-      "usage": "空色预览的斜线标记；复用既有基准值，不代表文字语义"
+      "usage": "空色预览的斜线标记；复用既有基准值，不代表文字语义",
+      "category": "background",
+      "label": "透明预览斜线"
     },
     "--di-style-hint-fill": {
       "value": "var(--di-color-accent-alpha-012)",
-      "usage": "配置对应提示的半透明区域"
+      "usage": "配置对应提示的半透明区域",
+      "category": "background",
+      "label": "配置提示区域背景"
     },
     "--di-style-hint-border": {
       "value": "var(--di-color-accent-alpha-03)",

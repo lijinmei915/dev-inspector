@@ -1,0 +1,6 @@
+{
+  "kind": "actual Chromium UI / controlled local API fixture",
+  "realModel": false,
+  "source": "tests/generation-batch-toolbar.test.mjs",
+  "note": "Screenshots show actual Inspector rendering and interactions. API result values are fixtures; they do not prove model execution or backend checks."
+}

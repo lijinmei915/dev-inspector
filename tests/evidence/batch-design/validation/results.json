@@ -1,0 +1,77 @@
+{
+  "kind": "engineering validation, not real model acceptance",
+  "date": "2026-11-06",
+  "results": [
+    {
+      "command": "npm test (104/104)",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run check:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "node scripts/check-arcloom-pilot.mjs --artifact",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run test:consumer",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0
+    },
+    {
+      "command": "node --check scripts/check-generation-workflow.mjs; node --check scripts/pilot-generation-checks.mjs",
+      "exitCode": 0
+    }
+  ],
+  "legacyMatrixAttempts": [
+    {
+      "directory": "engineering-behavior-timeout",
+      "status": "failed",
+      "completedCases": 4
+    },
+    {
+      "directory": "engineering-cold-start",
+      "status": "failed",
+      "completedCases": 0
+    },
+    {
+      "directory": "engineering-initial",
+      "status": "failed",
+      "completedCases": 0
+    },
+    {
+      "directory": "engineering-poll-reset",
+      "status": "failed",
+      "completedCases": 0
+    },
+    {
+      "directory": "engineering-readiness-selector",
+      "status": "failed",
+      "completedCases": 0
+    }
+  ],
+  "legacyMatrixFinal": {
+    "command": "DEV_INSPECTOR_GENERATION_EVIDENCE_DIR=tests/evidence/batch-design/engineering npm run check:generation",
+    "exitCode": 0,
+    "cases": 8,
+    "status": "passed",
+    "pollingReadRetries": 0
+  },
+  "realModelAcceptance": "not_run: configured false; visual satisfaction requires user review"
+}

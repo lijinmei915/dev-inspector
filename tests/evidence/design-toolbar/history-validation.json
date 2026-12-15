@@ -1,0 +1,50 @@
+{
+  "scope": "compact generation history and independent model settings",
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "passed": 79,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0,
+      "warnings": [
+        "existing HANDOFF roadmap heuristic",
+        "existing PROJECT roadmap heuristic"
+      ]
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "browser": {
+    "url": "http://127.0.0.1:8773/",
+    "actualTasks": 0,
+    "verified": [
+      "compact empty history",
+      "history has no repeated generation form",
+      "independent model settings",
+      "input draft preserved"
+    ],
+    "screenshot": "history-empty.png"
+  },
+  "automatedHistoryFixture": "Chromium: five statuses and chronological ordering, current revision versus old application, read-only details, failed reason, continuation, 1280x800 and 1440x900 bounds",
+  "realModel": "not_run: configuration pending",
+  "committed": false,
+  "pushed": false
+}

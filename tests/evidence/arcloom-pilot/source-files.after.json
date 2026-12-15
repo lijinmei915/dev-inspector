@@ -1,0 +1,14 @@
+{
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/docs/data/agent-components.manifest.json": "bdf6476e1e3798c47ef286f0571b7ec30499d33872b351d953ff560e5fdd87b7",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/docs/data/agent-recipes.manifest.json": "e0821cd512449797c459f9a82f7b569003e530b3237bb8e26ad28e1c854b5974",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/docs/data/page-build-kit.manifest.json": "0c2cf60a73b266992de7b20ed1b788261300eb4bd73afb3f48c51ab98d94c710",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/registry/arcloom-theme.contract.json": "6f559ea5624d491278e6a23621ab0bd47432692652ec1869da5d328d16ad0b41",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/scripts/gen-list-page.mjs": "52a4a4d6cca1c0f8f49a7eeedc7174f2b64d99e26fcf7603dfdc34257f3c249a",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/crm-app-shell.tsx": "e790acde2ffd1c216ecca10531bb01bbe27324e23c6f82a4567b449ac2ee140c",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/data-table.tsx": "04f3bb57c135f18aeffef02c523ec7472828c9a702d503ace65e50f381885cf2",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/list-page-header.tsx": "2aa2c39323126f954411188a9d215c98745177f9ec02a7d7c0054e010d6df969",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/recipes/list-toolbar.tsx": "fcc7f60e15e7c8bc2d3206829d37e253862b61463c988fe9e341fdf8ad23ee6f",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/button.tsx": "d1107282c71110b4db5f33e43c967e6f4ac491b1a87c72ae8908529d8f1388ab",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/pagination.tsx": "c49370f2174c15952e70c1c76e9430851cfc81819c5aced5eb1d9ee5c98a5665",
+  "/Users/heqiao/Desktop/Claude练习/项目9-fx-ui组件库/src/components/ui/tag.tsx": "94ddb8990890c776b37adb2151c14e3ec52beb134f5fbdf231791ec2623bb7ac"
+}

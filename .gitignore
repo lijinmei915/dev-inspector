@@ -4,3 +4,6 @@ dist/
 .DS_Store
 .npmrc
 .project-os/backups/
+.dev-inspector/
+.env.local
+.env.*.local

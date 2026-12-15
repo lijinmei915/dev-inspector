@@ -32,7 +32,9 @@ npm run dev
 npm run dev -- --port 8766
 ```
 
-DevInspector 是本仓库开发的产品；Project OS 是用于协作、文档和 AI 路由的规范。启动 demo 或将 Inspector 接入业务项目，均不需要重新安装 Project OS。
+开发和接入只需本项目的 npm 命令与插件配置，无需安装额外的工程治理框架。
+
+本地有同级项目9 Arcloom 时，可运行 `npm run dev:pilot` 打开 `http://127.0.0.1:8773/` 客户列表设计试点。它直接消费项目9真实组件与列表页骨架，验证点选、口述设计任务及源码修改；现已提供显式启用的“AI 设计”候选预览 / 检查 / 应用 / 撤销入口，模型需在本机配置；真实模型验收仍待执行。启动要求和当前边界见 [试点说明](examples/arcloom-customer/README.md)。默认 demo 和构建不依赖该目录。
 
 ---
 
@@ -49,33 +51,6 @@ npx dev-inspector doctor
 
 `init` 会生成项目侧配置入口 `src/dev-inspector.config.ts`，并使用开发态动态导入，生产构建不包含 Inspector。
 
-如果你还想把 Project OS 协作规范安装到另一个项目，再运行安装脚本：
-
-```bash
-tmp_dir="$(mktemp -d)"
-git clone https://github.com/lijinmei915/project-os-starter.git "$tmp_dir/project-os-starter"
-bash "$tmp_dir/project-os-starter/scripts/install-project-os.sh" .
-bash scripts/check-runtime.sh .
-```
-
-如果对方项目使用特定 AI 工具，再安装对应 adapter：
-
-```bash
-bash scripts/install-adapter.sh codex .
-bash scripts/install-adapter.sh claude .
-bash scripts/install-adapter.sh cursor .
-bash scripts/install-adapter.sh gemini .
-```
-
-安装后，项目里的 AI 会先读这些文件：
-
-- `AGENTS.md`
-- `PROJECT.md`
-- `HANDOFF.md`
-- `docs/product/README.md`
-- `docs/design/component-index.md`
-- `docs/design/tokens.md`
-
 ---
 
 ## 协作文档
@@ -86,17 +61,3 @@ bash scripts/install-adapter.sh gemini .
 - 产品文档入口：`docs/product/README.md`
 - 组件与交互规则：`docs/design/component-index.md`
 - Token 规则：`docs/design/tokens.md`
-
----
-
-## 直接对 AI 说
-
-```txt
-帮我初始化这个项目
-```
-
-或者：
-
-```txt
-这个项目有点乱，帮我接管一下
-```

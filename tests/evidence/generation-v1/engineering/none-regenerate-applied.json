@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 2,
+  "id": "91426c45-6812-40c7-8365-ad6cc0140e0e",
+  "createdAt": "2026-10-24T06:31:37.575Z",
+  "updatedAt": "2026-10-24T06:31:47.277Z",
+  "status": "applied",
+  "request": {
+    "prompt": "工程固定响应验收 none/regenerate",
+    "action": "regenerate",
+    "scope": "page",
+    "systemId": "none",
+    "baseRevision": "f4c0640cff317e7142c8661415e10866a6efaa78fbf90b307d45976e39495c39",
+    "keepColors": false
+  },
+  "model": "engineering-fixed-response-NOT-real-model",
+  "adapter": null,
+  "sourceStamp": "5acef923ee71bc5e25db9887343298cd16c035a802923db872c03dbf8a417caf",
+  "before": {
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+  },
+  "attempts": [
+    {
+      "summary": "工程固定响应：重新生成整页",
+      "files": {
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表重生成</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+      },
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "源码范围与候选规则",
+      "required": true,
+      "status": "passed",
+      "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+    },
+    {
+      "name": "候选 TypeScript 检查",
+      "required": true,
+      "status": "passed",
+      "detail": "独立编译候选及其真实导入，未写入正式源码。"
+    },
+    {
+      "name": "浏览器实际渲染",
+      "required": true,
+      "status": "passed",
+      "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+    },
+    {
+      "name": "客户列表与搜索",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "分页与全选",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "新增合成客户",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    }
+  ],
+  "baseline": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": {
+        "--arc-color-seed-brand": "#6d5dfc",
+        "--arc-color-surface-page": "oklch(from oklch(0.12 0 0) 0.97 calc(c * 0.1) h)",
+        "--arc-color-action-primary": "#6d5dfc"
+      },
+      "palette": [
+        "0,0,0,0",
+        "14,14,14,255",
+        "214,214,214,255"
+      ],
+      "selected": {
+        "count": 0
+      },
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/91426c45-6812-40c7-8365-ad6cc0140e0e/before/1440x900.png"
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": {
+        "--arc-color-seed-brand": "#6d5dfc",
+        "--arc-color-surface-page": "oklch(from oklch(0.12 0 0) 0.97 calc(c * 0.1) h)",
+        "--arc-color-action-primary": "#6d5dfc"
+      },
+      "palette": [
+        "0,0,0,0",
+        "14,14,14,255",
+        "214,214,214,255"
+      ],
+      "selected": {
+        "count": 0
+      },
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/91426c45-6812-40c7-8365-ad6cc0140e0e/before/1280x800.png"
+    }
+  ],
+  "after": {
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表重生成</h1><button onClick={addExampleCustomer}>新增客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+  },
+  "candidateIndex": {
+    "revision": "422fcefd2fba768a8492a9cbcc25cb71874d5b1c0423a0ff0b664e5ab96d8b2b",
+    "nodes": [
+      {
+        "id": "n574",
+        "component": "main",
+        "selector": "[data-di-source=\"n574\"]",
+        "label": "main"
+      },
+      {
+        "id": "n580",
+        "component": "header",
+        "selector": "[data-di-source=\"n580\"]",
+        "label": "header"
+      },
+      {
+        "id": "n588",
+        "component": "h1",
+        "selector": "[data-di-source=\"n588\"]",
+        "label": "h1"
+      },
+      {
+        "id": "n604",
+        "component": "button",
+        "selector": "[data-di-source=\"n604\"]",
+        "label": "button"
+      },
+      {
+        "id": "n668",
+        "component": "input",
+        "selector": "[data-di-source=\"n668\"]",
+        "label": "input"
+      },
+      {
+        "id": "n768",
+        "component": "table",
+        "selector": "[data-di-source=\"n768\"]",
+        "label": "table"
+      },
+      {
+        "id": "n775",
+        "component": "thead",
+        "selector": "[data-di-source=\"n775\"]",
+        "label": "thead"
+      },
+      {
+        "id": "n782",
+        "component": "tr",
+        "selector": "[data-di-source=\"n782\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n786",
+        "component": "th",
+        "selector": "[data-di-source=\"n786\"]",
+        "label": "th"
+      },
+      {
+        "id": "n790",
+        "component": "input",
+        "selector": "[data-di-source=\"n790\"]",
+        "label": "input"
+      },
+      {
+        "id": "n989",
+        "component": "th",
+        "selector": "[data-di-source=\"n989\"]",
+        "label": "th"
+      },
+      {
+        "id": "n1022",
+        "component": "tbody",
+        "selector": "[data-di-source=\"n1022\"]",
+        "label": "tbody"
+      },
+      {
+        "id": "n1047",
+        "component": "tr",
+        "selector": "[data-di-source=\"n1047\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n1064",
+        "component": "td",
+        "selector": "[data-di-source=\"n1064\"]",
+        "label": "td"
+      },
+      {
+        "id": "n1068",
+        "component": "input",
+        "selector": "[data-di-source=\"n1068\"]",
+        "label": "input"
+      },
+      {
+        "id": "n1254",
+        "component": "td",
+        "selector": "[data-di-source=\"n1254\"]",
+        "label": "td"
+      },
+      {
+        "id": "n1301",
+        "component": "footer",
+        "selector": "[data-di-source=\"n1301\"]",
+        "label": "footer"
+      },
+      {
+        "id": "n1309",
+        "component": "span",
+        "selector": "[data-di-source=\"n1309\"]",
+        "label": "span"
+      },
+      {
+        "id": "n1344",
+        "component": "button",
+        "selector": "[data-di-source=\"n1344\"]",
+        "label": "button"
+      },
+      {
+        "id": "n1420",
+        "component": "button",
+        "selector": "[data-di-source=\"n1420\"]",
+        "label": "button"
+      }
+    ],
+    "bindings": [
+      {
+        "id": "table",
+        "label": "客户表格",
+        "selector": "#root [data-slot=\"table\"]",
+        "component": "DataTable",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      },
+      {
+        "id": "create",
+        "label": "新增客户按钮",
+        "selector": "#root button[data-component=\"Button\"][data-size=\"sm\"]:has([data-icon=\"inline-start\"])",
+        "component": "Button",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      },
+      {
+        "id": "page",
+        "label": "当前页面容器",
+        "selector": "#root",
+        "component": "CrmAppShell",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      }
+    ]
+  },
+  "previewUrl": "http://127.0.0.1:5175/",
+  "screenshots": {
+    "before-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/91426c45-6812-40c7-8365-ad6cc0140e0e/before/1440x900.png",
+    "before-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/91426c45-6812-40c7-8365-ad6cc0140e0e/before/1280x800.png",
+    "after-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/91426c45-6812-40c7-8365-ad6cc0140e0e/attempt-1/1440x900.png",
+    "after-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/91426c45-6812-40c7-8365-ad6cc0140e0e/attempt-1/1280x800.png"
+  },
+  "appliedChecks": [
+    {
+      "name": "浏览器实际渲染",
+      "required": true,
+      "status": "passed",
+      "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+    },
+    {
+      "name": "客户列表与搜索",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "分页与全选",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "新增合成客户",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "应用后生产构建",
+      "required": true,
+      "status": "passed",
+      "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 1720 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-Dt7b_Cww.css                     142.85 kB │ gzip:  19.19 kB\ndist/assets/index-bVNpYbT4.css                             326.41 kB │ gzip:  43.19 kB\ndist/assets/dev-inspector-BBzIA-MF.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-BmJFwp3P.js                48.88 kB │ gzip:  15.93 kB\ndist/assets/src-DXDZgUQ7.js                                364.06 kB │ gzip:  86.42 kB\ndist/assets/index-ozoLHZIS.js                              393.22 kB │ gzip: 119.38 kB\n\n✓ built in 666ms\n"
+    }
+  ],
+  "appliedRevision": "64ffdb58c975e8f36395958f9f8c0bece8c141d9b1de2761edcc6f05f167da19"
+}

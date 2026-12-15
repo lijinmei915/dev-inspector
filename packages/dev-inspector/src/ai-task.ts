@@ -1,4 +1,29 @@
 import type { LocalDraftChange, LocalDraftEntry } from './drafts';
+import type { DevInspectorDesignGuidance } from './config';
+
+function formatDesignGuidance(guidance?: DevInspectorDesignGuidance): string[] {
+  if (!guidance) return [];
+  return [
+    '',
+    `项目设计依据：${guidance.source}`,
+    `来源版本：${guidance.revision}`,
+    '先读取来源（路径是来源指针，不是允许修改的目标）：',
+    ...guidance.sources.map(source => `- ${source}`),
+    '执行约束：',
+    ...guidance.constraints.map(rule => `- ${rule}`),
+    '验收要求：',
+    ...guidance.acceptance.map(rule => `- ${rule}`),
+  ];
+}
+
+export function formatStoredSpaceRecordValue(value: string): string {
+  if (!value || value === '无') return value;
+  // Match the entire number and optional unit; never backtrack into 18px as 1 + 8px.
+  return value.replace(/^gap\s+/i, '').replace(
+    /(^|[上右下左]|\s|\/)(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em|%)?(?=$|\s|\/)/gi,
+    (_match, prefix: string, number: string, unit: string | undefined) => `${prefix}${number}${unit || 'px'}`,
+  );
+}
 
 export type PromptFormatters = {
   getChangeLabel: (prop: string) => string;
@@ -13,6 +38,7 @@ export function buildAiTaskPrompt(params: {
   scopeLabel: string;
   changes: LocalDraftChange[];
   note?: string;
+  designGuidance?: DevInspectorDesignGuidance;
 }, formatters: PromptFormatters) {
   const changes = formatPromptChanges(params.changes, formatters);
   return [
@@ -25,11 +51,14 @@ export function buildAiTaskPrompt(params: {
     '改动：',
     changes || '1. 无改动',
     ...(params.note ? ['补充：', params.note] : []),
-    '给AI：按选择器先定位源码，再判断落为组件样式、token、局部覆盖或实现约束；不要手改 dist。',
+    params.designGuidance
+      ? '给AI：先按选择器定位调用处，遵守下方项目设计依据与执行约束；不要手改 dist。'
+      : '给AI：按选择器先定位源码，再判断落为组件样式、token、局部覆盖或实现约束；不要手改 dist。',
+    ...formatDesignGuidance(params.designGuidance),
   ].join('\n');
 }
 
-export function buildAiDraftBasketPrompt(drafts: LocalDraftEntry[], context: { pageLabel: string; note?: string }, formatters: PromptFormatters) {
+export function buildAiDraftBasketPrompt(drafts: LocalDraftEntry[], context: { pageLabel: string; note?: string; designGuidance?: DevInspectorDesignGuidance }, formatters: PromptFormatters) {
   const hasComponentSpec = drafts.some(draft => draft.changes.some(change => (
     change.prop === 'component-spec'
     || change.prop.startsWith('component-new-variant:')
@@ -60,7 +89,8 @@ export function buildAiDraftBasketPrompt(drafts: LocalDraftEntry[], context: { p
     `待处理对象：${drafts.length}`,
     sections,
     ...(context.note ? ['补充：', context.note] : []),
-    aiHint,
+    context.designGuidance ? '给AI：按对象定位源码调用处，遵守下方项目设计依据与执行约束；不要手改 dist。' : aiHint,
+    ...formatDesignGuidance(context.designGuidance),
   ].join('\n');
 }
 

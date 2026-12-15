@@ -8,7 +8,12 @@
 
 - 项目名：`DevInspector`
 - 一句话定位：面向本地页面的组件语义样式检查与 AI 任务生成工具。
-- 当前阶段：接入收口期，在组件语义 Inspector 内核之上建立真实 Vite + React 项目的稳定安装与验收闭环。
+- 当前阶段：单页 AI 设计首版工程验收，保留 Inspector 内核，真实模型验收待配置。
+
+## 工程协作
+
+- 工程规则由简明 `AGENTS.md` 与 `docs/DOCUMENTATION.md` 维护，不再依赖 Project OS 路由、安装脚本或专用 skills；产品功能与设计规范继续保留。
+- 历史提案、备份与图谱未启用，不参与当前规则；产品验收按 `docs/TESTING.md` 执行。
 
 ## SSOT 索引
 
@@ -23,8 +28,13 @@
 
 ## 当前架构
 
+- 统一设计入口：已启用生成的宿主共用选区、属性改动与口述清单，属性面板按需展开；默认发送到模型生成候选，沿用独立检查、候选预览与受保护应用；更多中可选复制 / 保存任务交给外部 AI。模型设置复用 OmniDesk 独立 React 字段，服务端沿用现有 Chat Completions 客户端，私有连接配置即时生效；人工回传与自动证据分开。前端以悬浮设计工具条为主、右侧预览与记录按需打开，内部为 `GenerationWorkbench.tsx` / `generation-client.ts`；服务端 `packages/dev-inspector-vite/src/generation/` 分管源码索引、模型协议、候选预览、浏览器检查、事务与同源 API。只在宿主显式登记 `generation` 后启用，密钥不进入前端。
+- 多对象生成：同页草稿以对象列表和版本整体提交，`generation/batch.ts` 负责范围冲突、同基线补丁、候选对象身份重映射与续改要求继承；浏览器独立核对逐项结果，整组共享候选、源码应用和撤销事务。
+
+
 - 入口层：`packages/dev-inspector/src/index.ts`、`mountDevInspector`、`defineDevInspectorConfig`、`packages/dev-inspector-vite/src/cli.ts` 和 demo Vite 页面。
 - 规则层：`packages/dev-inspector/src/config.ts` 提供 typography、container、spacing、shadow 等 token 配置；设计规则记录在 `docs/design/*`。
+- 颜色角色：`color-model.ts` 维护含 alpha 的颜色标识与角色名，`color-evidence.ts` 读取背景声明和保守的引用证据；项目角色和 Inspector 自身主题分来源展示，当前配色保持不变。
 - 执行层：`packages/dev-inspector/src/DevInspector.tsx` 负责选中、高亮、作用范围、样式读取、live apply 和 AI 任务文本生成。
 - 内部逻辑：`component-identity.ts` / `capabilities.ts` 承接组件识别与能力边界，`selection.ts` 负责唯一实例 selector，`content.ts` 保留子树进行文案预览，`drafts.ts` 负责范围分流、草稿合并与原始值保留，`preview-history.ts` 负责跨对象、跨范围的临时样式恢复，`ai-task.ts` 负责纯任务格式化；均不新增对外 API。
 - 样式：`tokens/inspector-theme.json` 生成局部 `styles/theme.css`，保留当前视觉并记录 Arcloom 角色参考；`dev-inspector.css` 先装配主题，再按原顺序装配七个职责区块；发布的 `style.css` 仍为独立完整样式文件。尚未替换 Arcloom 组件或绑定其运行时主题。
@@ -37,7 +47,7 @@
 - 组件模式：当选中组件根节点或 UI primitive 时，默认只展示组件信息、相同元素、状态、真实变体、可编辑内容插槽、子组件入口和 AI 定位动作。
 - 组件能力表：通过 `Component Capability Registry` 集中维护 Button / Icon / Badge / Card 的可编辑白名单；Card 当前支持标题、说明文按当前实例可编辑，状态标签作为子组件入口可继续选中。
 - 组件命名：源码 selector、Inspector 展示名、组件属性三层分离；当前默认规则和后续外部导入规则见 `docs/design/component-index.md`。
-- 外部布局：组件作为页面整体时允许调整位置和尺寸，但不混入组件卡片；采用 `位置 / 尺寸` 并列的紧凑属性表，分组名作为 X/W 上方的小灰字提示，X/Y/W/H 数值字段提供上下步进。
+- 布局：组件作为页面整体时允许调整位置和尺寸，独立分组默认展开并保留收起；采用 `位置 / 尺寸` 并列的紧凑属性表，分组名作为 X/W 上方的小灰字提示，X/Y/W/H 数值字段提供上下步进。
 - 页面级容器：选中页面壳层或整页容器时不展示页面摘要或 `生成页面规格`，直接进入普通样式模块。
 - 普通 DOM 容器：选中重复集合、列表网格或普通列表外层时，也按当前外层元素处理；不展示子项摘要或布局容器摘要，只展示外层属性；里层卡片、标签和文字需要单独选中后再改。
 - 普通元素样式：文字、容器、布局、阴影、间距等 DOM 级样式能力用于未识别对象或普通文本元素，不在组件识别成功后默认展示。
@@ -52,7 +62,15 @@
 - 视觉层级：Inspector 面板内只保留 `发送给AI` 一个实底主按钮，选中态和次级动作不使用主按钮视觉；紫色只表达 token / 组件语义命中，自定义和硬编码值使用深色文字。
 - 产品规则落档：产品文档入口看 `docs/product/README.md`；当前需求进入 `docs/product/PRD.md`；交互进入 `docs/product/INTERACTION_SPEC.md`；业务对象和字段进入 `docs/product/DATA_DICTIONARY.md`；编码、校验和状态流转进入 `docs/product/BUSINESS_RULES.md`。
 
+- 设计资源预览实现位于 `LibraryTokenPreview.tsx`：Tokens 默认场景预览，保留明细列表；背景可在用途示意中点选，文字、外观、间距、圆角、阴影提供效果样例，与详情共用目录及稳定 ID，预览不改业务页面且不计入引用。
+
 ## 当前进度
+
+- 多对象一次修改已实现：逐个积累、一键整组候选、失效重定位、重叠核对、逐项结果、候选单处续改及整组应用 / 撤销。工程证据与边界见 [多对象验收](tests/batch-design-acceptance.md)；真实模型和人工视觉效果仍单独待验收。
+- 单页自动生成工程已实现：两种设计模式、带版本 JSX 定位、隔离预览、独立检查、有限修正、受控应用 / 撤销与持久任务。固定响应工程矩阵 8/8 通过；真实模型与人工视觉确认尚未验收，不能标记整体验收通过。见 `tests/generation-acceptance.md`。
+- 第二轮手动任务在隔离副本完成浏览器提交、刷新恢复、读取 / 回传、反馈重做和人工确认；旧人工任务与新 v2 自动候选独立存储。
+
+- 已完成第一轮受控 AI 页面设计试点：`examples/arcloom-customer` 直接消费项目9真实组件 / 列表页骨架，`designGuidance` 将来源版本、路径、执行约束与验收要求带入现有 AI 任务。已验证两次调用处修改与重载；第一轮证据仍独立保留，边界与证据见 `tests/arcloom-customer-pilot.md`。
 
 - 已完成：demo 引用 workspace source；文字和容器样式完成预设 / 自定义双态；组件模式、组件能力表、组件创建修改篮和 Library 管理页已形成当前内核；双 npm 包已提供 `dev-inspector init/doctor`、项目侧配置 SSOT、pending / confirmed 映射确认、开发态动态加载、服务端写入边界和真实打包消费端验收。
 - 已完成收口基础：启动入口与产品/协作规范定位已对齐；核心逻辑已有自动测试与 demo UI 回归；重复 init 保留自定义配置，doctor 能识别 TSX 配置与静态导入风险。
@@ -68,6 +86,9 @@
 - 外部组件完整编辑能力映射尚未建立；相同 type 只证明组件识别，未验证内置类名映射的宿主组件只开放通用文案，不展示不兼容的变体 / 尺寸等编辑器。
 
 ## 下一步重点
+
+- 用户稍后在本机配置模型 API，随后完成两种模式的真实模型必测矩阵及人工视觉确认；工程固定响应结果不能替代该门禁。
+
 
 1. 维护现有核心回归与真实打包消费端验收；变更选择、草稿或预览时复测对应浏览器用例。
 2. 后续逻辑拆分保持 API、样式和层叠顺序；先有回归证据再调整模块边界。

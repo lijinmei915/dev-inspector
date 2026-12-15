@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-25",
+  "scope": "compact single-line design toolbar",
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "node --test tests/generation-toolbar.test.mjs",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build --workspace @lijinmei-810/dev-inspector",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build:pilot",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "browserTests": {
+    "passed": 3,
+    "failed": 0,
+    "viewports": [
+      "1280x800",
+      "1440x900"
+    ],
+    "coverage": [
+      "48–56px single-line height",
+      "long content capped at three lines and shrinks after deleting",
+      "design-system selection in More keeps request payload",
+      "scope and stale source guard",
+      "history and candidate continuation",
+      "Chinese connection error, diagnostics and GET-only retry"
+    ]
+  },
+  "nativeBrowser": {
+    "url": "http://127.0.0.1:8773/",
+    "toolbarWidth": 720,
+    "toolbarHeight": 53.2421875,
+    "screenshots": [
+      "single-line-toolbar.png",
+      "single-line-menu.png"
+    ],
+    "model": "not configured"
+  },
+  "limits": [
+    "Real model acceptance remains pending",
+    "Full 79-test suite from prior round not rerun",
+    "Two existing runtime documentation warnings"
+  ]
+}

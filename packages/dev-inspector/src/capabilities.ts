@@ -94,5 +94,5 @@ export function getComponentCapability(meta: { type: string; editingModel?: 'bui
   if (!capability || meta?.editingModel !== 'external') return capability;
   // A matching component type does not prove the host implements our class API.
   // Keep generic content editing; source-specific controls need a verified map.
-  return { type: capability.type, editableText: capability.editableText };
+  return capability.editableText ? { type: capability.type, editableText: true } : null;
 }

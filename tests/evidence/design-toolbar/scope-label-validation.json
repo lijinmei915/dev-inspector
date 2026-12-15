@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-25",
+  "change": "Hide the default whole-page label; keep local selection and explicit special contexts",
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build --workspace @lijinmei-810/dev-inspector",
+      "exitCode": 0
+    },
+    {
+      "command": "node --test tests/generation-toolbar.test.mjs (final run: 3/3)",
+      "exitCode": 0
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "initialFailure": "First browser run timed out waiting for expanded raw connection diagnostics; same test passed in isolation and all 3 passed in final run. Cause not established; diagnostic implementation unchanged.",
+  "nativeScreenshot": "scope-label-simplified.png",
+  "limits": [
+    "Real model remains unconfigured",
+    "No pilot rebuild or full 79-test suite rerun",
+    "Two existing documentation warnings"
+  ]
+}

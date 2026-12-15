@@ -35,6 +35,19 @@ test('overlapping or detached flex rows do not create imaginary gaps', () => {
   assert.equal(wrapped.length, 0);
 });
 
+test('gap labels retain configured decimals while subpixel rounding stays in geometry', () => {
+  const children = actual => [{left:0,top:0,width:40,height:20},{left:40+actual,top:0,width:40,height:20}];
+  const rounded = getGapRegions(children(15.99), 16, 0)[0];
+  assert.equal(rounded.value, 16);
+  assert.equal(rounded.exact, true);
+  assert(Math.abs(rounded.rect.width - 15.99) < 1e-9);
+  assert.equal(getGapRegions(children(16.24), 16.25, 0)[0].value, 16.25);
+  const extra = getGapRegions(children(16.2), 16, 0)[0];
+  assert.equal(extra.exact, false);
+  assert(Math.abs(extra.value - 16.2) < 1e-9);
+  assert.equal(getGapRegions(children(16), null, 0)[0].exact, false);
+});
+
 test('elliptical and percentage corner radii follow axis scaling', () => {
   assert.deepEqual(getScaledRadius('10% 20%', 200, 100, 2, 3), {x:40,y:60});
   assert.deepEqual(getScaledRadius('8px', 200, 100, 2, 3), {x:16,y:24});

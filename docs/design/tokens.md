@@ -37,6 +37,16 @@
 - 圆角 token
 - 阴影 token
 
+## 颜色角色与背景目录
+
+- 稳定英文标识、展示名、物理色值分离。项目角色继续使用 `colorPalette[].colors[].label` 与 `tokenLabels`（后者优先），可选 `usage` 记录用途；不再建立平行的中文名字段。面板、色板、设计库从同一角色集合读取名称，设计库同时显示稳定标识。
+- 颜色标识包含透明度。rgba、现代 rgb 与十六进制 alpha 要区分不透明同色；0 alpha 统一为空背景。变量名和 URL 大小写保持原样。角色名称不能仅从色值或变量缩写猜出。
+- 同值不同标识保留各自角色；只有确认的 CSS 变量引用或本次显式选择才能显示命中角色。仅同色的原始值显示“自定义色 / 未绑定”，tooltip 可以列出同值候选，不使用紫色冒认绑定。色板选中态也依据变量标识，而非同色推断。
+- 背景角色按声明分组或实际背景声明归类，覆盖页面、容器、控件、悬停、选中、强调、状态和半透明背景。透明空值、未绑定原始背景与复合背景可以在目录查看，但不是自动创建的 token。
+- 当前项目背景选择器写入 `var(--token)`；自定义输入保留原始颜色。样式草稿与 AI 任务同时保留中文名、稳定标识、完整色值，切换同色角色不会被当作无变化。
+- 颜色 / 背景的“引用”是当前渲染元素的变量引用证据，包含 body；简单选择器按 specificity、important、源码顺序处理。跨域样式、复杂函数选择器竞争、层叠层或动态值无法确认时留空，不用同色数量替代。多个属性引用同一标识时，一个元素只计一次。
+- 非颜色类别仍可提供同值匹配定位，明确标作“同值匹配”；复合外观预设不再仅凭背景相等宣称已使用。
+
 ## Inspector 自身主题与宿主 token
 
 - 面板自身视觉以 `packages/dev-inspector/src/tokens/inspector-theme.json` 为源，由 `node scripts/build-inspector-theme.mjs` 生成 `styles/theme.css`；`npm run check:theme` 检查派生产物同步，根构建会先运行该检查。
@@ -46,6 +56,7 @@
 - `arcloom` 元数据仅记录项目9公开 Hook 的角色参考、合同版本及成熟度；`binding: reference-only` 不表示实际引用了 `--arc-*`，也不表示默认值相等。可通过 `node scripts/build-inspector-theme.mjs --check --arcloom-contract <合同JSON路径>` 校验参考是否漂移。
 - `--di-*` 默认值仅声明在 Inspector 自身的面板、入口、选中标签、提示与弹窗边界，不写到 `:root` / `body`，不读取或覆盖宿主 `--arc-*`，不导入项目9全局 reset / 字体样式。
 - 作用于宿主节点的选中/悬停 outline 使用带基准 fallback 的 Inspector 标记色；不是宿主的语义绑定。当前宿主 token 扫描只读取 `:root` 规则，不把这份局部主题加入宿主 token 列表。
+- 设计库可按“当前项目 / Inspector 自身 / 全部来源”查看；工具背景元数据直接来自现有主题 JSON 的 `label/category/usage`，只读展示，compat 继续标“未归类”。工具主题不进入项目色板、不自动生成宿主编辑草稿，也不通过定位动作选中工具 DOM 进入项目编辑。
 - 第一轮不替换 Button / Input，不新增角色选择界面，不宣称已完成 Arcloom 组件或 Foundation 迁移。验收证据见 `tests/inspector-theme-acceptance.md`。
 
 ## Inspector 文字层级

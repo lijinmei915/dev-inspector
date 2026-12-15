@@ -1,0 +1,5 @@
+{
+  "sourceFileCount": 12,
+  "changedSources": [],
+  "pageDiff": "--- before\n+++ after\n@@ -62,7 +62,7 @@\n         onViewChange={value => { setHeaderView(value); setPage(1) }}\n         actions={\n           <>\n-            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />新建</Button>\n+            <Button size=\"sm\" onClick={addExampleCustomer}><PlusIcon data-icon=\"inline-start\" />新增客户</Button>\n           </>\n         }\n       />\n@@ -82,7 +82,7 @@\n           selectable\n           selected={selected}\n           onSelectedChange={setSelected}\n-          density=\"default\"\n+          density=\"compact\"\n         />\n       </div>\n       <div className=\"flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5\">\n"
+}

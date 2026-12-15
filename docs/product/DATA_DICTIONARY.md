@@ -57,3 +57,21 @@
 | 主对象 | 关联对象 | 关系 | 数据源 | 备注 |
 |--------|----------|------|--------|------|
 | 暂无 | 暂无 | 暂无 | 暂无 | 暂无 |
+
+## GenerationTask（自动任务 v2）
+
+来源：`packages/dev-inspector-vite/src/generation/types.ts`。与人工接力任务分目录 / 版本，不混用检查状态。
+
+| 字段组 | 定义 |
+|---|---|
+| schemaVersion / id / timestamps | 固定版本 2、UUID、本机创建 / 更新时间 |
+| request | 原话、generate / modify / append / regenerate、page / selection、设计系统、基线版本、保持配色、选区版本及可选父候选 |
+| model / adapter / sourceStamp | 实际配置模型名、设计来源合同 / 版本、登记来源文件指纹；不含密钥 |
+| before / after | 登记文件的逐文件源码基线与候选，null 表示文件不存在 |
+| baseline / candidateIndex | 两种视口的真实观察与候选版本索引 |
+| attempts / checks / appliedChecks | 初始输出及最多两次修正、独立检查、应用后实际复测；检查有 passed / failed / not_run 和 required |
+| status / error | 执行状态及明确错误原因，流转见 BUSINESS_RULES |
+| screenshots / appliedRevision | 原生截图证据位置、成功应用文件组版本，用于受保护撤销 |
+| request.targets / reviewedOverlaps | 本轮提交的对象快照及范围重叠核对；每项包含 key、label、page / selection、带版本选区、changes（原值与最终值） |
+| targets / candidateTargets | 当前任务继承后的完整对象要求；后者包含候选源码版本上的重新定位，用于继续修改和逐项定位 |
+| targetResults | 每对象的 passed / failed / manual；逐条保存 prop、期望值、实际值、状态及原因，主观要求不得伪装为已核对 |

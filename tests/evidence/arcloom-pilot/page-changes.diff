@@ -1,0 +1,20 @@
+--- before
++++ after
+@@ -62,7 +62,7 @@
+         onViewChange={value => { setHeaderView(value); setPage(1) }}
+         actions={
+           <>
+-            <Button size="sm" onClick={addExampleCustomer}><PlusIcon data-icon="inline-start" />新建</Button>
++            <Button size="sm" onClick={addExampleCustomer}><PlusIcon data-icon="inline-start" />新增客户</Button>
+           </>
+         }
+       />
+@@ -82,7 +82,7 @@
+           selectable
+           selected={selected}
+           onSelectedChange={setSelected}
+-          density="default"
++          density="compact"
+         />
+       </div>
+       <div className="flex shrink-0 items-center justify-between border-t border-border-subtle px-4 py-2.5">

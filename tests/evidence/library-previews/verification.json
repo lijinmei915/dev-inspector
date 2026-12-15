@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-23",
+  "basket": "修改篮\n0\n\n暂无设计库或样式草稿\n\n发送给AI",
+  "detail": "背景\n控件背景\n#ffffff\n标识\n--color-control-surface\n用途\n背景 / 控件背景\n来源\n当前项目 · 项目角色\n引用\n8\nCSS var\nvar(--color-control-surface)\n复制名称\n复制值\n复制 var\n定位使用\n编辑",
+  "previewDefault": "true",
+  "resources": 15,
+  "sceneStyle": "rgb(255, 255, 255)",
+  "selectedScene": "color:--color-control-surface",
+  "selectedTile": "color:--color-control-surface",
+  "url": "http://127.0.0.1:8766/",
+  "checks": {
+    "sameWhiteRoles": "separate IDs; details retain selection",
+    "references": {
+      "page": 1,
+      "surface": 8,
+      "control": 8,
+      "translucent": 1
+    },
+    "alpha": 0.72,
+    "inspectorResourceCount": 44,
+    "typography": [
+      [
+        17,
+        700
+      ],
+      [
+        15,
+        600
+      ],
+      [
+        13,
+        400
+      ],
+      [
+        14,
+        600
+      ]
+    ],
+    "spacing": [
+      4,
+      8,
+      12,
+      16,
+      24
+    ],
+    "radius": [
+      4,
+      8,
+      12,
+      16,
+      24
+    ],
+    "searchEmpty": true,
+    "keyboardSelection": true,
+    "toolsReadOnly": true,
+    "draftSampleUpdated": true,
+    "draftBusinessInputsUnchanged": true,
+    "narrowViewportRestored": true,
+    "labelOnlyEdit": {
+      "translucent": 0.72,
+      "button": {
+        "size": 14,
+        "weight": 600,
+        "color": "#ffffff"
+      }
+    }
+  },
+  "finalState": {
+    "basket": "修改篮\n0\n\n暂无设计库或样式草稿\n\n发送给AI",
+    "detail": "背景\n控件背景\n#ffffff\n标识\n--color-control-surface\n用途\n背景 / 控件背景\n来源\n当前项目 · 项目角色\n引用\n8\nCSS var\nvar(--color-control-surface)\n复制名称\n复制值\n复制 var\n定位使用\n编辑",
+    "preview": "true",
+    "tileCount": 15
+  }
+}

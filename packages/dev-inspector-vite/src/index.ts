@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
+import { createDevInspectorGenerationPlugin } from './generation/plugin';
+import type { GenerationOptions } from './generation/types';
+export { createDevInspectorGenerationPlugin } from './generation/plugin';
+export type { GenerationOptions, GenerationCheck, SourceBinding, DesignSystemAdapter } from './generation/types';
 
 type StyleIntentEntry = {
   id: string;
@@ -115,6 +119,7 @@ export type DevInspectorServerOptions = {
   styleInboxMarkdownFile?: string;
   commitTargetFile?: string;
   autoCommit?: boolean;
+  generation?: GenerationOptions;
 };
 
 function resolveProjectPath(projectRoot: string, candidate: string, label: string) {
@@ -237,6 +242,9 @@ function buildCssBlock(entries: { selector: string; changes: { prop: string; val
 
 export function createDevInspectorServerPlugin(options: DevInspectorServerOptions = {}) {
   const projectRoot = path.resolve(options.projectRoot ?? process.cwd());
+  const generation = options.generation ? createDevInspectorGenerationPlugin(projectRoot, options.generation) : null;
+  const generationHooks = generation as unknown as { configureServer(server: any): void; transform(code: string, id: string): any } | null;
+  let serve = false;
   const cssFile = resolveProjectPath(projectRoot, options.cssFile ?? 'src/styles/dev-inspector.css', 'cssFile');
   const styleInboxJsonFile = resolveProjectPath(projectRoot, options.styleInboxJsonFile ?? 'docs/style-inbox.json', 'styleInboxJsonFile');
   const styleInboxMarkdownFile = resolveProjectPath(projectRoot, options.styleInboxMarkdownFile ?? 'docs/STYLE_INBOX.md', 'styleInboxMarkdownFile');
@@ -370,7 +378,12 @@ export function createDevInspectorServerPlugin(options: DevInspectorServerOption
 
   return {
     name: 'dev-inspector-server',
+    enforce: 'pre' as const,
+    config() { return { server: { watch: { ignored: ['**/.dev-inspector/**', '**/*.di-generation.tmp'] } } }; },
+    configResolved(config: any) { serve = config.command === 'serve'; },
+    transform(code: string, id: string) { return serve ? generationHooks?.transform(code, id) ?? null : null; },
     configureServer(server: any) {
+      generationHooks?.configureServer(server);
       server.middlewares.use('/__dev/apply-css', async (req: any, res: any) => {
         if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
         try {

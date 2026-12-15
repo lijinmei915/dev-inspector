@@ -4,6 +4,7 @@ export { mountDevInspector } from './mount';
 export { defineDevInspectorConfig, defaultDevInspectorConfig, mergeDevInspectorConfig } from './config';
 export type {
   DevInspectorConfig,
+  DevInspectorDesignGuidance,
   DevInspectorComponentPreview,
   DevInspectorComponentPreviewCategory,
   DevInspectorComponentPreviewVariant,

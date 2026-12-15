@@ -103,3 +103,21 @@ Do not search for or install vite-plugin-dev-inspector or @lijinmei-810/dev-insp
 Only enable Dev Inspector in development mode.
 Do not change business logic.
 ```
+
+## Optional single-page generation
+
+`createDevInspectorServerPlugin({ generation })` 或独立 `createDevInspectorGenerationPlugin(projectRoot, generation)` 显式开启 `/__dev/generation`。CLI 不自动登记页面。前端需配置 `generationEndpoint: '/__dev/generation'`。
+
+`GenerationOptions` 包含：
+
+- `target`：已存在的 TSX 页面、具名导出、实际页面 URL、根 selector、可选页面专属 CSS。
+- `bindings`：不能透传开发标识的组件的唯一 DOM selector / JSX 调用登记。原生元素会在开发态注入源码版本标识。
+- `allowedImports` 与可选 `systems`：宿主核实的导入、设计来源版本 / 只读源码、组件来源及骨架约束。
+- `previewConfig()`：返回全新的宿主 Vite 配置，复用 React / CSS / alias，但不含 Inspector / generation / 模型配置或其他服务端路由插件。
+- `browserChecks({ url, evidenceDirectory, signal })`：由宿主编写、实际运行的行为验收；缺少结果不能应用。模型输出不能提供或替换该检查。
+- 可选 `commands`：宿主固定登记的应用后检查命令，模型无权更改；`compilerOptions` 解析真实来源 API。
+- 可选 `provider`，或服务端环境变量 `DEV_INSPECTOR_AI_BASE_URL` / `DEV_INSPECTOR_AI_MODEL` / `DEV_INSPECTOR_AI_API_KEY`。密钥不配置在前端。
+
+本能力需要宿主安装 `playwright` 和其 Chromium（`npm i -D playwright`、`npx playwright install chromium`）；未启用生成时无需该依赖。非流式 Chat Completions 请求，默认超时 120 秒，最多两次修正。独立本机预览使用受限客户端能力，并非任意不可信 JavaScript 的通用操作系统沙箱；只登记可信项目的客户端模块与构建插件。
+
+候选 / 任务位于忽略目录 `.dev-inspector/generation-v2/`。仅允许登记文件、版本校验后应用、失败恢复、保护后续外部修改的撤销；任务 POST 要求同源及本机会话凭证。生产构建不启用索引或接口。完整参考实现见仓库 `examples/arcloom-customer/vite.config.mts`；固定响应工程用例不能替代真实模型验收。

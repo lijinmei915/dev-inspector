@@ -1,0 +1,25 @@
+{
+  "kind": "engineering-fixed-response-rollback-proof",
+  "realModelAcceptance": "not_run",
+  "taskId": "93f09ddc-8ebe-44e7-b986-555d8fdd4387",
+  "taskStatus": "failed",
+  "error": "page.goto: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:49652/\", waiting until \"networkidle\"\u001b[22m\n",
+  "verifiedAt": "2026-11-06T08:26:11.340Z",
+  "sourceRestoredToBefore": true,
+  "files": [
+    {
+      "file": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-gwdpYg/pilot/src/pages/customer-list.tsx",
+      "beforeSha256": "3b87080e1dbc461404deea5eec7d6a0cabb439377a4bf69c13d8ac42e4c6bf96",
+      "actualSha256": "3b87080e1dbc461404deea5eec7d6a0cabb439377a4bf69c13d8ac42e4c6bf96",
+      "afterSha256": "e9cd83290b17a4ef633b01c973cc809b57fab27642e0f615b26ca01bb5a7011f",
+      "restoredToBefore": true
+    },
+    {
+      "file": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-gwdpYg/pilot/src/pages/customer-list.css",
+      "beforeSha256": "1833e9f72308f3270f746be60198033210c5c9d0e70c0ede106b508ffb216918",
+      "actualSha256": "1833e9f72308f3270f746be60198033210c5c9d0e70c0ede106b508ffb216918",
+      "afterSha256": "1833e9f72308f3270f746be60198033210c5c9d0e70c0ede106b508ffb216918",
+      "restoredToBefore": true
+    }
+  ]
+}

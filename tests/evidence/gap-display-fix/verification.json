@@ -1,0 +1,16 @@
+{
+  "computedGap": "16px",
+  "drafts": " 1demo-block当前元素 · #root > main > section:nth-of-type(4)1. 元素间距：18px → 16px重置复制样式创建组件发送给AI",
+  "inline": "gap: 16px;",
+  "input": "16",
+  "labels": [
+    "间距 16px",
+    "间距 16px",
+    "间距 16px"
+  ],
+  "measuredViewportGaps": [
+    15.99609375,
+    15.99609375,
+    15.99609375
+  ]
+}

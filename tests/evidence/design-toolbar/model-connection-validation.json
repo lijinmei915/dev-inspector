@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-26",
+  "scope": "OmniDesk connection UI reuse; existing DevInspector server transport; no Agent bridge",
+  "checks": [
+    {
+      "command": "npm test",
+      "result": "81/81 passed"
+    },
+    {
+      "command": "node --test tests/generation-toolbar.test.mjs",
+      "result": "4/4 passed after final change"
+    },
+    {
+      "command": "npm run typecheck",
+      "result": "passed"
+    },
+    {
+      "command": "npm run build",
+      "result": "passed; final runtime rebuilt"
+    },
+    {
+      "command": "npm run test:consumer",
+      "result": "passed real tgz development + production isolation"
+    },
+    {
+      "command": "npm run build:pilot",
+      "result": "passed"
+    },
+    {
+      "command": "bash scripts/check-runtime.sh .",
+      "result": "exit 0; 2 existing heuristic warnings"
+    }
+  ],
+  "browser": "native IAB 8773 model settings verified; screenshot model-connection-settings.png",
+  "realModel": "not configured/not run",
+  "security": "fixture credentials only; HTTP API save/test, nonce, persisted 0600, restart, redacted reads and static deny tested"
+}

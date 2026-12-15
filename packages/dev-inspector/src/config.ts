@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import inspectorTypography from './tokens/typography.json';
 
-export type PaletteColor = { label: string; val: string; token: string };
+export type PaletteColor = { label: string; val: string; token: string; usage?: string };
 export type PaletteGroup = { group: string; colors: PaletteColor[] };
 
 export type DevInspectorComponentPreviewCategory = 'action' | 'display' | 'feedback' | 'container' | 'form' | 'icon' | 'custom';
@@ -150,12 +150,25 @@ export type DevInspectorTokenConfig = {
   typographyTokens: TypographyToken[];
 };
 
+export type DevInspectorDesignGuidance = {
+  source: string;
+  revision: string;
+  sources: string[];
+  constraints: string[];
+  acceptance: string[];
+};
+
 export type DevInspectorConfig = {
   rootId: string;
   endpoints: DevInspectorEndpoints;
   tokens: DevInspectorTokenConfig;
   componentMappings: DevInspectorComponentMapping[];
   componentPreviews: DevInspectorComponentPreview[];
+  designGuidance?: DevInspectorDesignGuidance;
+  /** Opt-in local task relay. Must be a same-origin development endpoint. */
+  designTaskEndpoint?: string;
+  /** Optional protocol-v2 generation service; credentials stay server-side. */
+  generationEndpoint?: string;
 };
 
 export type DevInspectorConfigOverrides = Omit<Partial<DevInspectorConfig>, 'endpoints' | 'tokens'> & {

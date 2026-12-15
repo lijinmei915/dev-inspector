@@ -94,7 +94,7 @@ export function readStyleHint(target: Element, request: HintRequest): HintModel 
     model.badge = `${HINT_NAMES[request.kind]}${request.part === 'all' ? '' : sideNames[request.part]}${chosen.every(band => band.value === 0) ? '：0' : request.kind === 'margin' ? '（计算值；可能折叠）' : ''}`;
   } else if (request.kind === 'gap') {
     const regions = getGapRegions(layoutChildren(target), gapPx(cs.columnGap), gapPx(cs.rowGap), sx, sy);
-    model.regions = regions.map(region => ({ rect: region.rect, paint: region.exact ? 'fill' : 'guide', label: region.exact ? `间距 ${format(region.actual)}` : `实际间隔 ${format(region.actual)}` }));
+    model.regions = regions.map(region => ({ rect: region.rect, paint: region.exact ? 'fill' : 'guide', label: region.exact ? `间距 ${format(region.value)}` : `实际间隔 ${format(region.actual)}` }));
     model.badge = `元素间距：行 ${cs.rowGap} / 列 ${cs.columnGap}${regions.some(region => !region.exact) ? '（虚线含其他分布空间）' : ''}`;
     if (!model.regions.length) { model.regions.push(outline); model.badge += ' · 无可显示间隔'; }
   } else if (request.kind === 'size') {

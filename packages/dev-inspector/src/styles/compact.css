@@ -215,13 +215,6 @@
   margin-bottom: 0;
 }
 
-.di-layout-summary {
-  color: var(--di-text-meta-color, var(--di-color-text-muted));
-  font-size: var(--di-text-meta-size, 11px);
-  font-weight: var(--di-text-meta-weight, 600);
-  line-height: var(--di-text-meta-line-height, 1.35);
-  white-space: nowrap;
-}
 
 .di-selection-hint {
   position: fixed;

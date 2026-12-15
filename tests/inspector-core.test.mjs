@@ -3,7 +3,28 @@ import test from 'node:test';
 import { loadTypeScript } from './helpers/load-typescript.mjs';
 
 const { mergeDraftChanges, mergeScopedDraftChanges } = await loadTypeScript('../../packages/dev-inspector/src/drafts.ts');
-const { buildAiTaskPrompt, buildAiDraftBasketPrompt } = await loadTypeScript('../../packages/dev-inspector/src/ai-task.ts');
+const { buildAiTaskPrompt, buildAiDraftBasketPrompt, formatStoredSpaceRecordValue } = await loadTypeScript('../../packages/dev-inspector/src/ai-task.ts');
+
+test('spacing records preserve full values and units, including legacy unitless records', () => {
+  for (const value of ['18px', '16px', '-12px', '16.25px', '1.25rem', '.5em', '10%']) {
+    assert.equal(formatStoredSpaceRecordValue(`gap ${value}`), value);
+    assert.equal(formatStoredSpaceRecordValue(`上${value} / 左${value}`), `上${value} / 左${value}`);
+  }
+  assert.equal(formatStoredSpaceRecordValue('gap 18'), '18px');
+  assert.equal(formatStoredSpaceRecordValue('上24 / 左-12.5'), '上24px / 左-12.5px');
+  assert.equal(formatStoredSpaceRecordValue('gap 16px 24px'), '16px 24px');
+  assert.equal(formatStoredSpaceRecordValue('无'), '无');
+  assert.equal(formatStoredSpaceRecordValue('var(--space-16)'), 'var(--space-16)');
+});
+
+test('basket and individual task use the same corrected spacing record formatter', () => {
+  const changes = [{prop:'gap', label:'元素间距', from:'gap 18px', val:'gap 16px'}];
+  const formatters = { getChangeLabel: () => '元素间距', formatStoredChangeRecordValue: (_prop, value) => formatStoredSpaceRecordValue(value) };
+  const prompt = buildAiTaskPrompt({pageLabel:'测试页',targetLabel:'容器',selector:'#zone',scopeLabel:'当前元素',changes}, formatters);
+  const basket = buildAiDraftBasketPrompt([{id:'gap',targetLabel:'容器',selector:'#zone',scopeLabel:'当前元素',changes,updatedAt:1}], {pageLabel:'测试页'}, formatters);
+  assert.match(prompt, /元素间距：18px → 16px/);
+  assert.match(basket, /元素间距：18px → 16px/);
+});
 const { getUniqueElementSelector } = await loadTypeScript('../../packages/dev-inspector/src/selection.ts');
 const { getComponentCapability } = await loadTypeScript('../../packages/dev-inspector/src/capabilities.ts');
 const { getRegisteredComponentName, getInspectorComponentMeta, getComponentDisplayName } = await loadTypeScript('../../packages/dev-inspector/src/component-identity.ts');
@@ -19,6 +40,25 @@ const formatters = {
   getChangeLabel: prop => ({ 'component-slot:title': '组件内容 · 标题', color: '文字色' })[prop] ?? prop,
   formatStoredChangeRecordValue: (_prop, value) => value,
 };
+
+test('project design guidance is carried by both task paths without allowing source-library edits', () => {
+  const designGuidance = {
+    source: 'Arcloom list Build Kit', revision: 'sha256:fixture',
+    sources: ['/source/recipes/data-table.tsx'],
+    constraints: ['只改 /pilot/customer-list.tsx 调用配置', '源头只读，不改组件或 Token'],
+    acceptance: ['重载并检查 density 与品牌色'],
+  };
+  const changes = [{prop:'annotation:table',from:'',val:'表格紧凑一点'}];
+  const single = buildAiTaskPrompt({pageLabel:'客户',targetLabel:'表格',selector:'#customer-table',scopeLabel:'当前元素',changes,designGuidance}, formatters);
+  const basket = buildAiDraftBasketPrompt([{id:'table',targetLabel:'表格',selector:'#customer-table',scopeLabel:'当前元素',changes,updatedAt:1}], {pageLabel:'客户',designGuidance}, formatters);
+  for (const prompt of [single, basket]) {
+    for (const text of ['sha256:fixture','/source/recipes/data-table.tsx','源头只读','/pilot/customer-list.tsx','表格紧凑一点','重载并检查']) assert.ok(prompt.includes(text), text);
+    assert.doesNotMatch(prompt, /再判断落为组件样式、token、局部覆盖/);
+  }
+  const ordinary = buildAiTaskPrompt({pageLabel:'普通页',targetLabel:'表格',selector:'#table',scopeLabel:'当前元素',changes}, formatters);
+  assert.doesNotMatch(ordinary, /项目设计依据|sha256:fixture|Arcloom/);
+  assert.match(ordinary, /再判断落为组件样式、token、局部覆盖/);
+});
 
 test('editing multiple instances retains independent baselines and scopes', () => {
   const first = target(1);
