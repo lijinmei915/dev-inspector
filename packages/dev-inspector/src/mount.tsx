@@ -8,6 +8,8 @@ export function mountDevInspector(
   config?: DevInspectorConfigOverrides,
 ) {
   const resolved = mergeDevInspectorConfig(config);
+  // Automated generation checks open the host with ?di-inspector=off so page clicks reach the page.
+  if (new URLSearchParams(window.location.search).get('di-inspector') === 'off') return document.createElement('div');
   const existingRoot = document.getElementById(resolved.rootId);
   if (existingRoot) return existingRoot;
 

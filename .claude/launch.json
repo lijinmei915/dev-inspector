@@ -8,6 +8,14 @@
       "port": 5173
     },
     {
+      "name": "pilot",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:pilot"],
+      "cwd": "/Users/heqiao/Desktop/Claude练习/dev-inspector",
+      "port": 8773,
+      "url": "http://127.0.0.1:8773"
+    },
+    {
       "name": "dev-inspector (watch)",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--workspace=packages/dev-inspector"],

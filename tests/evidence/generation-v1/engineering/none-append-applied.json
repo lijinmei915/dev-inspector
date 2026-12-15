@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "id": "b29a411a-ce44-4e25-b9d1-dd5861e539f9",
-  "createdAt": "2026-10-24T06:31:27.415Z",
-  "updatedAt": "2026-10-24T06:31:37.566Z",
+  "id": "df3327bd-c927-454f-bc5c-81614b2e1318",
+  "createdAt": "2026-12-15T06:33:59.358Z",
+  "updatedAt": "2026-12-15T06:34:10.370Z",
   "status": "applied",
   "request": {
     "prompt": "工程固定响应验收 none/append",
     "action": "append",
     "scope": "selection",
     "systemId": "none",
-    "baseRevision": "4414e3ed27bc9c70ead06a55e0132435f1852d4702fd1767d1ebf6bc6a459ab6",
+    "baseRevision": "55c13010542e3550760f1e83444ce2d81b425692c83c27fa76c476621d6ff2a9",
     "keepColors": true,
     "selection": {
       "nodeId": "n574",
@@ -22,15 +22,15 @@
   "adapter": null,
   "sourceStamp": "5acef923ee71bc5e25db9887343298cd16c035a802923db872c03dbf8a417caf",
   "before": {
-    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
-    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  </main>\n}\nexport {CustomerListPage};\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
   },
   "attempts": [
     {
       "summary": "工程固定响应：在容器末尾补充",
       "files": {
-        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
-        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
       },
       "checks": [
         {
@@ -61,7 +61,7 @@
           "name": "保持配色",
           "required": true,
           "status": "passed",
-          "detail": "比较登记主题变量；局部任务另比较选区前景色与背景色，不用近似同色冒充角色绑定。"
+          "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
         },
         {
           "name": "保留选区图标",
@@ -119,7 +119,7 @@
       "name": "保持配色",
       "required": true,
       "status": "passed",
-      "detail": "比较登记主题变量；局部任务另比较选区前景色与背景色，不用近似同色冒充角色绑定。"
+      "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
     },
     {
       "name": "保留选区图标",
@@ -154,22 +154,349 @@
       },
       "theme": {
         "--arc-color-seed-brand": "#6d5dfc",
-        "--arc-color-surface-page": "oklch(from oklch(0.12 0 0) 0.97 calc(c * 0.1) h)",
+        "--arc-color-surface-page": "oklch(0.964321 0.003725 260)",
         "--arc-color-action-primary": "#6d5dfc"
       },
       "palette": [
         "0,0,0,0",
-        "14,14,14,255",
-        "214,214,214,255"
+        "233,233,233,255",
+        "26,26,26,255"
       ],
+      "protectedPalette": [
+        "0,0,0,0",
+        "233,233,233,255",
+        "26,26,26,255"
+      ],
+      "elementColors": {
+        "id:root": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/H1:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/SPAN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        }
+      },
+      "targets": {},
       "selected": {
         "count": 1,
         "text": "客户列表添加客户客户名称合成客户 1合成客户 2合成客户 3已选 0 项上一页下一页",
         "icons": 0,
         "background": "0,0,0,0",
-        "color": "14,14,14,255"
+        "color": "26,26,26,255"
       },
-      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/b29a411a-ce44-4e25-b9d1-dd5861e539f9/before/1440x900.png"
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/.dev-inspector/generation-v2/df3327bd-c927-454f-bc5c-81614b2e1318/before/1440x900.png"
     },
     {
       "viewport": {
@@ -178,27 +505,354 @@
       },
       "theme": {
         "--arc-color-seed-brand": "#6d5dfc",
-        "--arc-color-surface-page": "oklch(from oklch(0.12 0 0) 0.97 calc(c * 0.1) h)",
+        "--arc-color-surface-page": "oklch(0.964321 0.003725 260)",
         "--arc-color-action-primary": "#6d5dfc"
       },
       "palette": [
         "0,0,0,0",
-        "14,14,14,255",
-        "214,214,214,255"
+        "233,233,233,255",
+        "26,26,26,255"
       ],
+      "protectedPalette": [
+        "0,0,0,0",
+        "233,233,233,255",
+        "26,26,26,255"
+      ],
+      "elementColors": {
+        "id:root": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/H1:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/HEADER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/THEAD:0/TR:0/TH:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:0/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:1/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/TABLE:0/TBODY:0/TR:2/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/SPAN:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/MAIN:0/FOOTER:0/BUTTON:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        }
+      },
+      "targets": {},
       "selected": {
         "count": 1,
         "text": "客户列表添加客户客户名称合成客户 1合成客户 2合成客户 3已选 0 项上一页下一页",
         "icons": 0,
         "background": "0,0,0,0",
-        "color": "14,14,14,255"
+        "color": "26,26,26,255"
       },
-      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/b29a411a-ce44-4e25-b9d1-dd5861e539f9/before/1280x800.png"
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/.dev-inspector/generation-v2/df3327bd-c927-454f-bc5c-81614b2e1318/before/1280x800.png"
     }
   ],
   "after": {
-    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
-    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/src/pages/customer-list.tsx": "import { useState } from 'react';\ntype Customer = {id:number;name:string};\nconst initialRows: Customer[] = Array.from({length:6},(_,i)=>({id:i+1,name:`合成客户 ${i+1}`}));\nfunction CustomerListPage(){\n  const [rows,setRows]=useState(initialRows),[q,setQ]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState<number[]>([]);\n  const filtered=rows.filter(row=>row.name.includes(q)),visible=filtered.slice((page-1)*3,page*3);\n  function addExampleCustomer(){setRows(prev=>[...prev,{id:prev.length+1,name:`新增示例客户 ${prev.length+1}`}]);setQ('');setPage(1)}\n  return <main><header><h1>客户列表</h1><button onClick={addExampleCustomer}>添加客户</button></header>\n    <input placeholder=\"搜索示例客户\" value={q} onChange={event=>{setQ(event.target.value);setPage(1)}}/>\n    <table><thead><tr><th><input type=\"checkbox\" aria-label=\"全选\" checked={visible.length>0&&visible.every(row=>selected.includes(row.id))} onChange={event=>setSelected(event.target.checked?visible.map(row=>row.id):[])}/></th><th>客户名称</th></tr></thead>\n      <tbody>{visible.map(row=><tr key={row.id}><td><input type=\"checkbox\" aria-label=\"选择行\" checked={selected.includes(row.id)} onChange={event=>setSelected(prev=>event.target.checked?[...prev,row.id]:prev.filter(id=>id!==row.id))}/></td><td>{row.name}</td></tr>)}</tbody></table>\n    <footer><span>已选 {selected.length} 项</span><button disabled={page===1} onClick={()=>setPage(prev=>prev-1)}>上一页</button><button disabled={page*3>=filtered.length} onClick={()=>setPage(prev=>prev+1)}>下一页</button></footer>\n  <p>工程验收补充</p></main>\n}\nexport {CustomerListPage};\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/src/pages/customer-list.css": "/* Optional page-owned styles for generation without a selected design system.\n * New selectors must be scoped below #root; shared theme sources remain read-only. */\n"
   },
   "candidateIndex": {
     "revision": "3b87080e1dbc461404deea5eec7d6a0cabb439377a4bf69c13d8ac42e4c6bf96",
@@ -357,12 +1011,12 @@
       }
     ]
   },
-  "previewUrl": "http://127.0.0.1:5177/",
+  "previewUrl": "http://127.0.0.1:5175/",
   "screenshots": {
-    "before-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/b29a411a-ce44-4e25-b9d1-dd5861e539f9/before/1440x900.png",
-    "before-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/b29a411a-ce44-4e25-b9d1-dd5861e539f9/before/1280x800.png",
-    "after-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/b29a411a-ce44-4e25-b9d1-dd5861e539f9/attempt-1/1440x900.png",
-    "after-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/.dev-inspector/generation-v2/b29a411a-ce44-4e25-b9d1-dd5861e539f9/attempt-1/1280x800.png"
+    "before-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/.dev-inspector/generation-v2/df3327bd-c927-454f-bc5c-81614b2e1318/before/1440x900.png",
+    "before-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/.dev-inspector/generation-v2/df3327bd-c927-454f-bc5c-81614b2e1318/before/1280x800.png",
+    "after-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/.dev-inspector/generation-v2/df3327bd-c927-454f-bc5c-81614b2e1318/attempt-1/1440x900.png",
+    "after-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/.dev-inspector/generation-v2/df3327bd-c927-454f-bc5c-81614b2e1318/attempt-1/1280x800.png"
   },
   "appliedChecks": [
     {
@@ -381,7 +1035,7 @@
       "name": "保持配色",
       "required": true,
       "status": "passed",
-      "detail": "比较登记主题变量；局部任务另比较选区前景色与背景色，不用近似同色冒充角色绑定。"
+      "detail": "比较登记主题变量和未授权颜色；明确指定的对象颜色由逐项结果核对，其余配色保持。"
     },
     {
       "name": "保留选区图标",
@@ -411,8 +1065,8 @@
       "name": "应用后生产构建",
       "required": true,
       "status": "passed",
-      "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-Q9JAJL/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 1720 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-Dt7b_Cww.css                     142.85 kB │ gzip:  19.19 kB\ndist/assets/index-bVNpYbT4.css                             326.41 kB │ gzip:  43.19 kB\ndist/assets/dev-inspector-j3S1eSuc.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-Bnn0jg2v.js                48.88 kB │ gzip:  15.93 kB\ndist/assets/src-CH-Z3kJ7.js                                364.06 kB │ gzip:  86.41 kB\ndist/assets/index-Dn0wKwX4.js                              393.31 kB │ gzip: 119.41 kB\n\n✓ built in 743ms\n"
+      "detail": "命令 /usr/local/bin/node /Users/heqiao/Desktop/Claude练习/dev-inspector/node_modules/vite/bin/vite.js build --config /private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-generation-workflow-vdzbQT/pilot/vite.config.mts；退出码 0\nvite v8.0.12 building client environment for production...\n\u001b[2K\rtransforming...✓ 7963 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                              0.38 kB │ gzip:   0.31 kB\ndist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB\ndist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB\ndist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB\ndist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB\ndist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB\ndist/assets/dev-inspector-bNn4uIRw.css                     153.53 kB │ gzip:  20.98 kB\ndist/assets/index-DTWLsy5-.css                             571.47 kB │ gzip:  72.04 kB\ndist/assets/dev-inspector-CTeFOzwu.js                        0.06 kB │ gzip:   0.07 kB\ndist/assets/dev-inspector.config-DIZ5mQXC.js                57.10 kB │ gzip:  17.79 kB\ndist/assets/src-BL5Axc6_.js                                413.60 kB │ gzip: 101.13 kB\ndist/assets/index-Cwc66V-Q.js                              588.77 kB │ gzip: 140.72 kB\n\n✓ built in 1.15s\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n"
     }
   ],
-  "appliedRevision": "f4c0640cff317e7142c8661415e10866a6efaa78fbf90b307d45976e39495c39"
+  "appliedRevision": "b98d256c582e8e29bd325c8f78ca363a2437f7c3e12b43efc9ee3b97c01eca55"
 }

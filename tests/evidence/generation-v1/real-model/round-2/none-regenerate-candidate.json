@@ -1,0 +1,1569 @@
+{
+  "schemaVersion": 2,
+  "id": "b80743b6-afd2-4976-98db-af14cfe45df8",
+  "createdAt": "2026-12-15T06:39:21.145Z",
+  "updatedAt": "2026-12-15T06:40:02.736Z",
+  "status": "review",
+  "request": {
+    "prompt": "重新生成整页：标题改为“客户列表”，表格使用更紧凑的行高，其余功能保持可用。",
+    "action": "regenerate",
+    "scope": "page",
+    "systemId": "none",
+    "baseRevision": "91516ffd8f9f831336befdc37e3e058a301947a01d91e72bb15aa1c27a8f2026",
+    "keepColors": false
+  },
+  "model": "qwen4-max",
+  "adapter": null,
+  "sourceStamp": "5acef923ee71bc5e25db9887343298cd16c035a802923db872c03dbf8a417caf",
+  "before": {
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/src/pages/customer-list.tsx": "import { useMemo, useState } from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Tag } from \"@/components/ui/tag\";\nimport \"./customer-list.css\";\n\ntype CustomerStatus = \"跟进中\" | \"已成交\" | \"待联系\";\n\ninterface Customer {\n  id: string;\n  name: string;\n  phone: string;\n  status: CustomerStatus;\n  owner: string;\n}\n\nconst PAGE_SIZE = 3;\n\nconst INITIAL_CUSTOMERS: Customer[] = [\n  { id: \"c-001\", name: \"示例客户·星河科技\", phone: \"138-0000-1001\", status: \"跟进中\", owner: \"林晓\" },\n  { id: \"c-002\", name: \"示例客户·蓝海贸易\", phone: \"139-0000-1002\", status: \"已成交\", owner: \"陈越\" },\n  { id: \"c-003\", name: \"示例客户·晨光制造\", phone: \"137-0000-1003\", status: \"待联系\", owner: \"周然\" },\n  { id: \"c-004\", name: \"示例客户·云帆物流\", phone: \"136-0000-1004\", status: \"跟进中\", owner: \"林晓\" },\n  { id: \"c-005\", name: \"示例客户·禾木食品\", phone: \"135-0000-1005\", status: \"已成交\", owner: \"苏晴\" },\n  { id: \"c-006\", name: \"示例客户·远山文旅\", phone: \"134-0000-1006\", status: \"待联系\", owner: \"陈越\" },\n];\n\nconst STATUS_CLASS: Record<CustomerStatus, string> = {\n  跟进中: \"customer-list__tag customer-list__tag--active\",\n  已成交: \"customer-list__tag customer-list__tag--won\",\n  待联系: \"customer-list__tag customer-list__tag--idle\",\n};\n\nexport function CustomerListPage() {\n  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);\n  const [query, setQuery] = useState(\"\");\n  const [page, setPage] = useState(1);\n  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [createdCount, setCreatedCount] = useState(0);\n\n  const filtered = useMemo(() => {\n    const keyword = query.trim();\n    if (!keyword) return customers;\n    return customers.filter((customer) => customer.name.includes(keyword));\n  }, [customers, query]);\n\n  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));\n  const currentPage = Math.min(page, totalPages);\n  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);\n\n  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);\n  const pageAllSelected = pageRows.length > 0 && pageRows.every((row) => selectedSet.has(row.id));\n\n  const handleSearch = (value: string) => {\n    setQuery(value);\n    setPage(1);\n  };\n\n  const toggleRow = (id: string) => {\n    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));\n  };\n\n  const toggleAll = () => {\n    const pageIds = pageRows.map((row) => row.id);\n    setSelectedIds((prev) => {\n      if (pageAllSelected) {\n        return prev.filter((id) => !pageIds.includes(id));\n      }\n      const next = new Set(prev);\n      pageIds.forEach((id) => next.add(id));\n      return Array.from(next);\n    });\n  };\n\n  const handleCreate = () => {\n    const nextIndex = createdCount + 1;\n    const record: Customer = {\n      id: `c-new-${nextIndex}`,\n      name: `新增示例客户 ${String(nextIndex).padStart(2, \"0\")}`,\n      phone: `130-0000-${String(2000 + nextIndex)}`,\n      status: \"待联系\",\n      owner: \"林晓\",\n    };\n    setCreatedCount(nextIndex);\n    setCustomers((prev) => [record, ...prev]);\n    setQuery(\"\");\n    setPage(1);\n  };\n\n  return (\n    <div className=\"customer-list\">\n      <header className=\"customer-list__header\">\n        <div className=\"customer-list__heading\">\n          <h1 className=\"customer-list__title\">客户列表</h1>\n          <p className=\"customer-list__subtitle\">管理合成示例客户，支持搜索、分页与多选。</p>\n        </div>\n        <Button type=\"button\" className=\"customer-list__create\" onClick={handleCreate}>\n          新增客户\n        </Button>\n      </header>\n\n      <div className=\"customer-list__toolbar\">\n        <input\n          className=\"customer-list__search\"\n          type=\"search\"\n          value={query}\n          placeholder=\"搜索示例客户\"\n          aria-label=\"搜索示例客户\"\n          onChange={(event) => handleSearch(event.target.value)}\n        />\n        <div className=\"customer-list__toolbar-meta\">\n          <span className=\"customer-list__selected\" aria-live=\"polite\">\n            已选{selectedIds.length}项\n          </span>\n          {selectedIds.length > 0 ? (\n            <Button\n              type=\"button\"\n              className=\"customer-list__clear\"\n              onClick={() => setSelectedIds([])}\n            >\n              清除选择\n            </Button>\n          ) : null}\n        </div>\n      </div>\n\n      <div className=\"customer-list__table-wrap\">\n        <table className=\"customer-list__table\">\n          <thead>\n            <tr>\n              <th className=\"customer-list__cell-check\" scope=\"col\">\n                <input\n                  type=\"checkbox\"\n                  aria-label=\"全选\"\n                  checked={pageAllSelected}\n                  disabled={pageRows.length === 0}\n                  onChange={toggleAll}\n                />\n              </th>\n              <th scope=\"col\">客户名称</th>\n              <th scope=\"col\">电话</th>\n              <th scope=\"col\">状态</th>\n              <th scope=\"col\">负责人</th>\n            </tr>\n          </thead>\n          <tbody>\n            {pageRows.length === 0 ? (\n              <tr>\n                <td className=\"customer-list__empty\" colSpan={5}>\n                  未找到匹配的客户，请调整搜索关键词。\n                </td>\n              </tr>\n            ) : (\n              pageRows.map((customer) => {\n                const checked = selectedSet.has(customer.id);\n                return (\n                  <tr\n                    key={customer.id}\n                    className={checked ? \"customer-list__row customer-list__row--selected\" : \"customer-list__row\"}\n                  >\n                    <td className=\"customer-list__cell-check\">\n                      <input\n                        type=\"checkbox\"\n                        aria-label={`选择${customer.name}`}\n                        checked={checked}\n                        onChange={() => toggleRow(customer.id)}\n                      />\n                    </td>\n                    <td className=\"customer-list__name\">{customer.name}</td>\n                    <td className=\"customer-list__phone\">{customer.phone}</td>\n                    <td>\n                      <Tag className={STATUS_CLASS[customer.status]}>{customer.status}</Tag>\n                    </td>\n                    <td>{customer.owner}</td>\n                  </tr>\n                );\n              })\n            )}\n          </tbody>\n        </table>\n      </div>\n\n      <footer className=\"customer-list__footer\">\n        <span className=\"customer-list__summary\">\n          共 {filtered.length} 条 · 第 {currentPage} / {totalPages} 页\n        </span>\n        <nav className=\"customer-list__pagination\" aria-label=\"分页\">\n          <Button\n            type=\"button\"\n            className=\"customer-list__page-button\"\n            disabled={currentPage <= 1}\n            onClick={() => setPage(Math.max(1, currentPage - 1))}\n          >\n            上一页\n          </Button>\n          <Button\n            type=\"button\"\n            className=\"customer-list__page-button\"\n            disabled={currentPage >= totalPages}\n            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}\n          >\n            下一页\n          </Button>\n        </nav>\n      </footer>\n    </div>\n  );\n}\n\nexport default CustomerListPage;\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/src/pages/customer-list.css": "/* Page-owned styles, scoped below #root. No at-rules or external resources. */\n#root .customer-list {\n  max-width: 1080px;\n  margin: 0 auto;\n  padding: 28px 20px 40px;\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  color: #1a1a1a;\n  font-size: 14px;\n}\n\n#root .customer-list__header {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 16px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__heading {\n  flex: 1 1 260px;\n  min-width: 200px;\n}\n\n#root .customer-list__title {\n  margin: 0;\n  font-size: 22px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n\n#root .customer-list__subtitle {\n  margin: 6px 0 0;\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__create {\n  background: #6d5dfc;\n  color: #ffffff;\n  border: 1px solid #6d5dfc;\n  border-radius: 8px;\n  padding: 8px 16px;\n  font-weight: 500;\n  cursor: pointer;\n}\n\n#root .customer-list__create:hover {\n  background: #5b4be0;\n  border-color: #5b4be0;\n}\n\n#root .customer-list__toolbar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  background: #ffffff;\n  border: 1px solid #e9e9e9;\n  border-radius: 10px;\n  padding: 12px 16px;\n}\n\n#root .customer-list__search {\n  flex: 1 1 220px;\n  min-width: 180px;\n  max-width: 360px;\n  height: 36px;\n  padding: 0 12px;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  background: #f9f9f9;\n  color: #1a1a1a;\n  font-size: 14px;\n  outline: none;\n}\n\n#root .customer-list__search:focus {\n  border-color: #6d5dfc;\n  background: #ffffff;\n  box-shadow: 0 0 0 3px rgba(109, 93, 252, 0.15);\n}\n\n#root .customer-list__toolbar-meta {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__selected {\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__clear {\n  background: #ffffff;\n  color: #6d5dfc;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  padding: 6px 12px;\n  font-size: 13px;\n  cursor: pointer;\n}\n\n#root .customer-list__clear:hover {\n  border-color: #6d5dfc;\n  background: #f5f6fd;\n}\n\n#root .customer-list__table-wrap {\n  background: #ffffff;\n  border: 1px solid #e9e9e9;\n  border-radius: 10px;\n  overflow-x: auto;\n}\n\n#root .customer-list__table {\n  width: 100%;\n  border-collapse: collapse;\n  min-width: 620px;\n}\n\n#root .customer-list__table th,\n#root .customer-list__table td {\n  text-align: left;\n  padding: 12px 16px;\n  border-bottom: 1px solid #f3f3f3;\n  white-space: nowrap;\n}\n\n#root .customer-list__table thead th {\n  background: #f9f9f9;\n  color: #6d6d6d;\n  font-size: 12px;\n  font-weight: 600;\n  letter-spacing: 0.02em;\n  border-bottom: 1px solid #e9e9e9;\n}\n\n#root .customer-list__table tbody tr:last-child td {\n  border-bottom: none;\n}\n\n#root .customer-list__row:hover td {\n  background: #f9f9f9;\n}\n\n#root .customer-list__row--selected td {\n  background: #f5f6fd;\n}\n\n#root .customer-list__cell-check {\n  width: 44px;\n}\n\n#root .customer-list__cell-check input[type=\"checkbox\"] {\n  width: 16px;\n  height: 16px;\n  accent-color: #6d5dfc;\n  cursor: pointer;\n}\n\n#root .customer-list__name {\n  font-weight: 500;\n}\n\n#root .customer-list__phone {\n  color: #6d6d6d;\n  font-variant-numeric: tabular-nums;\n}\n\n#root .customer-list__tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 10px;\n  border-radius: 999px;\n  font-size: 12px;\n  line-height: 1.6;\n  border: 1px solid transparent;\n}\n\n#root .customer-list__tag--active {\n  background: #f5f6fd;\n  color: #6d5dfc;\n  border-color: rgba(109, 93, 252, 0.3);\n}\n\n#root .customer-list__tag--won {\n  background: #e9f3ed;\n  color: #156f46;\n  border-color: rgba(21, 111, 70, 0.25);\n}\n\n#root .customer-list__tag--idle {\n  background: #f3f3f3;\n  color: #6d6d6d;\n  border-color: #e9e9e9;\n}\n\n#root .customer-list__empty {\n  text-align: center;\n  color: #9f9f9f;\n  padding: 32px 16px;\n}\n\n#root .customer-list__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__summary {\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__pagination {\n  display: flex;\n  gap: 8px;\n  margin-left: auto;\n}\n\n#root .customer-list__page-button {\n  background: #ffffff;\n  color: #1a1a1a;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  padding: 6px 14px;\n  font-size: 13px;\n  cursor: pointer;\n}\n\n#root .customer-list__page-button:hover:not(:disabled) {\n  border-color: #6d5dfc;\n  color: #6d5dfc;\n  background: #f5f6fd;\n}\n\n#root .customer-list__page-button:disabled {\n  color: #9f9f9f;\n  background: #f3f3f3;\n  border-color: #e9e9e9;\n  cursor: not-allowed;\n}\n"
+  },
+  "attempts": [
+    {
+      "summary": "整页重新生成：标题保持“客户列表”，表格改为紧凑行高（单元格内边距由 12px/16px 收窄为 5px/12px，行高 1.35、正文 13px，表头与标签同步压缩，复选框 14px），空态与工具栏间距略微收紧；搜索（placeholder=搜索示例客户）、每页 3 条的上一页/下一页分页、全选（aria-label=全选）与已选N项、清除选择、新增客户（生成“新增示例客户 NN”并置顶）等交互全部保留，配色沿用原有方案。",
+      "files": {
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/src/pages/customer-list.tsx": "import { useMemo, useState } from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Tag } from \"@/components/ui/tag\";\nimport \"./customer-list.css\";\n\ntype CustomerStatus = \"跟进中\" | \"已成交\" | \"待联系\";\n\ninterface Customer {\n  id: string;\n  name: string;\n  phone: string;\n  status: CustomerStatus;\n  owner: string;\n}\n\nconst PAGE_SIZE = 3;\n\nconst INITIAL_CUSTOMERS: Customer[] = [\n  { id: \"c-001\", name: \"示例客户·星河科技\", phone: \"138-0000-1001\", status: \"跟进中\", owner: \"林晓\" },\n  { id: \"c-002\", name: \"示例客户·蓝海贸易\", phone: \"139-0000-1002\", status: \"已成交\", owner: \"陈越\" },\n  { id: \"c-003\", name: \"示例客户·晨光制造\", phone: \"137-0000-1003\", status: \"待联系\", owner: \"周然\" },\n  { id: \"c-004\", name: \"示例客户·云帆物流\", phone: \"136-0000-1004\", status: \"跟进中\", owner: \"林晓\" },\n  { id: \"c-005\", name: \"示例客户·禾木食品\", phone: \"135-0000-1005\", status: \"已成交\", owner: \"苏晴\" },\n  { id: \"c-006\", name: \"示例客户·远山文旅\", phone: \"134-0000-1006\", status: \"待联系\", owner: \"陈越\" },\n];\n\nconst STATUS_CLASS: Record<CustomerStatus, string> = {\n  跟进中: \"customer-list__tag customer-list__tag--active\",\n  已成交: \"customer-list__tag customer-list__tag--won\",\n  待联系: \"customer-list__tag customer-list__tag--idle\",\n};\n\nexport function CustomerListPage() {\n  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);\n  const [query, setQuery] = useState(\"\");\n  const [page, setPage] = useState(1);\n  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [createdCount, setCreatedCount] = useState(0);\n\n  const filtered = useMemo(() => {\n    const keyword = query.trim();\n    if (!keyword) return customers;\n    return customers.filter((customer) => customer.name.includes(keyword));\n  }, [customers, query]);\n\n  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));\n  const currentPage = Math.min(page, totalPages);\n  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);\n\n  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);\n  const pageAllSelected = pageRows.length > 0 && pageRows.every((row) => selectedSet.has(row.id));\n\n  const handleSearch = (value: string) => {\n    setQuery(value);\n    setPage(1);\n  };\n\n  const toggleRow = (id: string) => {\n    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));\n  };\n\n  const toggleAll = () => {\n    const pageIds = pageRows.map((row) => row.id);\n    setSelectedIds((prev) => {\n      if (pageAllSelected) {\n        return prev.filter((id) => !pageIds.includes(id));\n      }\n      const next = new Set(prev);\n      pageIds.forEach((id) => next.add(id));\n      return Array.from(next);\n    });\n  };\n\n  const handleCreate = () => {\n    const nextIndex = createdCount + 1;\n    const record: Customer = {\n      id: `c-new-${nextIndex}`,\n      name: `新增示例客户 ${String(nextIndex).padStart(2, \"0\")}`,\n      phone: `130-0000-${String(2000 + nextIndex)}`,\n      status: \"待联系\",\n      owner: \"林晓\",\n    };\n    setCreatedCount(nextIndex);\n    setCustomers((prev) => [record, ...prev]);\n    setQuery(\"\");\n    setPage(1);\n  };\n\n  return (\n    <div className=\"customer-list\">\n      <header className=\"customer-list__header\">\n        <div className=\"customer-list__heading\">\n          <h1 className=\"customer-list__title\">客户列表</h1>\n          <p className=\"customer-list__subtitle\">管理合成示例客户，支持搜索、分页与多选。</p>\n        </div>\n        <Button type=\"button\" className=\"customer-list__create\" onClick={handleCreate}>\n          新增客户\n        </Button>\n      </header>\n\n      <div className=\"customer-list__toolbar\">\n        <input\n          className=\"customer-list__search\"\n          type=\"search\"\n          value={query}\n          placeholder=\"搜索示例客户\"\n          aria-label=\"搜索示例客户\"\n          onChange={(event) => handleSearch(event.target.value)}\n        />\n        <div className=\"customer-list__toolbar-meta\">\n          <span className=\"customer-list__selected\" aria-live=\"polite\">\n            已选{selectedIds.length}项\n          </span>\n          {selectedIds.length > 0 ? (\n            <Button\n              type=\"button\"\n              className=\"customer-list__clear\"\n              onClick={() => setSelectedIds([])}\n            >\n              清除选择\n            </Button>\n          ) : null}\n        </div>\n      </div>\n\n      <div className=\"customer-list__table-wrap\">\n        <table className=\"customer-list__table\">\n          <thead>\n            <tr>\n              <th className=\"customer-list__cell-check\" scope=\"col\">\n                <input\n                  type=\"checkbox\"\n                  aria-label=\"全选\"\n                  checked={pageAllSelected}\n                  disabled={pageRows.length === 0}\n                  onChange={toggleAll}\n                />\n              </th>\n              <th scope=\"col\">客户名称</th>\n              <th scope=\"col\">电话</th>\n              <th scope=\"col\">状态</th>\n              <th scope=\"col\">负责人</th>\n            </tr>\n          </thead>\n          <tbody>\n            {pageRows.length === 0 ? (\n              <tr>\n                <td className=\"customer-list__empty\" colSpan={5}>\n                  未找到匹配的客户，请调整搜索关键词。\n                </td>\n              </tr>\n            ) : (\n              pageRows.map((customer) => {\n                const checked = selectedSet.has(customer.id);\n                return (\n                  <tr\n                    key={customer.id}\n                    className={checked ? \"customer-list__row customer-list__row--selected\" : \"customer-list__row\"}\n                  >\n                    <td className=\"customer-list__cell-check\">\n                      <input\n                        type=\"checkbox\"\n                        aria-label={`选择${customer.name}`}\n                        checked={checked}\n                        onChange={() => toggleRow(customer.id)}\n                      />\n                    </td>\n                    <td className=\"customer-list__name\">{customer.name}</td>\n                    <td className=\"customer-list__phone\">{customer.phone}</td>\n                    <td className=\"customer-list__cell-status\">\n                      <Tag className={STATUS_CLASS[customer.status]}>{customer.status}</Tag>\n                    </td>\n                    <td>{customer.owner}</td>\n                  </tr>\n                );\n              })\n            )}\n          </tbody>\n        </table>\n      </div>\n\n      <footer className=\"customer-list__footer\">\n        <span className=\"customer-list__summary\">\n          共 {filtered.length} 条 · 第 {currentPage} / {totalPages} 页\n        </span>\n        <nav className=\"customer-list__pagination\" aria-label=\"分页\">\n          <Button\n            type=\"button\"\n            className=\"customer-list__page-button\"\n            disabled={currentPage <= 1}\n            onClick={() => setPage(Math.max(1, currentPage - 1))}\n          >\n            上一页\n          </Button>\n          <Button\n            type=\"button\"\n            className=\"customer-list__page-button\"\n            disabled={currentPage >= totalPages}\n            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}\n          >\n            下一页\n          </Button>\n        </nav>\n      </footer>\n    </div>\n  );\n}\n\nexport default CustomerListPage;\n",
+        "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/src/pages/customer-list.css": "/* Page-owned styles, scoped below #root. No at-rules or external resources. */\n#root .customer-list {\n  max-width: 1080px;\n  margin: 0 auto;\n  padding: 28px 20px 40px;\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  color: #1a1a1a;\n  font-size: 14px;\n}\n\n#root .customer-list__header {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 16px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__heading {\n  flex: 1 1 260px;\n  min-width: 200px;\n}\n\n#root .customer-list__title {\n  margin: 0;\n  font-size: 22px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n\n#root .customer-list__subtitle {\n  margin: 6px 0 0;\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__create {\n  background: #6d5dfc;\n  color: #ffffff;\n  border: 1px solid #6d5dfc;\n  border-radius: 8px;\n  padding: 8px 16px;\n  font-weight: 500;\n  cursor: pointer;\n}\n\n#root .customer-list__create:hover {\n  background: #5b4be0;\n  border-color: #5b4be0;\n}\n\n#root .customer-list__toolbar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  background: #ffffff;\n  border: 1px solid #e9e9e9;\n  border-radius: 10px;\n  padding: 10px 16px;\n}\n\n#root .customer-list__search {\n  flex: 1 1 220px;\n  min-width: 180px;\n  max-width: 360px;\n  height: 34px;\n  padding: 0 12px;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  background: #f9f9f9;\n  color: #1a1a1a;\n  font-size: 14px;\n  outline: none;\n}\n\n#root .customer-list__search:focus {\n  border-color: #6d5dfc;\n  background: #ffffff;\n  box-shadow: 0 0 0 3px rgba(109, 93, 252, 0.15);\n}\n\n#root .customer-list__toolbar-meta {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__selected {\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__clear {\n  background: #ffffff;\n  color: #6d5dfc;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  padding: 5px 12px;\n  font-size: 13px;\n  cursor: pointer;\n}\n\n#root .customer-list__clear:hover {\n  border-color: #6d5dfc;\n  background: #f5f6fd;\n}\n\n#root .customer-list__table-wrap {\n  background: #ffffff;\n  border: 1px solid #e9e9e9;\n  border-radius: 10px;\n  overflow-x: auto;\n}\n\n#root .customer-list__table {\n  width: 100%;\n  border-collapse: collapse;\n  min-width: 620px;\n  font-size: 13px;\n}\n\n#root .customer-list__table th,\n#root .customer-list__table td {\n  text-align: left;\n  padding: 5px 12px;\n  line-height: 1.35;\n  height: 32px;\n  border-bottom: 1px solid #f3f3f3;\n  white-space: nowrap;\n  vertical-align: middle;\n}\n\n#root .customer-list__table thead th {\n  background: #f9f9f9;\n  color: #6d6d6d;\n  font-size: 12px;\n  font-weight: 600;\n  letter-spacing: 0.02em;\n  height: 30px;\n  padding: 4px 12px;\n  border-bottom: 1px solid #e9e9e9;\n}\n\n#root .customer-list__table tbody tr:last-child td {\n  border-bottom: none;\n}\n\n#root .customer-list__row:hover td {\n  background: #f9f9f9;\n}\n\n#root .customer-list__row--selected td {\n  background: #f5f6fd;\n}\n\n#root .customer-list__cell-check {\n  width: 40px;\n  padding-right: 4px;\n}\n\n#root .customer-list__cell-check input[type=\"checkbox\"] {\n  width: 14px;\n  height: 14px;\n  margin: 0;\n  vertical-align: middle;\n  accent-color: #6d5dfc;\n  cursor: pointer;\n}\n\n#root .customer-list__name {\n  font-weight: 500;\n}\n\n#root .customer-list__phone {\n  color: #6d6d6d;\n  font-variant-numeric: tabular-nums;\n}\n\n#root .customer-list__cell-status {\n  padding-top: 3px;\n  padding-bottom: 3px;\n}\n\n#root .customer-list__tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 8px;\n  border-radius: 999px;\n  font-size: 12px;\n  line-height: 18px;\n  height: 20px;\n  border: 1px solid transparent;\n}\n\n#root .customer-list__tag--active {\n  background: #f5f6fd;\n  color: #6d5dfc;\n  border-color: rgba(109, 93, 252, 0.3);\n}\n\n#root .customer-list__tag--won {\n  background: #e9f3ed;\n  color: #156f46;\n  border-color: rgba(21, 111, 70, 0.25);\n}\n\n#root .customer-list__tag--idle {\n  background: #f3f3f3;\n  color: #6d6d6d;\n  border-color: #e9e9e9;\n}\n\n#root .customer-list__empty {\n  text-align: center;\n  color: #9f9f9f;\n  padding: 24px 16px;\n  height: auto;\n}\n\n#root .customer-list__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__summary {\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__pagination {\n  display: flex;\n  gap: 8px;\n  margin-left: auto;\n}\n\n#root .customer-list__page-button {\n  background: #ffffff;\n  color: #1a1a1a;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  padding: 6px 14px;\n  font-size: 13px;\n  cursor: pointer;\n}\n\n#root .customer-list__page-button:hover:not(:disabled) {\n  border-color: #6d5dfc;\n  color: #6d5dfc;\n  background: #f5f6fd;\n}\n\n#root .customer-list__page-button:disabled {\n  color: #9f9f9f;\n  background: #f3f3f3;\n  border-color: #e9e9e9;\n  cursor: not-allowed;\n}\n"
+      },
+      "checks": [
+        {
+          "name": "源码范围与候选规则",
+          "required": true,
+          "status": "passed",
+          "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+        },
+        {
+          "name": "候选 TypeScript 检查",
+          "required": true,
+          "status": "passed",
+          "detail": "独立编译候选及其真实导入，未写入正式源码。"
+        },
+        {
+          "name": "浏览器实际渲染",
+          "required": true,
+          "status": "passed",
+          "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+        },
+        {
+          "name": "客户列表与搜索",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "分页与全选",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        },
+        {
+          "name": "新增合成客户",
+          "required": true,
+          "status": "passed",
+          "detail": "真实 Chromium 行为检查通过。"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "源码范围与候选规则",
+      "required": true,
+      "status": "passed",
+      "detail": "服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。"
+    },
+    {
+      "name": "候选 TypeScript 检查",
+      "required": true,
+      "status": "passed",
+      "detail": "独立编译候选及其真实导入，未写入正式源码。"
+    },
+    {
+      "name": "浏览器实际渲染",
+      "required": true,
+      "status": "passed",
+      "detail": "两个桌面视口均已加载并保存原生截图，无 pageerror。"
+    },
+    {
+      "name": "客户列表与搜索",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "分页与全选",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    },
+    {
+      "name": "新增合成客户",
+      "required": true,
+      "status": "passed",
+      "detail": "真实 Chromium 行为检查通过。"
+    }
+  ],
+  "baseline": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": {
+        "--arc-color-seed-brand": "#6d5dfc",
+        "--arc-color-surface-page": "oklch(0.964321 0.003725 260)",
+        "--arc-color-action-primary": "#6d5dfc"
+      },
+      "palette": [
+        "0,0,0,0",
+        "109,109,109,255",
+        "109,93,252,255",
+        "109,93,252,77",
+        "159,159,159,255",
+        "20,112,72,64",
+        "206,206,206,255",
+        "21,111,70,255",
+        "233,233,233,255",
+        "233,243,237,255",
+        "243,243,243,255",
+        "245,246,253,255",
+        "249,249,249,255",
+        "255,255,255,255",
+        "26,26,26,255"
+      ],
+      "protectedPalette": [
+        "0,0,0,0",
+        "109,109,109,255",
+        "109,93,252,255",
+        "109,93,252,77",
+        "159,159,159,255",
+        "20,112,72,64",
+        "206,206,206,255",
+        "21,111,70,255",
+        "233,233,233,255",
+        "233,243,237,255",
+        "243,243,243,255",
+        "245,246,253,255",
+        "249,249,249,255",
+        "255,255,255,255",
+        "26,26,26,255"
+      ],
+      "elementColors": {
+        "id:root": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/DIV:0/H1:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/DIV:0/P:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/BUTTON:0": {
+          "values": [
+            "255,255,255,255",
+            "109,93,252,255",
+            "109,93,252,255",
+            "109,93,252,255",
+            "109,93,252,255",
+            "109,93,252,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "255,255,255,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "249,249,249,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0/DIV:0/SPAN:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1": {
+          "values": [
+            "26,26,26,255",
+            "255,255,255,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:0": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:0/INPUT:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "109,109,109,255",
+            "109,109,109,255",
+            "109,109,109,255",
+            "109,109,109,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:1": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:2": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:3": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:4": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:2": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:3": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:3/SPAN:0": {
+          "values": [
+            "109,93,252,255",
+            "245,246,253,255",
+            "109,93,252,77",
+            "109,93,252,77",
+            "109,93,252,77",
+            "109,93,252,77"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:4": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:2": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:3": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:3/SPAN:0": {
+          "values": [
+            "21,111,70,255",
+            "233,243,237,255",
+            "20,112,72,64",
+            "20,112,72,64",
+            "20,112,72,64",
+            "20,112,72,64"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:4": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:2": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "109,109,109,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:3": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:3/SPAN:0": {
+          "values": [
+            "109,109,109,255",
+            "243,243,243,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:4": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/SPAN:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/NAV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/NAV:0/BUTTON:0": {
+          "values": [
+            "159,159,159,255",
+            "243,243,243,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/NAV:0/BUTTON:1": {
+          "values": [
+            "26,26,26,255",
+            "255,255,255,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255"
+          ],
+          "allowed": []
+        }
+      },
+      "targets": {},
+      "selected": {
+        "count": 0
+      },
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/.dev-inspector/generation-v2/b80743b6-afd2-4976-98db-af14cfe45df8/before/1440x900.png"
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "theme": {
+        "--arc-color-seed-brand": "#6d5dfc",
+        "--arc-color-surface-page": "oklch(0.964321 0.003725 260)",
+        "--arc-color-action-primary": "#6d5dfc"
+      },
+      "palette": [
+        "0,0,0,0",
+        "109,109,109,255",
+        "109,93,252,255",
+        "109,93,252,77",
+        "159,159,159,255",
+        "20,112,72,64",
+        "206,206,206,255",
+        "21,111,70,255",
+        "233,233,233,255",
+        "233,243,237,255",
+        "243,243,243,255",
+        "245,246,253,255",
+        "249,249,249,255",
+        "255,255,255,255",
+        "26,26,26,255"
+      ],
+      "protectedPalette": [
+        "0,0,0,0",
+        "109,109,109,255",
+        "109,93,252,255",
+        "109,93,252,77",
+        "159,159,159,255",
+        "20,112,72,64",
+        "206,206,206,255",
+        "21,111,70,255",
+        "233,233,233,255",
+        "233,243,237,255",
+        "243,243,243,255",
+        "245,246,253,255",
+        "249,249,249,255",
+        "255,255,255,255",
+        "26,26,26,255"
+      ],
+      "elementColors": {
+        "id:root": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/DIV:0/H1:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/DIV:0/P:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/HEADER:0/BUTTON:0": {
+          "values": [
+            "255,255,255,255",
+            "109,93,252,255",
+            "109,93,252,255",
+            "109,93,252,255",
+            "109,93,252,255",
+            "109,93,252,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "255,255,255,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "249,249,249,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0/DIV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:0/DIV:0/SPAN:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1": {
+          "values": [
+            "26,26,26,255",
+            "255,255,255,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:0": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:0/INPUT:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "109,109,109,255",
+            "109,109,109,255",
+            "109,109,109,255",
+            "109,109,109,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:1": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:2": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:3": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/THEAD:0/TR:0/TH:4": {
+          "values": [
+            "109,109,109,255",
+            "249,249,249,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:2": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:3": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:3/SPAN:0": {
+          "values": [
+            "109,93,252,255",
+            "245,246,253,255",
+            "109,93,252,77",
+            "109,93,252,77",
+            "109,93,252,77",
+            "109,93,252,77"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:0/TD:4": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:2": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:3": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:3/SPAN:0": {
+          "values": [
+            "21,111,70,255",
+            "233,243,237,255",
+            "20,112,72,64",
+            "20,112,72,64",
+            "20,112,72,64",
+            "20,112,72,64"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:1/TD:4": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "243,243,243,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:0/INPUT:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255",
+            "26,26,26,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:1": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:2": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "109,109,109,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:3": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:3/SPAN:0": {
+          "values": [
+            "109,109,109,255",
+            "243,243,243,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/DIV:1/TABLE:0/TBODY:0/TR:2/TD:4": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "26,26,26,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/SPAN:0": {
+          "values": [
+            "109,109,109,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/NAV:0": {
+          "values": [
+            "26,26,26,255",
+            "0,0,0,0",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/NAV:0/BUTTON:0": {
+          "values": [
+            "159,159,159,255",
+            "243,243,243,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255",
+            "233,233,233,255"
+          ],
+          "allowed": []
+        },
+        "root/DIV:0/FOOTER:0/NAV:0/BUTTON:1": {
+          "values": [
+            "26,26,26,255",
+            "255,255,255,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255",
+            "206,206,206,255"
+          ],
+          "allowed": []
+        }
+      },
+      "targets": {},
+      "selected": {
+        "count": 0
+      },
+      "screenshot": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/.dev-inspector/generation-v2/b80743b6-afd2-4976-98db-af14cfe45df8/before/1280x800.png"
+    }
+  ],
+  "after": {
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/src/pages/customer-list.tsx": "import { useMemo, useState } from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Tag } from \"@/components/ui/tag\";\nimport \"./customer-list.css\";\n\ntype CustomerStatus = \"跟进中\" | \"已成交\" | \"待联系\";\n\ninterface Customer {\n  id: string;\n  name: string;\n  phone: string;\n  status: CustomerStatus;\n  owner: string;\n}\n\nconst PAGE_SIZE = 3;\n\nconst INITIAL_CUSTOMERS: Customer[] = [\n  { id: \"c-001\", name: \"示例客户·星河科技\", phone: \"138-0000-1001\", status: \"跟进中\", owner: \"林晓\" },\n  { id: \"c-002\", name: \"示例客户·蓝海贸易\", phone: \"139-0000-1002\", status: \"已成交\", owner: \"陈越\" },\n  { id: \"c-003\", name: \"示例客户·晨光制造\", phone: \"137-0000-1003\", status: \"待联系\", owner: \"周然\" },\n  { id: \"c-004\", name: \"示例客户·云帆物流\", phone: \"136-0000-1004\", status: \"跟进中\", owner: \"林晓\" },\n  { id: \"c-005\", name: \"示例客户·禾木食品\", phone: \"135-0000-1005\", status: \"已成交\", owner: \"苏晴\" },\n  { id: \"c-006\", name: \"示例客户·远山文旅\", phone: \"134-0000-1006\", status: \"待联系\", owner: \"陈越\" },\n];\n\nconst STATUS_CLASS: Record<CustomerStatus, string> = {\n  跟进中: \"customer-list__tag customer-list__tag--active\",\n  已成交: \"customer-list__tag customer-list__tag--won\",\n  待联系: \"customer-list__tag customer-list__tag--idle\",\n};\n\nexport function CustomerListPage() {\n  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);\n  const [query, setQuery] = useState(\"\");\n  const [page, setPage] = useState(1);\n  const [selectedIds, setSelectedIds] = useState<string[]>([]);\n  const [createdCount, setCreatedCount] = useState(0);\n\n  const filtered = useMemo(() => {\n    const keyword = query.trim();\n    if (!keyword) return customers;\n    return customers.filter((customer) => customer.name.includes(keyword));\n  }, [customers, query]);\n\n  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));\n  const currentPage = Math.min(page, totalPages);\n  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);\n\n  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);\n  const pageAllSelected = pageRows.length > 0 && pageRows.every((row) => selectedSet.has(row.id));\n\n  const handleSearch = (value: string) => {\n    setQuery(value);\n    setPage(1);\n  };\n\n  const toggleRow = (id: string) => {\n    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));\n  };\n\n  const toggleAll = () => {\n    const pageIds = pageRows.map((row) => row.id);\n    setSelectedIds((prev) => {\n      if (pageAllSelected) {\n        return prev.filter((id) => !pageIds.includes(id));\n      }\n      const next = new Set(prev);\n      pageIds.forEach((id) => next.add(id));\n      return Array.from(next);\n    });\n  };\n\n  const handleCreate = () => {\n    const nextIndex = createdCount + 1;\n    const record: Customer = {\n      id: `c-new-${nextIndex}`,\n      name: `新增示例客户 ${String(nextIndex).padStart(2, \"0\")}`,\n      phone: `130-0000-${String(2000 + nextIndex)}`,\n      status: \"待联系\",\n      owner: \"林晓\",\n    };\n    setCreatedCount(nextIndex);\n    setCustomers((prev) => [record, ...prev]);\n    setQuery(\"\");\n    setPage(1);\n  };\n\n  return (\n    <div className=\"customer-list\">\n      <header className=\"customer-list__header\">\n        <div className=\"customer-list__heading\">\n          <h1 className=\"customer-list__title\">客户列表</h1>\n          <p className=\"customer-list__subtitle\">管理合成示例客户，支持搜索、分页与多选。</p>\n        </div>\n        <Button type=\"button\" className=\"customer-list__create\" onClick={handleCreate}>\n          新增客户\n        </Button>\n      </header>\n\n      <div className=\"customer-list__toolbar\">\n        <input\n          className=\"customer-list__search\"\n          type=\"search\"\n          value={query}\n          placeholder=\"搜索示例客户\"\n          aria-label=\"搜索示例客户\"\n          onChange={(event) => handleSearch(event.target.value)}\n        />\n        <div className=\"customer-list__toolbar-meta\">\n          <span className=\"customer-list__selected\" aria-live=\"polite\">\n            已选{selectedIds.length}项\n          </span>\n          {selectedIds.length > 0 ? (\n            <Button\n              type=\"button\"\n              className=\"customer-list__clear\"\n              onClick={() => setSelectedIds([])}\n            >\n              清除选择\n            </Button>\n          ) : null}\n        </div>\n      </div>\n\n      <div className=\"customer-list__table-wrap\">\n        <table className=\"customer-list__table\">\n          <thead>\n            <tr>\n              <th className=\"customer-list__cell-check\" scope=\"col\">\n                <input\n                  type=\"checkbox\"\n                  aria-label=\"全选\"\n                  checked={pageAllSelected}\n                  disabled={pageRows.length === 0}\n                  onChange={toggleAll}\n                />\n              </th>\n              <th scope=\"col\">客户名称</th>\n              <th scope=\"col\">电话</th>\n              <th scope=\"col\">状态</th>\n              <th scope=\"col\">负责人</th>\n            </tr>\n          </thead>\n          <tbody>\n            {pageRows.length === 0 ? (\n              <tr>\n                <td className=\"customer-list__empty\" colSpan={5}>\n                  未找到匹配的客户，请调整搜索关键词。\n                </td>\n              </tr>\n            ) : (\n              pageRows.map((customer) => {\n                const checked = selectedSet.has(customer.id);\n                return (\n                  <tr\n                    key={customer.id}\n                    className={checked ? \"customer-list__row customer-list__row--selected\" : \"customer-list__row\"}\n                  >\n                    <td className=\"customer-list__cell-check\">\n                      <input\n                        type=\"checkbox\"\n                        aria-label={`选择${customer.name}`}\n                        checked={checked}\n                        onChange={() => toggleRow(customer.id)}\n                      />\n                    </td>\n                    <td className=\"customer-list__name\">{customer.name}</td>\n                    <td className=\"customer-list__phone\">{customer.phone}</td>\n                    <td className=\"customer-list__cell-status\">\n                      <Tag className={STATUS_CLASS[customer.status]}>{customer.status}</Tag>\n                    </td>\n                    <td>{customer.owner}</td>\n                  </tr>\n                );\n              })\n            )}\n          </tbody>\n        </table>\n      </div>\n\n      <footer className=\"customer-list__footer\">\n        <span className=\"customer-list__summary\">\n          共 {filtered.length} 条 · 第 {currentPage} / {totalPages} 页\n        </span>\n        <nav className=\"customer-list__pagination\" aria-label=\"分页\">\n          <Button\n            type=\"button\"\n            className=\"customer-list__page-button\"\n            disabled={currentPage <= 1}\n            onClick={() => setPage(Math.max(1, currentPage - 1))}\n          >\n            上一页\n          </Button>\n          <Button\n            type=\"button\"\n            className=\"customer-list__page-button\"\n            disabled={currentPage >= totalPages}\n            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}\n          >\n            下一页\n          </Button>\n        </nav>\n      </footer>\n    </div>\n  );\n}\n\nexport default CustomerListPage;\n",
+    "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/src/pages/customer-list.css": "/* Page-owned styles, scoped below #root. No at-rules or external resources. */\n#root .customer-list {\n  max-width: 1080px;\n  margin: 0 auto;\n  padding: 28px 20px 40px;\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  color: #1a1a1a;\n  font-size: 14px;\n}\n\n#root .customer-list__header {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 16px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__heading {\n  flex: 1 1 260px;\n  min-width: 200px;\n}\n\n#root .customer-list__title {\n  margin: 0;\n  font-size: 22px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n\n#root .customer-list__subtitle {\n  margin: 6px 0 0;\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__create {\n  background: #6d5dfc;\n  color: #ffffff;\n  border: 1px solid #6d5dfc;\n  border-radius: 8px;\n  padding: 8px 16px;\n  font-weight: 500;\n  cursor: pointer;\n}\n\n#root .customer-list__create:hover {\n  background: #5b4be0;\n  border-color: #5b4be0;\n}\n\n#root .customer-list__toolbar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  background: #ffffff;\n  border: 1px solid #e9e9e9;\n  border-radius: 10px;\n  padding: 10px 16px;\n}\n\n#root .customer-list__search {\n  flex: 1 1 220px;\n  min-width: 180px;\n  max-width: 360px;\n  height: 34px;\n  padding: 0 12px;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  background: #f9f9f9;\n  color: #1a1a1a;\n  font-size: 14px;\n  outline: none;\n}\n\n#root .customer-list__search:focus {\n  border-color: #6d5dfc;\n  background: #ffffff;\n  box-shadow: 0 0 0 3px rgba(109, 93, 252, 0.15);\n}\n\n#root .customer-list__toolbar-meta {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__selected {\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__clear {\n  background: #ffffff;\n  color: #6d5dfc;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  padding: 5px 12px;\n  font-size: 13px;\n  cursor: pointer;\n}\n\n#root .customer-list__clear:hover {\n  border-color: #6d5dfc;\n  background: #f5f6fd;\n}\n\n#root .customer-list__table-wrap {\n  background: #ffffff;\n  border: 1px solid #e9e9e9;\n  border-radius: 10px;\n  overflow-x: auto;\n}\n\n#root .customer-list__table {\n  width: 100%;\n  border-collapse: collapse;\n  min-width: 620px;\n  font-size: 13px;\n}\n\n#root .customer-list__table th,\n#root .customer-list__table td {\n  text-align: left;\n  padding: 5px 12px;\n  line-height: 1.35;\n  height: 32px;\n  border-bottom: 1px solid #f3f3f3;\n  white-space: nowrap;\n  vertical-align: middle;\n}\n\n#root .customer-list__table thead th {\n  background: #f9f9f9;\n  color: #6d6d6d;\n  font-size: 12px;\n  font-weight: 600;\n  letter-spacing: 0.02em;\n  height: 30px;\n  padding: 4px 12px;\n  border-bottom: 1px solid #e9e9e9;\n}\n\n#root .customer-list__table tbody tr:last-child td {\n  border-bottom: none;\n}\n\n#root .customer-list__row:hover td {\n  background: #f9f9f9;\n}\n\n#root .customer-list__row--selected td {\n  background: #f5f6fd;\n}\n\n#root .customer-list__cell-check {\n  width: 40px;\n  padding-right: 4px;\n}\n\n#root .customer-list__cell-check input[type=\"checkbox\"] {\n  width: 14px;\n  height: 14px;\n  margin: 0;\n  vertical-align: middle;\n  accent-color: #6d5dfc;\n  cursor: pointer;\n}\n\n#root .customer-list__name {\n  font-weight: 500;\n}\n\n#root .customer-list__phone {\n  color: #6d6d6d;\n  font-variant-numeric: tabular-nums;\n}\n\n#root .customer-list__cell-status {\n  padding-top: 3px;\n  padding-bottom: 3px;\n}\n\n#root .customer-list__tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 8px;\n  border-radius: 999px;\n  font-size: 12px;\n  line-height: 18px;\n  height: 20px;\n  border: 1px solid transparent;\n}\n\n#root .customer-list__tag--active {\n  background: #f5f6fd;\n  color: #6d5dfc;\n  border-color: rgba(109, 93, 252, 0.3);\n}\n\n#root .customer-list__tag--won {\n  background: #e9f3ed;\n  color: #156f46;\n  border-color: rgba(21, 111, 70, 0.25);\n}\n\n#root .customer-list__tag--idle {\n  background: #f3f3f3;\n  color: #6d6d6d;\n  border-color: #e9e9e9;\n}\n\n#root .customer-list__empty {\n  text-align: center;\n  color: #9f9f9f;\n  padding: 24px 16px;\n  height: auto;\n}\n\n#root .customer-list__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n#root .customer-list__summary {\n  color: #6d6d6d;\n  font-size: 13px;\n}\n\n#root .customer-list__pagination {\n  display: flex;\n  gap: 8px;\n  margin-left: auto;\n}\n\n#root .customer-list__page-button {\n  background: #ffffff;\n  color: #1a1a1a;\n  border: 1px solid #cecece;\n  border-radius: 8px;\n  padding: 6px 14px;\n  font-size: 13px;\n  cursor: pointer;\n}\n\n#root .customer-list__page-button:hover:not(:disabled) {\n  border-color: #6d5dfc;\n  color: #6d5dfc;\n  background: #f5f6fd;\n}\n\n#root .customer-list__page-button:disabled {\n  color: #9f9f9f;\n  background: #f3f3f3;\n  border-color: #e9e9e9;\n  cursor: not-allowed;\n}\n"
+  },
+  "candidateIndex": {
+    "revision": "6472b2de43d709294fdccc6731dc665c32de8d6205f3e561a092a44d92b20393",
+    "nodes": [
+      {
+        "id": "n3060",
+        "component": "div",
+        "selector": "[data-di-source=\"n3060\"]",
+        "label": "div"
+      },
+      {
+        "id": "n3098",
+        "component": "header",
+        "selector": "[data-di-source=\"n3098\"]",
+        "label": "header"
+      },
+      {
+        "id": "n3149",
+        "component": "div",
+        "selector": "[data-di-source=\"n3149\"]",
+        "label": "div"
+      },
+      {
+        "id": "n3200",
+        "component": "h1",
+        "selector": "[data-di-source=\"n3200\"]",
+        "label": "h1"
+      },
+      {
+        "id": "n3257",
+        "component": "p",
+        "selector": "[data-di-source=\"n3257\"]",
+        "label": "p"
+      },
+      {
+        "id": "n3480",
+        "component": "div",
+        "selector": "[data-di-source=\"n3480\"]",
+        "label": "div"
+      },
+      {
+        "id": "n3529",
+        "component": "input",
+        "selector": "[data-di-source=\"n3529\"]",
+        "label": "input"
+      },
+      {
+        "id": "n3773",
+        "component": "div",
+        "selector": "[data-di-source=\"n3773\"]",
+        "label": "div"
+      },
+      {
+        "id": "n3829",
+        "component": "span",
+        "selector": "[data-di-source=\"n3829\"]",
+        "label": "span"
+      },
+      {
+        "id": "n4237",
+        "component": "div",
+        "selector": "[data-di-source=\"n4237\"]",
+        "label": "div"
+      },
+      {
+        "id": "n4289",
+        "component": "table",
+        "selector": "[data-di-source=\"n4289\"]",
+        "label": "table"
+      },
+      {
+        "id": "n4340",
+        "component": "thead",
+        "selector": "[data-di-source=\"n4340\"]",
+        "label": "thead"
+      },
+      {
+        "id": "n4360",
+        "component": "tr",
+        "selector": "[data-di-source=\"n4360\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n4379",
+        "component": "th",
+        "selector": "[data-di-source=\"n4379\"]",
+        "label": "th"
+      },
+      {
+        "id": "n4450",
+        "component": "input",
+        "selector": "[data-di-source=\"n4450\"]",
+        "label": "input"
+      },
+      {
+        "id": "n4712",
+        "component": "th",
+        "selector": "[data-di-source=\"n4712\"]",
+        "label": "th"
+      },
+      {
+        "id": "n4752",
+        "component": "th",
+        "selector": "[data-di-source=\"n4752\"]",
+        "label": "th"
+      },
+      {
+        "id": "n4790",
+        "component": "th",
+        "selector": "[data-di-source=\"n4790\"]",
+        "label": "th"
+      },
+      {
+        "id": "n4828",
+        "component": "th",
+        "selector": "[data-di-source=\"n4828\"]",
+        "label": "th"
+      },
+      {
+        "id": "n4900",
+        "component": "tbody",
+        "selector": "[data-di-source=\"n4900\"]",
+        "label": "tbody"
+      },
+      {
+        "id": "n4961",
+        "component": "tr",
+        "selector": "[data-di-source=\"n4961\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n4982",
+        "component": "td",
+        "selector": "[data-di-source=\"n4982\"]",
+        "label": "td"
+      },
+      {
+        "id": "n5277",
+        "component": "tr",
+        "selector": "[data-di-source=\"n5277\"]",
+        "label": "tr"
+      },
+      {
+        "id": "n5474",
+        "component": "td",
+        "selector": "[data-di-source=\"n5474\"]",
+        "label": "td"
+      },
+      {
+        "id": "n5539",
+        "component": "input",
+        "selector": "[data-di-source=\"n5539\"]",
+        "label": "input"
+      },
+      {
+        "id": "n5821",
+        "component": "td",
+        "selector": "[data-di-source=\"n5821\"]",
+        "label": "td"
+      },
+      {
+        "id": "n5898",
+        "component": "td",
+        "selector": "[data-di-source=\"n5898\"]",
+        "label": "td"
+      },
+      {
+        "id": "n5977",
+        "component": "td",
+        "selector": "[data-di-source=\"n5977\"]",
+        "label": "td"
+      },
+      {
+        "id": "n6160",
+        "component": "td",
+        "selector": "[data-di-source=\"n6160\"]",
+        "label": "td"
+      },
+      {
+        "id": "n6317",
+        "component": "footer",
+        "selector": "[data-di-source=\"n6317\"]",
+        "label": "footer"
+      },
+      {
+        "id": "n6368",
+        "component": "span",
+        "selector": "[data-di-source=\"n6368\"]",
+        "label": "span"
+      },
+      {
+        "id": "n6501",
+        "component": "nav",
+        "selector": "[data-di-source=\"n6501\"]",
+        "label": "nav"
+      }
+    ],
+    "bindings": [
+      {
+        "id": "table",
+        "label": "客户表格",
+        "selector": "#root [data-slot=\"table\"]",
+        "component": "DataTable",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      },
+      {
+        "id": "create",
+        "label": "新增客户按钮",
+        "selector": "#root button[data-component=\"Button\"][data-size=\"sm\"]:has([data-icon=\"inline-start\"])",
+        "component": "Button",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      },
+      {
+        "id": "page",
+        "label": "当前页面容器",
+        "selector": "#root",
+        "component": "CrmAppShell",
+        "nodeId": null,
+        "reason": "源码调用不唯一或不存在"
+      }
+    ]
+  },
+  "previewUrl": "http://127.0.0.1:5175/",
+  "screenshots": {
+    "before-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/.dev-inspector/generation-v2/b80743b6-afd2-4976-98db-af14cfe45df8/before/1440x900.png",
+    "before-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/.dev-inspector/generation-v2/b80743b6-afd2-4976-98db-af14cfe45df8/before/1280x800.png",
+    "after-1440": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/.dev-inspector/generation-v2/b80743b6-afd2-4976-98db-af14cfe45df8/attempt-1/1440x900.png",
+    "after-1280": "/private/var/folders/gr/6sznz66n75l_wwbvzngnyctr0000gn/T/di-real-model-98gZHI/pilot/.dev-inspector/generation-v2/b80743b6-afd2-4976-98db-af14cfe45df8/attempt-1/1280x800.png"
+  }
+}

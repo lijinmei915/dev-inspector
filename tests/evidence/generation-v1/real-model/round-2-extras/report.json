@@ -1,0 +1,45 @@
+{
+  "kind": "real-model",
+  "startedAt": "2026-12-15T06:46:05.204Z",
+  "results": [
+    {
+      "systemId": "arcloom",
+      "action": "cancel",
+      "status": "passed",
+      "applyStatus": "applied",
+      "detail": {
+        "status": "cancelled",
+        "error": "任务已取消",
+        "sourceUnchanged": true
+      }
+    },
+    {
+      "systemId": "arcloom",
+      "action": "conflict",
+      "status": "passed",
+      "applyStatus": "applied",
+      "detail": {
+        "applyError": "409: {\"error\":\"正式源码已被修改，候选已保留；请重新建立基线，不会覆盖外部改动\"}",
+        "externalEditKept": true
+      }
+    },
+    {
+      "systemId": "arcloom",
+      "action": "restart-recovery",
+      "status": "failed",
+      "applyStatus": "failed",
+      "detail": {
+        "reviewedAfterRestart": "review",
+        "inflightAfterRestart": "cancelled",
+        "inflightError": "任务已取消",
+        "previewRestored": true,
+        "applyAfterRestart": "applied",
+        "sourceRestored": true
+      }
+    }
+  ],
+  "model": "qwen4-max",
+  "configured": true,
+  "status": "failed",
+  "finishedAt": "2026-12-15T06:46:50.417Z"
+}

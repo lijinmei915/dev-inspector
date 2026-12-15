@@ -26,15 +26,15 @@ async function setup(t,{stylesheet=false}={}) {
   const model=createServer(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;calls++;const candidate=respond(JSON.parse(body));res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(candidate)},finish_reason:'stop'}]}));});
   await new Promise(resolve=>model.listen(0,'127.0.0.1',resolve));
   const config=()=>({configFile:false,root,cacheDir:path.join(root,'.vite-cache'),logLevel:'silent',esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,fs:{allow:[root,repo]},watch:{ignored:['**/.dev-inspector/**']}}});
-  let failBehavior=false;
+  let failBehavior=false;const checkedUrls=[];
   const options={target:{id:'fixture',label:'fixture',file:'src/page.tsx',...(stylesheet?{styleFile:'src/page.css'}:{}),exportName:'Page',url:'http://127.0.0.1/',rootSelector:'#root'},bindings:[],allowedImports:['react'],previewConfig:config,
-    browserChecks:async({url})=>{if(failBehavior)return[{name:'fixture behavior',required:true,status:'failed',detail:'故意注入行为失败'}];const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();await page.goto(url,{waitUntil:'networkidle'});await page.getByRole('button',{name:'新增客户',exact:true}).click();assert.match(await page.getByRole('heading',{level:1}).innerText(),/已点击/);return[{name:'实际按钮行为',required:true,status:'passed',detail:'点击按钮后标题更新。'}]}finally{await browser.close()}},
+    browserChecks:async({url})=>{checkedUrls.push(url);if(failBehavior)return[{name:'fixture behavior',required:true,status:'failed',detail:'故意注入行为失败'}];const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();await page.goto(url,{waitUntil:'networkidle'});await page.getByRole('button',{name:'新增客户',exact:true}).click();assert.match(await page.getByRole('heading',{level:1}).innerText(),/已点击/);return[{name:'实际按钮行为',required:true,status:'passed',detail:'点击按钮后标题更新。'}]}finally{await browser.close()}},
     provider:{baseUrl:`http://127.0.0.1:${model.address().port}/v1`,model:'fixed-response-fixture',apiKey:'not-a-real-key'}};
   engine=createGenerationEngine(root,options);
   const host=await createViteServer({...config(),plugins:[{name:'test-source-instrumentation',enforce:'pre',transform(code,id){return engine?.transform(code,id)},transformIndexHtml(){return hostStyle?[{tag:'style',children:hostStyle,injectTo:'head'}]:[]}}]});await host.listen();
   options.target.url=`http://127.0.0.1:${host.httpServer.address().port}/`; 
   t.after(async()=>{await engine.close();await host.close();model.closeAllConnections();await new Promise(resolve=>model.close(resolve));fs.rmSync(root,{recursive:true,force:true})});
-  return {root,source,cssSource,engine,options,get calls(){return calls},set respond(value){respond=value},set failBehavior(value){failBehavior=value},set hostStyle(value){hostStyle=value}};
+  return {root,source,cssSource,engine,options,checkedUrls,get calls(){return calls},set respond(value){respond=value},set failBehavior(value){failBehavior=value},set hostStyle(value){hostStyle=value}};
 }
 async function finished(engine,id) {
   const deadline=Date.now()+90000;
@@ -85,6 +85,25 @@ test('fixed-response integration: native selection changes only selected subtree
   assert.equal(local.status,'review',local.error);assert.equal(local.after[source],base.replace('<h1>{label}</h1>','<h1>{label} · 局部修改</h1>'));assert.equal(fs.readFileSync(source,'utf8'),base);
   const next=await engine.create(request(engine));engine.cancel(next.id);const cancelled=await finished(engine,next.id);assert.equal(cancelled.status,'cancelled');assert.equal(fs.readFileSync(source,'utf8'),base);
   await assert.rejects(engine.create(request(engine,{scope:'selection',selection:{nodeId:h1.id,revision:'stale',selector:h1.selector,label:'标题'}})),/旧版本/);
+});
+
+test('real-model regressions: empty css is not a style write, real css is refused with guidance, host checks disable the Inspector', {timeout:120000},async t=>{
+  const fixture=await setup(t,{stylesheet:true}),{engine,source,cssSource,options}=fixture;
+  const beforeCss=fs.readFileSync(cssSource,'utf8');
+  const caps=engine.capabilities();const h1=caps.index.nodes.find(node=>node.component==='h1');
+  const selection={nodeId:h1.id,revision:caps.index.revision,selector:h1.selector,label:'标题'};
+  fixture.respond=body=>{assert.match(body.messages[0].content,/可写页面样式：无，不返回 css/);return {summary:'仅选区',replacement:'<h1>{label} · 局部修改</h1>',css:''}};
+  const local=await finished(engine,(await engine.create(request(engine,{scope:'selection',selection}))).id);
+  assert.equal(local.status,'review',JSON.stringify({error:local.error,checks:local.checks}));assert.equal(local.attempts.length,1);assert.equal(local.after[cssSource],beforeCss);
+  const applied=await engine.apply(local.id);assert.equal(applied.status,'applied',applied.error);
+  const host=new URL(options.target.url);
+  assert.ok(fixture.checkedUrls.some(url=>{const value=new URL(url);return value.port===host.port&&value.searchParams.get('di-inspector')==='off'}),fixture.checkedUrls.join(','));
+  assert.ok(fixture.checkedUrls.filter(url=>new URL(url).port!==host.port).every(url=>!url.includes('di-inspector')),'isolated previews keep their own URL');
+  assert.equal(engine.undo(local.id).status,'reverted');assert.equal(fs.readFileSync(source,'utf8'),base);
+  const refreshed=engine.capabilities();const title=refreshed.index.nodes.find(node=>node.component==='h1');
+  fixture.respond=()=>({summary:'越权样式',replacement:'<h1>{label}</h1>',css:'#root h1 { color: red; }'});
+  const refused=await finished(engine,(await engine.create(request(engine,{scope:'selection',selection:{nodeId:title.id,revision:refreshed.index.revision,selector:title.selector,label:'标题'}}))).id);
+  assert.equal(refused.status,'failed');assert.match(refused.checks[0].detail,/请删除 css 字段/);assert.equal(fs.readFileSync(cssSource,'utf8'),beforeCss);
 });
 
  test('fixed-response integration: post-apply behavior failure restores only this transaction', {timeout:120000},async t=>{

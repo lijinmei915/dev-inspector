@@ -97,11 +97,16 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
     task.targetResults = verifyTargets(observations, request);
     return task.targetResults.map(result => ({ name: `要求核对 · ${result.label}`, required: result.status !== 'manual', status: result.status === 'manual' ? 'not_run' : result.status, detail: result.checks.map(check => `${check.label}：${check.status}；要求 ${check.expected}；实际 ${check.actual ?? '待人工确认'}${check.detail ? `；${check.detail}` : ''}`).join('\n') } as GenerationCheck));
   }
+  // One rule for prompt, materialization and checks: local tasks and design-system mode keep page CSS.
+  const cssAllowed = (task: GenerationTask) => Boolean(styleFile) && !task.adapter
+    && (task.request.targets ? task.request.targets.some(target => target.scope === 'page') : task.request.scope !== 'selection');
+  // Automated checks on the real host must not be intercepted by the Inspector's own click selection.
+  const hostCheckUrl = (url: string) => url === options.target.url ? `${url}${url.includes('?') ? '&' : '?'}di-inspector=off` : url;
   async function checkCandidate(task: GenerationTask, signal: AbortSignal, phase: string, base: Record<string, string | null>) {
     const files = task.after!; const code = files[targetFile] || '';
     validateCode(code, options.allowedImports, options.target.exportName, task.adapter?.requiredComponents, task.adapter || undefined);
     if (styleFile && files[styleFile] !== base[styleFile]) {
-      if ((task.request.targets ? !task.request.targets.some(target => target.scope === 'page') : task.request.scope === 'selection') || task.adapter) throw new Error('首版局部任务与项目9模式不支持新建样式覆盖');
+      if (!cssAllowed(task)) throw new Error('本任务不允许修改页面样式：请删除 css 字段，只用已有组件与 className 完成');
       const css = postcss.parse(files[styleFile] || '');
       css.walkAtRules(() => { throw new Error('首版页面样式不支持 @ 规则或外部资源'); });
       css.walkRules(rule => { if (rule.selectors.some(selector => !selector.startsWith(`${options.target.rootSelector} `))) throw new Error('样式必须限定在登记页面根节点之下'); });
@@ -127,7 +132,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       // Draft previews may have changed the live DOM. Observe the frozen source in an isolated page.
       const cleanBaseline = task.targets ? await createPreview(options, base) : undefined;
       let baseline: Awaited<ReturnType<typeof observePage>>;
-      try { baseline = await observePage(options, cleanBaseline?.url || baseUrl, path.join(directory, task.id, 'before'), observationRequest(task, false), signal, hash(base[targetFile]!)); }
+      try { baseline = await observePage(options, cleanBaseline?.url || hostCheckUrl(baseUrl),path.join(directory, task.id, 'before'), observationRequest(task, false), signal, hash(base[targetFile]!)); }
       finally { await cleanBaseline?.server.close(); }
       if (!passed(baseline.checks)) throw new Error('基线页面未通过实际渲染检查，不能开始修改');
       task.baseline = baseline.observations; save(task);
@@ -135,8 +140,10 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
         ? '只返回 JSON {"summary":"整组修改说明","patches":[{"key":"补丁组key","replacement":"该组根节点完整JSX","declarations":{"独占变量名":"完整const声明"}}]}。每个 patchGroups 组必须恰好返回一项，组内 targetKeys 的要求必须一起完成。禁止 code/css；保留每组根类型、事件、图标。不得遗漏对象。'
         : task.request.scope === 'selection' && !task.request.targets
         ? '只返回 JSON {"summary":"修改说明","replacement":"选中 JSX 的完整替换片段","declarations":{"独占变量名":"完整单一 const 声明"}}。declarations 可省略。不得更改根组件类型、事件或图标。补充操作只能在原子项之后追加。'
-        : '只返回 JSON {"summary":"修改说明","code":"完整页面 TSX 模块","css":"可选的页面专属样式"}。保留具名导出；不得返回文件路径、命令、模型检查结论或配置修改。';
-      const messages = [{ role: 'system', content: `你是本地单页设计执行器。仅生成列表页客户端代码；搜索、分页、选择、新增合成记录必须可操作。行为合同：${(options.behaviorInstructions || []).join('\n')}。只允许导入：${options.allowedImports.join(', ')}。禁止网络、文件系统、动态执行、全局 DOM 操作与新增依赖。${instruction}\n${systemContext(task.adapter)}\n默认保持配色：${task.request.keepColors}。用户本轮明确的配色要求优先于默认配色设置；默认保持时只改变用户明确指定的颜色，其余沿用原配色；允许调整时也不能违背用户要求保留的颜色。配色要求不扩大源码作用范围或组件能力。允许页面导出：${options.target.exportName}；可写页面样式：${styleFile ? path.basename(styleFile) : '无，不返回 css'}。` },
+        : cssAllowed(task)
+        ? '只返回 JSON {"summary":"修改说明","code":"完整页面 TSX 模块","css":"可选的页面专属样式"}。保留具名导出；不得返回文件路径、命令、模型检查结论或配置修改。'
+        : '只返回 JSON {"summary":"修改说明","code":"完整页面 TSX 模块"}。不要返回 css 字段，页面样式保持不变。保留具名导出；不得返回文件路径、命令、模型检查结论或配置修改。';
+      const messages = [{ role: 'system', content: `你是本地单页设计执行器。仅生成列表页客户端代码；搜索、分页、选择、新增合成记录必须可操作。行为合同：${(options.behaviorInstructions || []).join('\n')}。只允许导入：${options.allowedImports.join(', ')}。禁止网络、文件系统、动态执行、全局 DOM 操作与新增依赖。${instruction}\n${systemContext(task.adapter)}\n默认保持配色：${task.request.keepColors}。用户本轮明确的配色要求优先于默认配色设置；默认保持时只改变用户明确指定的颜色，其余沿用原配色；允许调整时也不能违背用户要求保留的颜色。配色要求不扩大源码作用范围或组件能力。允许页面导出：${options.target.exportName}；可写页面样式：${cssAllowed(task) ? path.basename(styleFile!) : '无，不返回 css'}。` },
         { role: 'user', content: JSON.stringify({ request: task.request, pageSource: task.request.action === 'generate' ? `空白起步，导出 ${options.target.exportName}；使用合成客户数据。` : base[targetFile], existingStyle: styleFile ? base[styleFile] : null,
           sourceIndex: task.request.scope === 'selection' || task.request.targets ? publicIndex(base[targetFile]!, options.bindings) : undefined,
           patchGroups: task.request.targets ? batchPlan(base[targetFile]!, task.request.targets) : undefined, preservedRequirements: task.targets, baseline: baseline.observations.map(({ screenshot: _screenshot, elementColors: _elementColors, ...observation }) => observation) }) }];
@@ -148,6 +155,8 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
         try {
           output = await completion(settings, messages, signal);
           const candidate = parseCandidate(output);
+          // An empty css field means "no style change"; only real CSS is a style write.
+          if (!cssAllowed(task) && typeof candidate.css === 'string' && !candidate.css.trim()) delete candidate.css;
           const materialized = task.request.targets ? materializeBatch(base[targetFile]!, task.request, candidate) : undefined;
           const code = materialized ? materialized.code : task.request.scope === 'selection'
             ? materializeLocal(base[targetFile]!, task.request.selection!.nodeId, candidate, task.request.action)
@@ -237,8 +246,8 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       try {
         writeFiles(task.after);
         const request = observationRequest(task);
-        const observed = await observePage(options, options.target.url, path.join(directory, id, 'applied'), request, controller.signal, hash(task.after[targetFile]!));
-        const behavior = await options.browserChecks({ url: options.target.url, evidenceDirectory: path.join(directory, id, 'applied', 'behavior'), signal: controller.signal });
+        const observed = await observePage(options, hostCheckUrl(options.target.url), path.join(directory, id, 'applied'), request, controller.signal, hash(task.after[targetFile]!));
+        const behavior = await options.browserChecks({ url: hostCheckUrl(options.target.url),evidenceDirectory: path.join(directory, id, 'applied', 'behavior'), signal: controller.signal });
         task.appliedChecks = [...observed.checks, ...compareObservations(task.baseline as Observation[], observed.observations, request), ...requirementChecks(task, observed.observations, request), ...behavior.map(check => ({ ...check, required: true }))];
         for (const command of options.commands || []) task.appliedChecks.push(await runCommand(root, command, controller.signal));
         if (!passed(task.appliedChecks) || !behavior.length) throw new Error('应用后实际页面或构建检查失败，已尝试恢复本次写入');
