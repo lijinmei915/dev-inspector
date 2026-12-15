@@ -65,14 +65,14 @@ try {
   assert.ok(await panel.getByText('元素样式', { exact: true }).isVisible());
   await panel.getByRole('button', { name: '返回父层：客户表格', exact: true }).click();
   await label('客户表格').waitFor();
-  await page.locator('.di-label').getByRole('button', { name: '清除选区，返回整页' }).click();
-  await page.locator('.di-label').waitFor({ state: 'hidden' });
+  await page.locator('.di-design-chip').getByRole('button', { name: '清除选区，返回整页' }).click();
+  await page.locator('.di-design-chip').waitFor({ state: 'hidden' });
   assert.equal(await prompt.inputValue(), '整页保留配色');
 
   await toolbar.getByRole('button', { name: '切换到浏览' }).click();
   await next.click();
   await page.getByRole('cell', { name: '示例客户 · 星野零售' }).waitFor();
-  assert.equal(await page.locator('.di-label').count(), 0);
+  assert.equal(await page.locator('.di-design-chip').count(), 0);
   await search.fill('青禾');
   await customer.waitFor();
   await search.fill('');
@@ -80,7 +80,7 @@ try {
   await toolbar.getByRole('button', { name: '返回点选编辑' }).click();
   await next.click();
   assert.ok(await customer.isVisible());
-  await page.locator('.di-label').getByRole('button', { name: '清除选区，返回整页' }).click();
+  await page.locator('.di-design-chip').getByRole('button', { name: '清除选区，返回整页' }).click();
   await create.click();
   await label('新增客户按钮').waitFor();
   assert.equal(await prompt.inputValue(), '按钮保留图标');
@@ -91,7 +91,7 @@ try {
   assert.equal(await prompt.inputValue(), '只记录当前客户名单元格');
   await prompt.press('Escape');
   assert.equal(await prompt.inputValue(), '整页保留配色');
-  assert.equal(await page.locator('.di-label').count(), 0);
+  assert.equal(await page.locator('.di-design-chip').count(), 0);
 
   assert.deepEqual(errors, []);
   assert.deepEqual(writes, []);

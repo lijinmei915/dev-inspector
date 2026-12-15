@@ -133,3 +133,30 @@
 .di-design-overlaps input:focus-visible { outline: 2px solid var(--di-color-accent); outline-offset: 2px; }
 .di-design-target-results { display: flex; flex-direction: column; gap: var(--di-control-gap-x); }
 .di-design-toolbar .di-design-batch-warning { color: var(--di-color-text-secondary); text-align: left; white-space: normal; }
+/* Simplified toolbar: one outer frame, borderless content, ghost icon buttons, round send. */
+.di-design-toolbar-row { gap: 2px; padding-inline: 8px; }
+.di-panel.di-design-toolbar:has(.di-design-prompt:focus) { border-color: var(--di-color-accent); box-shadow: 0 0 0 1px var(--di-color-accent), var(--di-shadow-panel); }
+.di-design-toolbar .di-design-prompt:focus-visible { outline: none; }
+.di-design-composer { padding-inline: 4px; }
+.di-design-toolbar .di-design-icon-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; min-height: 30px; padding: 0; border-color: transparent; background: transparent; color: var(--di-color-text-secondary); }
+.di-design-toolbar .di-design-icon-btn:hover:not(:disabled) { background: var(--di-color-surface-subtle); color: var(--di-color-text-primary); }
+.di-design-toolbar .di-design-icon-btn[aria-pressed="true"], .di-design-toolbar .di-design-icon-btn[aria-expanded="true"] { background: var(--di-color-surface-accent); color: var(--di-color-accent); }
+.di-design-toolbar .di-design-send { width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; margin-left: 2px; border-radius: 50%; border-color: transparent; background: var(--di-color-action-primary); color: var(--di-color-text-inverse); }
+.di-design-toolbar .di-design-send:hover:not(:disabled) { background: var(--di-color-action-primary-hover); }
+.di-design-toolbar .di-design-send:active:not(:disabled) { background: var(--di-color-action-primary-active); }
+.di-design-toolbar .di-design-send:disabled { background: var(--di-color-surface-subtle); color: var(--di-color-text-secondary); box-shadow: none; }
+.di-design-chip { position: relative; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 180px; height: 26px; border-radius: var(--di-radius-control); background: var(--di-color-accent-alpha-008); color: var(--di-color-accent); }
+.di-design-chip[data-record-only] { background: transparent; box-shadow: inset 0 0 0 1px var(--di-color-border-accent); }
+.di-design-toolbar .di-design-chip button { min-height: 26px; border: 0; background: transparent; color: inherit; font-size: var(--di-task-meta-size); }
+.di-design-toolbar .di-design-chip__name { display: inline-flex; align-items: center; gap: 3px; min-width: 0; padding: 0 4px 0 8px; font-weight: 600; }
+.di-design-chip__name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-design-chip__tag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--di-color-surface-subtle); color: var(--di-color-text-secondary); font-size: 10px; font-weight: 500; }
+.di-design-toolbar .di-design-chip__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; padding: 0; opacity: 0.55; }
+.di-design-chip:hover .di-design-chip__clear, .di-design-toolbar .di-design-chip__clear:focus-visible { opacity: 1; }
+.di-design-toolbar .di-design-chip button:hover:not(:disabled) { background: var(--di-color-accent-alpha-008); }
+.di-design-chip__menu { min-width: 200px; }
+.di-design-chip__menu kbd, .di-design-chip__menu small { color: var(--di-color-text-secondary); font: inherit; font-size: 11px; }
+.di-design-chip__level { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-design-toolbar .di-design-chip__menu .di-design-chip__current { color: var(--di-color-accent); font-weight: 600; }
+.di-design-toolbar .di-design-more > .di-head-icon-btn { width: 30px; height: 30px; border-color: transparent; background: transparent; color: var(--di-color-text-secondary); }
+.di-design-toolbar .di-design-more > .di-head-icon-btn:hover { background: var(--di-color-surface-subtle); color: var(--di-color-text-primary); }

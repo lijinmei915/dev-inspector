@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-15：选区覆盖层与工具条范围芯片
+
+- 改动：选中 / 悬停框从宿主元素 outline 改为独立覆盖层 `SelectionOverlay`（名牌、层级预览框、视口夹取）；AI 设计模式移除选中标签，新增 `SelectionChip` 放进工具条，`DesignSession.selection` 传入层级、清除、属性入口；`getSelectionLevels` 合并匿名容器；工具条改为单框图标按钮与圆形发送，跟随摆放改为避开对象、名牌、行和同行控件，无空位或对象出屏时停靠底部。
+- 影响：空白点击回整页；`.di-hover` / `.di-selected` 只作状态标记；依赖 `.di-label` 的用例改用 `.di-design-chip`，属性按钮沿用“已选中 X，打开属性面板”可访问名称。非 AI 模式仍用原选中标签。
+- 相关文件：`SelectionOverlay.tsx`、`SelectionChip.tsx`、`DevInspector.tsx`、`GenerationWorkbench.tsx`、`selection-interaction.ts`、`style-values.ts`、`styles/{shell,generation,theme}.css`、`scripts/build-inspector-theme.mjs`，`tests/inspector-selection.test.mjs` 及工具条 / 试点用例。
+
 ## 2026-11-06：多对象同轮候选与整组事务
 
 - 改动：现有 v2 任务增加可选对象列表、逐项结果及续改继承；局部对象使用同一不可变源码索引生成补丁，父子范围合并、缺失对象拒绝、候选引用随源码变化重新定位。保留无对象列表的原请求协议。

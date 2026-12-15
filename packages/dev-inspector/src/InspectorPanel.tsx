@@ -1632,7 +1632,7 @@ export function InspectorPanel({
               <button
                 type="button"
                 className="di-head-icon-btn"
-                title={selectionParent ? `返回父层：${getSelectionName(selectionParent)}` : '返回父层'}
+                title={selectionParent ? `返回父层：${getSelectionName(selectionParent)}（Alt+↑）` : '返回父层（Alt+↑）'}
                 aria-label={selectionParent ? `返回父层：${getSelectionName(selectionParent)}` : '返回父层'}
                 disabled={!selectionParent}
                 onClick={() => { if (selectionParent) selectEl(selectionParent); }}

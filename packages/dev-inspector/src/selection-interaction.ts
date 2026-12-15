@@ -56,14 +56,14 @@ export function getSelectionName(element: Element): string {
   return ({ main: '页面主体', nav: '导航', aside: '侧栏', header: '页头', footer: '页尾', section: '页面区块' } as Record<string, string>)[tag] || '容器';
 }
 
-export function resolveSelectionTarget(raw: Element, drillIn = false): Element {
+export function resolveSelectionTarget(raw: Element, drillIn = false): Element | null {
   // SVG paths and decorative icons should not become accidental hit targets.
   const hit = raw.closest('svg') || raw;
   const table = hit.closest(TABLE_ROOT);
   if (drillIn) {
     const cell = hit.closest(TABLE_CELL);
     if (cell && table) return cell;
-    return hit;
+    return hit.matches(HOST_ROOT) ? null : hit;
   }
   let cursor: Element | null = hit;
   while (cursor && !cursor.matches(HOST_ROOT)) {
@@ -76,7 +76,35 @@ export function resolveSelectionTarget(raw: Element, drillIn = false): Element {
     if (!table && cursor.matches('[role="button"], a[href]')) return cursor;
     cursor = cursor.parentElement;
   }
-  return table || hit;
+  // Blank space and page shells are not objects: fall back to whole-page mode.
+  const resolved = table || hit;
+  return resolved.matches(HOST_ROOT) ? null : resolved;
+}
+
+/**
+ * Selection path for navigation: consecutive anonymous wrappers ("容器" with no
+ * name, component or label) collapse to the innermost one, and wrappers with the
+ * same box as their child are skipped, so "容器 › 容器" never shows up as
+ * indistinguishable levels.
+ */
+export function getSelectionLevels(element: Element): Element[] {
+  const anonymous = (el: Element) => getSelectionName(el) === '容器' && !getInspectorComponentMeta(el);
+  const sameBox = (a: Element, b: Element) => {
+    const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    return Math.abs(r.left - q.left) < 1 && Math.abs(r.top - q.top) < 1 && Math.abs(r.width - q.width) < 1 && Math.abs(r.height - q.height) < 1;
+  };
+  const path = getSelectionPath(element);
+  // Also drop anonymous wrappers that exactly hug their child: selecting them changes nothing visible.
+  return path.filter((el, index) => {
+    if (el === element || !anonymous(el)) return true;
+    const child = path[index + 1];
+    return !child || !(sameBox(el, child) || (child !== element && anonymous(child)));
+  });
+}
+
+/** Hover hint for objects whose inner content needs a second gesture. */
+export function getSelectionHint(element: Element): string | null {
+  return element.matches(TABLE_ROOT) ? '双击选单元格' : null;
 }
 
 export function getSelectionPath(element: Element): Element[] {

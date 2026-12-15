@@ -2,7 +2,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import './dev-inspector.css';
 import { useDevInspectorConfig } from './DevInspectorProvider';
-import { getSelectionName, resolveSelectionTarget } from './selection-interaction';
+import { getSelectionLevels, getSelectionName, getSelectionPath, resolveSelectionTarget } from './selection-interaction';
+import { SelectionOverlay } from './SelectionOverlay';
+import type { SelectionChipModel } from './SelectionChip';
+import { resolveGenerationSelection } from './generation-client';
+import type { GenerationCapabilities } from './generation-client';
 import { DesignTaskWorkbench } from './DesignTaskWorkbench';
 import { GenerationWorkbench } from './GenerationWorkbench';
 import { buildAiDraftBasketPrompt as formatAiDraftBasketPrompt } from './ai-task';
@@ -25,6 +29,18 @@ export type { InspectorDraftController, SharedInspectorDrafts } from './Inspecto
 const EDIT_SHORTCUT_LABEL = 'Mac Option+I / Windows Alt+I';
 const EXIT_SHORTCUT_LABEL = 'Esc / Mac Option+I / Windows Alt+I';
 
+// Clearing the selection can unmount and remount the prompt across two renders;
+// retry across frames so focus lands on the live input instead of a stale node.
+const focusDesignPrompt = () => {
+  let attempts = 0;
+  const tryFocus = () => {
+    const input = document.querySelector<HTMLTextAreaElement>('.di-design-prompt');
+    if (input) input.focus({ preventScroll: true });
+    else if (attempts++ < 10) requestAnimationFrame(tryFocus);
+  };
+  requestAnimationFrame(tryFocus);
+};
+
 // ─── 主组件：管理 active + panels 数组 ───────────────────────────
 export default function DevInspector() {
   const { componentMappings, designTaskEndpoint, generationEndpoint, designGuidance } = useDevInspectorConfig();
@@ -42,6 +58,13 @@ export default function DevInspector() {
   const [adjusting, setAdjusting] = useState(false);
   const [manualHistoryRequest, setManualHistoryRequest] = useState(0);
   const [reviewRequest, setReviewRequest] = useState(0);
+  const [hoverEl, setHoverEl] = useState<Element | null>(null);
+  const [previewEl, setPreviewEl] = useState<Element | null>(null);
+  const [generationCaps, setGenerationCaps] = useState<GenerationCapabilities | null>(null);
+  const handleCapabilities = useCallback((caps: GenerationCapabilities | null) => setGenerationCaps(caps), []);
+  // Objects without a unique source binding can only carry recorded requirements.
+  const isRecordOnly = (el: Element | null | undefined) =>
+    Boolean(generationEndpoint && el && generationCaps && !resolveGenerationSelection(el, generationCaps.index, generationCaps.target.rootSelector));
   const draftController = useRef<InspectorDraftController>(null);
   const draftTargets = useRef(new WeakMap<Element, Partial<Record<ScopeMode, DraftTargetInfo>>>());
   const getSessionTarget = useCallback((el: Element, targetScope: ScopeMode): DraftTargetInfo => {
@@ -130,22 +153,36 @@ export default function DevInspector() {
         if (!generationEndpoint || !panels.length) setActive(false);
         setPanels([]);
       }
+      // ↑ selects the parent outside text inputs; Alt+↑ also works while typing.
+      if (e.key === 'ArrowUp' && (e.altKey || !isTextEntryTarget(e.target)) && !e.defaultPrevented && picking && !generationBusy && !modalOpenRef.current) {
+        const current = panels[0]?.el;
+        const path = current ? getSelectionLevels(current) : [];
+        const parent = path[path.length - 2];
+        if (parent) {
+          e.preventDefault();
+          setPanels(prev => prev.map((p, i) => i === 0 ? { ...p, el: parent } : p));
+        }
+      }
     };
     window.addEventListener('keydown', fn);
     return () => window.removeEventListener('keydown', fn);
-  }, [generationEndpoint, panels.length]);
+  }, [generationEndpoint, panels, picking, generationBusy]);
 
   useEffect(() => {
     const onOver = (e: MouseEvent) => {
       if (!picking || generationBusy || modalOpenRef.current) return;
       const raw = e.target as Element;
       if (!raw?.classList) return;
-      if (isInsidePanel(raw)) { raw.classList.remove('di-hover'); return; }
+      if (isInsidePanel(raw)) { raw.classList.remove('di-hover'); setHoverEl(null); return; }
       document.querySelectorAll('.di-hover').forEach(item => item.classList.remove('di-hover'));
-      resolveSelectionTarget(raw).classList.add('di-hover');
+      const target = resolveSelectionTarget(raw);
+      if (target) target.classList.add('di-hover');
+      setHoverEl(target);
     };
-    const onOut = () => {
+    const onOut = (e: MouseEvent) => {
       document.querySelectorAll('.di-hover').forEach(item => item.classList.remove('di-hover'));
+      const next = e.relatedTarget as Element | null;
+      if (!next || isInsidePanel(next)) setHoverEl(null);
     };
     const onClick = (e: MouseEvent) => {
       if (!picking || modalOpenRef.current) return;
@@ -156,6 +193,13 @@ export default function DevInspector() {
       if (generationBusy || (e.type === 'click' && e.detail > 1)) return;
       const target = resolveSelectionTarget(raw, e.type === 'dblclick');
       document.querySelectorAll('.di-hover').forEach(item => item.classList.remove('di-hover'));
+      if (!target) {
+        // Blank space or the page shell: return to whole-page mode instead of selecting html.
+        setHoverEl(null);
+        setPanels([]);
+        if (generationEndpoint) focusDesignPrompt();
+        return;
+      }
       setPanels(prev =>
         prev[0]?.el === target ? prev : prev.length === 0
           ? [{ id: 'main', el: target }]
@@ -172,13 +216,15 @@ export default function DevInspector() {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('dblclick', onClick, true);
       document.querySelectorAll('.di-hover').forEach(item => item.classList.remove('di-hover'));
+      setHoverEl(null);
     };
-  }, [picking, generationBusy]);
+  }, [picking, generationBusy, generationEndpoint]);
 
   useEffect(() => {
     if (!picking) {
       document.querySelectorAll('.di-selected,.di-hover').forEach(e => e.classList.remove('di-selected', 'di-hover'));
     }
+    if (!picking || generationBusy) setHoverEl(null);
   }, [picking, generationBusy]);
 
   useEffect(() => {
@@ -206,6 +252,23 @@ export default function DevInspector() {
   const triggerTooltip = active
     ? `退出编辑（${EXIT_SHORTCUT_LABEL}）`
     : `进入编辑（${EDIT_SHORTCUT_LABEL}）`;
+  const clearSelectionToPage = () => {
+    setPanels([]);
+    if (generationEndpoint) focusDesignPrompt();
+  };
+  const selectionChip: SelectionChipModel | undefined = generationEndpoint && picking && primaryEl ? {
+    name: getSelectionName(primaryEl),
+    recordOnly: isRecordOnly(primaryEl),
+    disabled: generationBusy,
+    levels: getSelectionLevels(primaryEl).map(el => {
+      const rect = el.getBoundingClientRect();
+      return { el, name: getSelectionName(el), size: `${Math.round(rect.width)}×${Math.round(rect.height)}` };
+    }),
+    onSelect: el => { setPreviewEl(null); setPanels([{ id: 'main', el }]); },
+    onClear: () => { setPreviewEl(null); clearSelectionToPage(); },
+    onPreview: setPreviewEl,
+    onLocate: () => primaryEl.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+  } : undefined;
 
   return (
     <>
@@ -227,6 +290,7 @@ export default function DevInspector() {
         <GenerationWorkbench
           endpoint={generationEndpoint}
           selected={primaryEl}
+          onCapabilitiesChange={handleCapabilities}
           editing={active}
           browsing={browsing}
           onEditingChange={value => { setActive(value); setBrowsing(false); if (!value) setPanels([]); }}
@@ -298,6 +362,11 @@ export default function DevInspector() {
             ),
             taskEndpoint: designTaskEndpoint,
             onHistory: () => { setAdjusting(false); setManualHistoryRequest(value => value + 1); },
+            selection: selectionChip && {
+              chip: selectionChip,
+              propertiesOpen: adjusting && !generationBusy,
+              onProperties: () => setAdjusting(true),
+            },
           }}
         />
       )}
@@ -306,46 +375,70 @@ export default function DevInspector() {
         <div className="di-selection-hint" role="status">请选择页面元素</div>
       )}
 
-      {/* 已选中标签 */}
-      {picking && primaryEl && (() => {
+      {/* 已选中标签：AI 设计模式下由工具条里的范围芯片代替 */}
+      {picking && primaryEl && !generationEndpoint && (() => {
         void viewportTick;
         const rect = primaryEl.getBoundingClientRect();
         const labelText = `已选中 ${getSelectionName(primaryEl)}`;
-        const labelPos = calcSelectionLabelPos(rect, generationEndpoint ? `${labelText} 属性 › ×` : `${labelText} ×`);
+        const path = getSelectionPath(primaryEl);
+        const ancestors = path.slice(0, -1);
+        const shownAncestors = ancestors.slice(-2);
+        const showPath = ancestors.length > 0;
+        const labelPos = calcSelectionLabelPos(rect, generationEndpoint ? `${labelText} 属性 › ×` : `${labelText} ×`, showPath ? 22 : 0);
         return (
           <div className={`di-label di-label--${labelPos.placement} di-label--controls`} style={{ top: labelPos.top, left: labelPos.left }}>
-            {generationEndpoint ? (
+            {showPath && (
+              <nav className="di-label__path" aria-label="选区路径">
+                <button type="button" className="di-label__path-item" title="返回整页" aria-label="返回整页" onClick={clearSelectionToPage}>页面</button>
+                {ancestors.length > shownAncestors.length && (
+                  <span className="di-label__path-segment"><ChevronRight size={10} aria-hidden="true" /><span className="di-label__path-ellipsis">…</span></span>
+                )}
+                {shownAncestors.map((el, index) => (
+                  <span key={index} className="di-label__path-segment">
+                    <ChevronRight size={10} aria-hidden="true" />
+                    <button type="button" className="di-label__path-item" title={getSelectionName(el)} onClick={() => setPanels([{ id: 'main', el }])}>{getSelectionName(el)}</button>
+                  </span>
+                ))}
+                <span className="di-label__path-segment">
+                  <ChevronRight size={10} aria-hidden="true" />
+                  <strong>{getSelectionName(primaryEl)}</strong>
+                </span>
+              </nav>
+            )}
+            <div className="di-label__row">
+              {generationEndpoint ? (
+                <button
+                  type="button"
+                  className="di-label--action"
+                  title={`${labelText}，打开属性面板`}
+                  aria-label={`${labelText}，打开属性面板`}
+                  aria-expanded={adjusting && !generationBusy}
+                  aria-description="双击页面上的内容可选择内部元素"
+                  disabled={generationBusy}
+                  onClick={() => setAdjusting(true)}
+                >
+                  <span className="di-label__object">{labelText}</span>
+                  <span className="di-label__properties">属性 <ChevronRight size={12} aria-hidden="true" /></span>
+                </button>
+              ) : <span className="di-label__object">{labelText}</span>}
               <button
                 type="button"
-                className="di-label--action"
-                title={`${labelText}，打开属性面板`}
-                aria-label={`${labelText}，打开属性面板`}
-                aria-expanded={adjusting && !generationBusy}
-                aria-description="双击页面上的内容可选择内部元素"
-                disabled={generationBusy}
-                onClick={() => setAdjusting(true)}
+                className="di-label--action di-label__clear"
+                title="清除选区，返回整页"
+                aria-label="清除选区，返回整页"
+                onClick={clearSelectionToPage}
               >
-                <span className="di-label__object">{labelText}</span>
-                <span className="di-label__properties">属性 <ChevronRight size={12} aria-hidden="true" /></span>
+                <X size={14} aria-hidden="true" />
               </button>
-            ) : <span className="di-label__object">{labelText}</span>}
-            <button
-              type="button"
-              className="di-label--action di-label__clear"
-              title="清除选区，返回整页"
-              aria-label="清除选区，返回整页"
-              onClick={() => {
-                setPanels([]);
-                if (generationEndpoint) {
-                  requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.di-design-prompt')?.focus({ preventScroll: true }));
-                }
-              }}
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
+            </div>
           </div>
         );
       })()}
+
+      {picking && !generationBusy && (
+        <SelectionOverlay hoverEl={hoverEl} hoverRecordOnly={isRecordOnly(hoverEl)} selectedRecordOnly={isRecordOnly(primaryEl)}
+          selectedName={generationEndpoint && primaryEl ? getSelectionName(primaryEl) : null} previewEl={previewEl} />
+      )}
 
       {generationEndpoint && editorTarget && (
         <InspectorPanel

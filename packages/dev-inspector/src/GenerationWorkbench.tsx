@@ -1,6 +1,8 @@
 import { ModelConnectionSettings } from './ModelConnectionSettings';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Ellipsis, History, LoaderCircle, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, Ellipsis, Hand, History, LoaderCircle, MousePointer2, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { SelectionChip } from './SelectionChip';
+import type { SelectionChipModel } from './SelectionChip';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useDevInspectorConfig } from './DevInspectorProvider';
 import { generationRequest, resolveGenerationSelection, prepareGenerationTargets, uniqueDraftElement } from './generation-client';
@@ -23,6 +25,8 @@ export type DesignSession = {
   onLocate?: (element: Element, adjust: boolean) => void;
   onRetarget?: (key: string, element: Element) => void;
   onBusyChange?: (busy: boolean) => void;
+  /** Host selection controls shown as the toolbar's scope chip. */
+  selection?: { chip: SelectionChipModel; propertiesOpen: boolean; onProperties: () => void };
 };
 
 const statusNames: Record<string, string> = { generating: 'AI 生成中', checking: '系统检查中', review: '候选待应用', applying: '应用并复测中', applied: '已应用', reverted: '已撤销', cancelled: '已取消', failed: '未通过' };
@@ -33,10 +37,11 @@ function readableError(reason: unknown) {
   return /[\u3400-\u9fff]/.test(message) ? message : '操作未完成，请查看诊断信息';
 }
 
-export function GenerationWorkbench({ endpoint, selected, editing, browsing = false, onToggleBrowsing, onEditingChange, onClearSelection, designSession }: {
+export function GenerationWorkbench({ endpoint, selected, editing, browsing = false, onToggleBrowsing, onEditingChange, onClearSelection, onCapabilitiesChange, designSession }: {
   designSession?: DesignSession;
   browsing?: boolean; onToggleBrowsing?: () => void;
   endpoint: string; selected?: Element; editing: boolean; onEditingChange: (editing: boolean) => void; onClearSelection: () => void;
+  onCapabilitiesChange?: (capabilities: GenerationCapabilities | null) => void;
 }) {
   const { tokens } = useDevInspectorConfig();
   const [initialForm] = useState(() => {
@@ -45,6 +50,8 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   });
   const [open, setOpen] = useState(() => sessionStorage.getItem('di-generation-details-open') === '1');
   const [menu, setMenu] = useState<'more' | null>(null);
+  const [offscreen, setOffscreen] = useState(false);
+  const [popoverSide, setPopoverSide] = useState<'above' | 'below'>('above');
   const [detailMode, setDetailMode] = useState<'result' | 'settings'>('result');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pagePromptOpen, setPagePromptOpen] = useState(false);
@@ -112,6 +119,8 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const busyTask = tasks.find(entry => busyStatuses.includes(entry.status)) || (pendingTask && busyStatuses.includes(pendingTask.status) ? pendingTask : null);
   const busy = working || !!busyTask;
   useEffect(() => { designSession?.onBusyChange?.(busy); }, [busy]);
+  const capabilitiesSignature = capabilities ? `${capabilities.index.revision}|${capabilities.baseRevision}|${capabilities.configured}` : '';
+  useEffect(() => { onCapabilitiesChange?.(capabilities); }, [capabilitiesSignature]); // eslint-disable-line react-hooks/exhaustive-deps
   const entries = draftSession?.drafts || [];
   const objectCount = entries.length;
   const draftSignature = JSON.stringify(entries);
@@ -161,7 +170,6 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     const place = () => {
       const target = anchor.getBoundingClientRect();
       const { offsetWidth: width, offsetHeight: height } = panel;
-      const label = document.querySelector('.di-label')?.getBoundingClientRect();
       const properties = propertyPanel?.getBoundingClientRect();
       // A block heading can span the viewport even when its visible text is narrow.
       let text = target;
@@ -172,36 +180,55 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       }
       const maxLeft = window.innerWidth - width - gap;
       const maxTop = window.innerHeight - height - gap;
-      const sideTop = Math.max(gap, Math.min(target.top, maxTop));
-      const labelAtSide = label && sideTop < label.bottom && sideTop + height > label.top;
-      const right = Math.max(text.right, labelAtSide ? label.right : text.right) + gap;
-      const leftSide = Math.min(text.left, labelAtSide ? label.left : text.left) - width - gap;
-      const left = Math.max(gap, Math.min(target.left, maxLeft));
-      const overlapsLabel = label && left < label.right && left + width > label.left;
-      const below = Math.max(target.bottom, overlapsLabel && label.top >= target.bottom ? label.bottom : target.bottom) + gap;
-      const above = Math.min(target.top, overlapsLabel && label.bottom <= target.top ? label.top : target.top) - gap - height;
-      const positions = [{ left: right, top: sideTop }, { left: leftSide, top: sideTop }, { left, top: below }, { left, top: above }];
-      if (properties) positions.push(
-        { left: properties.right + gap, top: sideTop },
-        { left: properties.left - width - gap, top: sideTop },
-        { left: properties.left - width - gap, top: below },
-        { left: properties.right + gap, top: below },
-        { left: properties.left - width - gap, top: above },
-        { left: properties.right + gap, top: above },
-        { left, top: properties.bottom + gap },
-      );
-      const clearOf = ({ left, top }: { left: number; top: number }, rect?: DOMRect) =>
-        !rect || left + width <= rect.left || left >= rect.right || top + height <= rect.top || top >= rect.bottom;
-      const visible = positions.filter(position => position.left >= gap && position.left <= maxLeft && position.top >= gap && position.top <= maxTop
-        && clearOf(position, text) && clearOf(position, label));
-      const position = visible.find(position => clearOf(position, properties));
-      const placed = position || visible[0] || { left, top: Math.max(gap, Math.min(below, maxTop)) };
+      const dockLeft = Math.max(gap, Math.min((window.innerWidth - width) / 2, maxLeft));
+      const docks = [{ left: dockLeft, top: maxTop }, { left: dockLeft, top: gap }];
+      const outOfView = target.bottom <= 0 || target.top >= window.innerHeight || target.right <= 0 || target.left >= window.innerWidth;
+      setOffscreen(outOfView);
+      let placed = docks[0];
+      let position: { left: number; top: number } | undefined;
+      if (!outOfView) {
+        // Keep the whole row and neighbouring controls pickable: the input must not
+        // swallow the next click on a sibling cell or button. Avoid the visible text
+        // rather than the full block box, plus the name tag above the frame.
+        const avoidRects: Array<{ left: number; top: number; right: number; bottom: number }> = [text, { left: target.left, top: target.top - 20, right: target.left + 120, bottom: target.top }];
+        const row = anchor.closest('tr, [role="row"]');
+        if (row) avoidRects.push(row.getBoundingClientRect());
+        else for (const sibling of Array.from(anchor.parentElement?.children || [])) {
+          if (sibling === anchor || !sibling.matches('button, a[href], input, select, textarea, [role="button"], [data-component]')) continue;
+          const rect = sibling.getBoundingClientRect();
+          if (rect.bottom > target.top && rect.top < target.bottom) avoidRects.push(rect);
+        }
+        const avoid = avoidRects.reduce((acc, rect) => ({
+          left: Math.min(acc.left, rect.left), top: Math.min(acc.top, rect.top),
+          right: Math.max(acc.right, rect.right), bottom: Math.max(acc.bottom, rect.bottom),
+        }));
+        const left = Math.max(gap, Math.min(target.left, maxLeft));
+        const sideTop = Math.max(gap, Math.min(target.top, maxTop));
+        const below = Math.max(target.bottom, avoid.bottom) + gap;
+        const above = Math.min(target.top - 20, avoid.top) - gap - height;
+        // Beside the text first (keeps the next row of controls free), then below/above.
+        const positions = [{ left: avoid.right + gap, top: sideTop }, { left, top: below }, { left, top: above }, { left: avoid.left - width - gap, top: sideTop }];
+        if (properties) positions.push(
+          { left: properties.left - width - gap, top: below },
+          { left: properties.right + gap, top: below },
+          { left: properties.left - width - gap, top: above },
+          { left: properties.right + gap, top: above },
+          { left, top: properties.bottom + gap },
+        );
+        const clearOf = ({ left, top }: { left: number; top: number }, rect?: { left: number; top: number; right: number; bottom: number }) =>
+          !rect || left + width <= rect.left || left >= rect.right || top + height <= rect.top || top >= rect.bottom;
+        const visible = positions.filter(position => position.left >= gap && position.left <= maxLeft && position.top >= gap && position.top <= maxTop && clearOf(position, avoid));
+        position = visible.find(position => clearOf(position, properties));
+        // No clear spot beside the object: dock to the screen bottom (or top) instead of covering it.
+        placed = position || visible[0] || docks.find(dock => clearOf(dock, avoid) && clearOf(dock, properties)) || docks[0];
+      }
       panel.style.setProperty('--di-anchor-top', `${placed.top}px`);
       panel.style.setProperty('--di-anchor-left', `${placed.left}px`);
-      panel.toggleAttribute('data-behind-properties', !!properties && !position);
+      panel.toggleAttribute('data-behind-properties', !!properties && !position && !outOfView);
       const roomAbove = placed.top - gap;
       const roomBelow = window.innerHeight - placed.top - height - gap;
       panel.dataset.popoverSide = roomBelow > roomAbove ? 'below' : 'above';
+      setPopoverSide(roomBelow > roomAbove ? 'below' : 'above');
       panel.style.setProperty('--di-anchor-popover-height', `${Math.max(roomAbove, roomBelow) - gap}px`);
     };
     const schedule = () => {
@@ -218,6 +245,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      setOffscreen(false);
       window.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);
       delete panel.dataset.popoverSide;
@@ -347,7 +375,9 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       if (operation === 'undo' && targetId) setTaskId(targetId);
       if (result.error) { setError(readableError(result.error)); setErrorDetail(String(result.error)); }
       if (operation === 'connect') setError('连接成功；真实生成仍需按验收用例验证。');
-      await load();
+      // The operation itself succeeded; a failed reload is a connection problem,
+      // not an operation error — keep the raw message out of the toolbar.
+      try { await load(); } catch (reason) { setConnectionError(String(reason)); }
     } catch (reason) { setError(readableError(reason)); setErrorDetail(String(reason)); } finally { setWorking(false); }
   }
   async function generate() {
@@ -499,12 +529,13 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     {editing && <section ref={toolbar} className={`di-panel di-design-toolbar${anchor ? ' di-design-toolbar--anchored' : ''}${!showPrompt ? ' di-design-toolbar--idle' : ''}`} style={style} aria-label="悬浮设计工具条"
       onKeyDown={handleToolbarEscape}>
       <div className="di-design-toolbar-row" role="toolbar" aria-label="页面设计工具">
-        {onToggleBrowsing && <button type="button" className="di-design-browse" aria-pressed={browsing}
+        {onToggleBrowsing && <button type="button" className="di-design-icon-btn di-design-browse" aria-pressed={browsing}
           aria-label={browsing ? '返回点选编辑' : '切换到浏览'}
           title={browsing ? '返回点选编辑' : '浏览页面，暂停点选'}
           onClick={() => { setMenu(null); setHistoryOpen(false); setRetargetKey(''); setPagePromptOpen(false); previewSelect(false); onToggleBrowsing(); }}>
-          {browsing ? '返回编辑' : '浏览'}
+          {browsing ? <MousePointer2 size={16} aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
         </button>}
+        {hasHostSelection && designSession?.selection && <SelectionChip model={designSession.selection.chip} offscreen={offscreen} side={popoverSide} />}
         {showScope && <div className="di-design-scope" role="group" aria-label="修改范围">
           <span title={contextLabel} aria-live="polite">{hasHostSelection ? actionNames[action] : contextLabel}</span>
           {!hasHostSelection && scope === 'selection' && <button type="button" className="di-head-icon-btn di-design-clear-selection" title="清除选区，返回整页" aria-label="清除选区，返回整页" disabled={busy} onClick={clearSelection}><X size={13} strokeWidth={2.2} aria-hidden="true" /></button>}
@@ -512,20 +543,22 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
         {showPrompt ? <div className="di-design-composer">
           <textarea ref={promptInput} rows={1} className="di-design-prompt" aria-label="描述设计修改" aria-description={`当前范围：${contextLabel}。回车发送，Shift 加回车换行。`} value={prompt} maxLength={10000} disabled={busy}
             onChange={event => { setPrompt(event.currentTarget.value); setError(''); }} onKeyDown={handlePromptKey}
-            placeholder={hasHostSelection ? '描述想怎么修改…' : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
-          <button type="button" className="di-design-send" title={sendDisabledReason || (manual ? '整理修改，交给 AI' : batchActive ? `生成这 ${objectCount} 处修改` : '回车发送')}
-            aria-label={manual ? '整理修改，交给 AI' : '生成候选'} aria-description={sendDisabledReason || undefined} aria-keyshortcuts="Enter"
-            aria-busy={busy || savingTask} disabled={!canGenerate} onClick={submitPrompt}>
-            {busy || savingTask ? <LoaderCircle className="di-design-send-spinner" size={14} aria-hidden="true" /> : '↵ 发送'}
-          </button>
-        </div> : <>
+            placeholder={hasHostSelection ? '描述修改…' : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
+        </div> : null}
+        {!showPrompt && <>
           <span className="di-design-idle-hint" title={browsing ? undefined : '单击选中对象，双击选择内部元素'}>{browsing ? '正在浏览页面' : '点选页面元素'}</span>
           <button ref={pagePromptTrigger} type="button" disabled={busy} onClick={() => {
             setPagePromptOpen(true);
             requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
           }}>整页修改</button>
         </>}
+        
         {designSession && draftCount > 0 && <button type="button" className="di-design-history" onClick={showBasket}>本次修改 · {designSession.drafts.length} 处</button>}
+        {hasHostSelection && designSession?.selection && <button type="button" className="di-design-icon-btn di-design-properties"
+          title="属性" aria-label={`已选中 ${designSession.selection.chip.name}，打开属性面板`} aria-expanded={designSession.selection.propertiesOpen}
+          aria-description="双击页面上的内容可选择内部元素" disabled={busy} onClick={designSession.selection.onProperties}>
+          <SlidersHorizontal size={16} aria-hidden="true" />
+        </button>}
         <div className="di-design-more">
           <button type="button" className="di-head-icon-btn" title="更多操作" aria-label="更多操作" aria-expanded={menu === 'more'} onClick={event => { menuTrigger.current = event.currentTarget; setHistoryOpen(false); if (menu !== 'more') { designSession?.onHideAdjust(); setBasketOpen(false); toggle(false); } setMenu(menu === 'more' ? null : 'more'); }}><Ellipsis size={16} aria-hidden="true" /></button>
           {menu === 'more' && <div className="di-design-popover" role="group" aria-label="更多设计操作">
@@ -554,6 +587,11 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
             <button type="button" onClick={collapseToolbar}>收起工具条</button>
           </div>}
         </div>
+        {showPrompt && <button type="button" className="di-design-send" title={sendDisabledReason || (manual ? '整理修改，交给 AI' : batchActive ? `生成这 ${objectCount} 处修改` : '回车发送')}
+            aria-label={manual ? '整理修改，交给 AI' : '生成候选'} aria-description={sendDisabledReason || undefined} aria-keyshortcuts="Enter"
+            aria-busy={busy || savingTask} disabled={!canGenerate} onClick={submitPrompt}>
+            {busy || savingTask ? <LoaderCircle className="di-design-send-spinner" size={14} aria-hidden="true" /> : <ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" />}
+          </button>}
       </div>
       {selectionNeedsHandoff && <p className="di-design-context di-design-selection-note" role="status">无法定位该对象的独立源码。仍可记录要求，交给外部 AI。</p>}
       {retargetKey && <p className="di-design-context" role="status">请点选要重新绑定的对象。<button type="button" onClick={() => setRetargetKey('')}>取消重新定位</button></p>}

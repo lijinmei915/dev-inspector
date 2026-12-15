@@ -143,22 +143,63 @@
   color: var(--di-color-text-secondary);
 }
 
-/* ── 高亮 ── */
-.di-hover {
-  outline: 2px solid var(--di-color-selection-hover, rgba(124,58,237,0.5)) !important;
-  outline-offset: 2px !important;
+/* ── 高亮 ──
+   di-hover / di-selected 只作为状态标记留在宿主元素上；可见边框由独立覆盖层
+   .di-selection-overlay 绘制，不会被宿主 overflow 裁切，超出视口时收进屏幕边缘。 */
+.di-selection-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99995;
+  pointer-events: none !important;
+  user-select: none;
+  overflow: hidden;
+  font-family: var(--di-font-family-ui);
 }
-.di-selected {
-  outline: 2px solid var(--di-color-selection, #7c3aed) !important;
-  outline-offset: 2px !important;
+.di-selection-overlay * { pointer-events: none !important; box-sizing: border-box; }
+.di-selection-frame {
+  position: absolute;
+  border: 2px solid var(--di-color-selection, #7c3aed);
+  border-radius: 2px;
 }
-
-/* 面板和触发按钮内的元素不参与高亮 */
-.di-panel .di-hover,
-.di-panel .di-selected,
-.di-trigger.di-hover {
-  outline: none !important;
-  box-shadow: none !important;
+.di-selection-frame--hover { border-color: var(--di-color-selection-hover, rgba(124,58,237,0.5)); }
+.di-selection-frame--selected { background: var(--di-color-accent-alpha-008); }
+.di-selection-frame--record-only { border-style: dashed; }
+.di-selection-frame--preview { border-style: dashed; border-width: 1.5px; background: transparent; }
+.di-selection-tag {
+  position: absolute;
+  max-width: 240px;
+  padding: 1px 6px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--di-color-action-primary);
+  color: var(--di-color-text-inverse);
+  font: 500 11px/16px var(--di-font-family-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.di-selection-tag--inside { border-radius: 0 0 4px 0; }
+.di-hover-label {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--di-radius-label);
+  background: var(--di-color-action-primary);
+  color: var(--di-color-text-inverse);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px var(--di-color-accent-alpha-022);
+}
+.di-hover-label__hint { opacity: 0.85; font-weight: 500; }
+.di-hover-label__record {
+  padding: 0 5px;
+  border: 1px solid var(--di-color-border-accent);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
 }
 
 /* ── 已选中标签 ── */
@@ -203,13 +244,49 @@
 }
 .di-label--controls {
   display: inline-flex;
+  flex-direction: column;
   align-items: stretch;
   box-sizing: border-box;
   max-width: min(260px, calc(100vw - 16px));
   padding: 0;
   pointer-events: auto;
 }
-.di-label--controls > span { align-self: center; padding: 5px 8px 5px 12px; }
+.di-label__row { display: flex; align-items: stretch; min-width: 0; border-radius: inherit; }
+.di-label__path + .di-label__row { border-radius: 0 0 var(--di-radius-label) var(--di-radius-label); }
+.di-label__row > span { align-self: center; padding: 5px 8px 5px 12px; }
+.di-label__path {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--di-color-border-accent);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.di-label__path-segment { display: inline-flex; align-items: center; gap: 2px; flex: none; min-width: 0; }
+.di-label__path-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 1px 3px;
+  border-radius: 3px;
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.di-label__path-item:hover { opacity: 1; background: var(--di-color-action-primary-hover); }
+.di-label__path-item:focus-visible { outline: 2px solid var(--di-color-accent); outline-offset: 1px; }
+.di-label__path strong { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-label__path svg { opacity: 0.7; }
+.di-label__path-ellipsis { opacity: 0.7; }
 .di-label--action {
   appearance: none;
   border: 0;

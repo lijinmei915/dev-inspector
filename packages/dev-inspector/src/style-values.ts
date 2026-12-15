@@ -524,8 +524,8 @@ export function calcPanelPos(rect: DOMRect): { top: number; left: number } {
   return { top, left };
 }
 
-export function calcSelectionLabelPos(rect: DOMRect, text: string): { top: number; left: number; placement: SelectionLabelPlacement } {
-  const labelH = 30;
+export function calcSelectionLabelPos(rect: DOMRect, text: string, extraHeight = 0): { top: number; left: number; placement: SelectionLabelPlacement } {
+  const labelH = 30 + extraHeight;
   const gap = 8;
   const margin = 8;
   const labelW = Math.min(260, Math.max(96, text.length * 13 + 28));

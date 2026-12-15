@@ -35,6 +35,8 @@
 
 启动试点（`npm run dev:pilot`），执行 `node tests/arcloom-selection-pilot.mjs`。独立 Chromium 会话覆盖新增按钮拦截、单击整表、双击单元格、两级返回、无源码提示、清除选区、浏览搜索和分页、重新点选及分对象草稿保留；不提交任务。截图见 `tests/evidence/selection-interaction/`。
 
+`tests/inspector-selection.test.mjs`（随 `npm test`）覆盖空白回整页、覆盖层不被 overflow 裁切、超长对象虚线边、悬停名称与表格提示、仅记录虚线框、范围芯片层级菜单（预览、上一层、Esc、×）、Alt+↑ / ↑、工具条避开整行、单框样式与滚出屏幕后定位。
+
 ## 文档检查
 
 `bash scripts/check-runtime.sh .` 检查本项目文档入口与 Markdown 本地链接。已移除治理框架的固定首响应和路由契约测试；产品功能测试继续保留。
