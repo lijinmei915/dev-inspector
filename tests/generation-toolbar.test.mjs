@@ -42,7 +42,15 @@ test('floating design toolbar keeps host scope, rejects stale selection and send
  const compactBox=await bar.boundingBox();assert.ok(compactBox.height>=48&&compactBox.height<=56,`compact height ${compactBox.height}`);
  assert.equal(await bar.getByRole('combobox').count(),0);
  await input.fill('第一行\n第二行\n第三行\n第四行\n第五行');
- assert.ok((await bar.boundingBox()).height<=100);assert.ok(await input.evaluate(el=>el.scrollHeight>el.clientHeight));
+ assert.ok(await bar.evaluate(el=>el.classList.contains('di-design-toolbar--multiline')));assert.ok(await input.evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+ assert.equal(await bar.locator('.di-design-prompt-meta').textContent(),'Shift + 回车换行');assert.equal(await bar.getByRole('button',{name:'展开输入框'}).count(),0);
+ await input.fill(Array.from({length:9},(_,i)=>`第${i+1}行`).join('\n'));
+ const cappedHeight=(await bar.boundingBox()).height;assert.ok(cappedHeight<=230,`capped height ${cappedHeight}`);assert.ok(await input.evaluate(el=>el.scrollHeight>el.clientHeight));
+ assert.equal(await bar.locator('.di-design-prompt-meta').textContent(),'9 行');
+ await bar.getByRole('button',{name:'展开输入框'}).click();assert.ok(await input.evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+ await page.keyboard.press('Escape');assert.equal(await bar.getByRole('button',{name:'展开输入框'}).count(),1);assert.ok(await input.evaluate(el=>document.activeElement===el));
+ await input.fill('长'.repeat(9000));assert.equal(await bar.getAttribute('data-limit'),'near');assert.equal(await bar.locator('.di-design-prompt-meta').textContent(),'9,000 / 10,000');
+ await input.fill('长'.repeat(10000));assert.equal(await bar.getAttribute('data-limit'),'full');assert.ok(await bar.locator('.di-design-send').isDisabled());
  await input.fill('只改所选按钮文案');assert.equal((await bar.boundingBox()).height,compactBox.height);
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();
  const emptyHistory=page.getByRole('region',{name:'设计历史',exact:true});await emptyHistory.getByText('还没有设计记录',{exact:true}).waitFor();
@@ -52,12 +60,14 @@ test('floating design toolbar keeps host scope, rejects stale selection and send
 
  assert.equal(await bar.getByRole('button',{name:'描述修改',exact:true}).count(),0);
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();
- await bar.getByRole('button',{name:'整页重生成',exact:true}).click();
- await bar.getByText('整页重生成 · 当前整页',{exact:true}).waitFor();
- await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'修改设计',exact:true}).click();
- await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('combobox',{name:'工具条设计系统',exact:true}).selectOption('arcloom');
- assert.equal(await bar.getByRole('button',{name:'保持配色',exact:true}).count(),0);
- const allowColors=bar.getByRole('button',{name:'允许调整配色',exact:true});assert.equal(await allowColors.getAttribute('aria-pressed'),'false');await allowColors.click();assert.equal(await allowColors.getAttribute('aria-pressed'),'true');
+ const more=bar.getByRole('group',{name:'更多设计操作'});
+ for(const name of ['修改设计','局部补充','从空白生成','整页重生成','允许调整配色','保持配色','交给外部 AI','使用模型生成候选','撤销本次应用','收起工具条']) assert.equal(await more.getByRole('button',{name,exact:true}).count(),0,name);
+ assert.equal(await more.getByRole('combobox').count(),0);
+ assert.equal(await more.getByRole('button',{name:'历史',exact:true}).locator('svg').count(),0,'menu items carry no leading icons');
+ await more.getByRole('button',{name:/^设计系统/}).click();const systems=bar.getByRole('group',{name:'设计系统',exact:true});
+ assert.equal(await systems.getByRole('button',{name:'不选',exact:true}).getAttribute('aria-pressed'),'true');
+ await systems.getByRole('button',{name:'项目9 Arcloom',exact:true}).click();assert.match(await more.getByRole('button',{name:/^设计系统/}).innerText(),/项目9 Arcloom/);
+ await more.getByRole('button',{name:/^设计系统/}).click();await systems.waitFor();assert.equal(await systems.getByRole('button',{name:'项目9 Arcloom',exact:true}).evaluate(button=>document.activeElement===button),true);await page.keyboard.press('Escape');await more.waitFor();assert.equal(await systems.count(),0);
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();
  assert.equal(await page.getByRole('region',{name:'AI 页面设计',exact:true}).count(),0);
  await page.getByRole('button',{name:'宿主按钮',exact:true}).click();
@@ -71,7 +81,7 @@ test('floating design toolbar keeps host scope, rejects stale selection and send
  await input.press('Shift+Enter');assert.match(await input.inputValue(),/\n$/);
  await input.fill('只改所选按钮文案');await input.press('Enter');
  await page.getByRole('button',{name:'打开 AI 设计',exact:true}).click();
- await page.getByRole('region',{name:'AI 页面设计',exact:true}).waitFor();assert.equal(posted.scope,'selection');assert.equal(posted.selection.nodeId,'button1');assert.equal(posted.baseRevision,'r1');assert.equal(posted.systemId,'arcloom');assert.equal(posted.keepColors,false);assert.equal(posted.action,'modify');
+ await page.getByRole('region',{name:'AI 页面设计',exact:true}).waitFor();assert.equal(posted.scope,'selection');assert.equal(posted.selection.nodeId,'button1');assert.equal(posted.baseRevision,'r1');assert.equal(posted.systemId,'arcloom');assert.equal(posted.keepColors,true);assert.equal(posted.action,'modify');
  assert.ok(await page.getByRole('button',{name:'应用到源码并复测',exact:true}).isEnabled());
  await page.getByRole('button',{name:'关闭 AI 设计',exact:true}).click();
  await page.getByRole('button',{name:'宿主按钮',exact:true}).click();await bar.getByRole('button',{name:'清除选区，返回整页',exact:true}).click();await bar.getByRole('group',{name:'修改范围',exact:true}).waitFor({state:'hidden'});
@@ -82,12 +92,9 @@ test('floating design toolbar keeps host scope, rejects stale selection and send
  await page.getByText('其他区域',{exact:true}).click();await bar.getByText('暂不支持该选区',{exact:true}).waitFor();assert.equal(await bar.getByRole('button',{name:'生成候选',exact:true}).isEnabled(),false);
  entries=[{schemaVersion:2,id:'applied-task',status:'applied',appliedRevision:'older-version',model:'fixture',request:{prompt:'已应用的任务'},adapter:null,before:{},checks:[],attempts:[]}];
  let readCount=reads;while(reads===readCount)await new Promise(resolve=>setTimeout(resolve,50));
- await bar.getByRole('button',{name:'更多操作',exact:true}).click();
- assert.equal(await bar.getByRole('button',{name:'撤销本次应用',exact:true}).isEnabled(),false);
- entries[0].appliedRevision='r1';readCount=reads;while(reads===readCount)await new Promise(resolve=>setTimeout(resolve,50));
- await bar.getByRole('button',{name:'撤销本次应用',exact:true}).click();assert.equal(lastOperation,'/__dev/generation/tasks/applied-task/undo');
  const box=await bar.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=1280&&box.y+box.height<=800);
- reachable=false;await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByText('服务连接失败，请重试',{exact:true}).waitFor();assert.equal(await bar.getByRole('button',{name:'生成候选',exact:true}).isEnabled(),false);
+ reachable=false;await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('group',{name:'更多设计操作'}).getByText('服务连接失败',{exact:true}).waitFor();assert.ok(await bar.getByRole('button',{name:'重试',exact:true}).isVisible());assert.equal(await bar.getByRole('button',{name:'更多操作',exact:true}).getAttribute('aria-description'),'服务连接失败');assert.equal(await bar.getByRole('button',{name:'生成候选',exact:true}).isEnabled(),false);
+ await bar.getByRole('button',{name:'重试',exact:true}).click();await bar.getByText('重试未成功 · 请确认本地服务已启动',{exact:true}).waitFor();
  assert.doesNotMatch(await bar.innerText(),/Error:|fixture/);
  await bar.getByRole('button',{name:'模型设置',exact:true}).click();
  const diagnostics=page.getByRole('region',{name:'AI 设计设置',exact:true}).locator('.di-generation-diagnostics');await diagnostics.getByText('诊断信息',{exact:true}).click();try { await diagnostics.getByText('Error: fixture 连接中断',{exact:true}).waitFor(); } catch(error) { console.error('diagnostic snapshot',await diagnostics.evaluate(el=>({html:el.outerHTML,rect:el.getBoundingClientRect().toJSON()})));throw error; }
@@ -134,7 +141,7 @@ test('design history lists actual tasks and opens read-only results separately f
  const source=name=>JSON.stringify(path.join(repo,'packages/dev-inspector/src',name));
  fs.writeFileSync(path.join(root,'main.tsx'),`import {createRoot} from 'react-dom/client';import {DevInspectorProvider} from ${source('DevInspectorProvider')};import {GenerationWorkbench} from ${source('GenerationWorkbench')};import ${source('dev-inspector.css')};createRoot(document.getElementById('app')!).render(<DevInspectorProvider><GenerationWorkbench endpoint="/__dev/generation" editing={true} onEditingChange={()=>{}} onClearSelection={()=>{}}/></DevInspectorProvider>);`);
  const entry=(id,status,prompt,hour,extra={})=>({schemaVersion:2,id,status,createdAt:`2026-10-24T${hour}:00:00Z`,model:'engineering-fixture',request:{prompt,scope:'selection',selection:{label:'button'},systemId:'arcloom',action:'modify'},adapter:null,before:{},checks:[{name:'类型检查',required:true,status:status==='failed'?'failed':'passed',detail:'fixture only'}],attempts:[],...extra});
- const entries=[entry('failed','failed','错误属性导致检查失败','10',{error:'组件属性不存在'}),entry('current','applied','当前紧凑表格','12',{appliedRevision:'r1'}),entry('review','review','按钮改文案','11'),entry('older','applied','旧的配色修改','09',{appliedRevision:'r0'}),entry('cancelled','cancelled','取消的布局修改','08')];
+ const entries=[entry('failed','failed','错误属性导致检查失败','10',{error:'组件属性不存在',request:{prompt:'错误属性导致检查失败',scope:'page',systemId:'arcloom',action:'modify',keepColors:true,baseRevision:'r1'},checks:[{name:'保持配色',required:true,status:'failed',detail:'fixture only'}]}),entry('current','applied','当前紧凑表格','12',{appliedRevision:'r1'}),entry('review','review','按钮改文案','11'),entry('older','applied','旧的配色修改','09',{appliedRevision:'r0'}),entry('cancelled','cancelled','取消的布局修改','08')];
  const server=await createServer({configFile:false,root,cacheDir:path.join(root,'.vite-cache'),logLevel:'silent',esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,fs:{allow:[root,repo]}},plugins:[{name:'history-api',configureServer(server){server.middlewares.use((req,res,next)=>{if(!req.url?.startsWith('/__dev/generation/'))return next();res.setHeader('Content-Type','application/json');res.end(JSON.stringify(req.url.endsWith('/capabilities')?{protocolVersion:2,configured:true,model:'engineering-fixture',token:'fixture',baseRevision:'r1',target:{label:'fixture',rootSelector:'#app'},systems:[{id:'none',label:'不选设计系统'},{id:'arcloom',label:'项目9 Arcloom'}],index:{revision:'r1',nodes:[],bindings:[]}}:entries))})}}]});await server.listen();
  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();await server.close();fs.rmSync(root,{recursive:true,force:true})});
  const page=await browser.newPage({viewport:{width:1280,height:800}});page.setDefaultTimeout(10000);await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`,{waitUntil:'networkidle'});
@@ -144,13 +151,13 @@ test('design history lists actual tasks and opens read-only results separately f
  assert.equal(await history.getByRole('textbox').count(),0);assert.equal(await details.count(),0);assert.equal(await history.getByRole('listitem').count(),5);
  const rows=await history.getByRole('listitem').allTextContents();assert.match(rows[0],/当前紧凑表格/);assert.match(rows[1],/候选未应用.*按钮改文案/);assert.match(rows[2],/未通过.*错误属性/);assert.match(rows[3],/曾应用.*旧的配色/);assert.match(rows[4],/已取消/);assert.match(rows[1],/按钮/);assert.doesNotMatch(rows.join(''),/时间未记录/);
  let box=await history.boundingBox();assert.ok(box.width===360&&box.height<=480&&box.x>=0&&box.y>=0&&box.x+box.width<=1280&&box.y+box.height<=800);
- await history.getByRole('button',{name:/错误属性导致检查失败/}).click();await details.getByRole('alert').getByText('组件属性不存在',{exact:true}).waitFor();assert.equal(await details.getByRole('textbox').count(),0);assert.equal(await details.getByRole('button',{name:'应用到源码并复测',exact:true}).count(),0);
+ await history.getByRole('button',{name:/错误属性导致检查失败/}).click();await details.getByRole('alert').getByText('组件属性不存在',{exact:true}).waitFor();assert.equal(await details.getByRole('textbox').count(),0);assert.equal(await details.getByRole('button',{name:'应用到源码并复测',exact:true}).count(),0);assert.ok(await details.getByRole('button',{name:'允许调整配色并重新生成',exact:true}).isEnabled());
  assert.equal(await bar.getByRole('textbox',{name:'描述设计修改',exact:true}).inputValue(),'尚未发送的草稿');
  await page.getByRole('button',{name:'关闭 AI 设计',exact:true}).click();await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();
  await history.getByRole('button',{name:/旧的配色修改/}).click();assert.equal(await details.getByRole('button',{name:'撤销本次应用',exact:true}).isEnabled(),false);
  await page.getByRole('button',{name:'关闭 AI 设计',exact:true}).click();await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();await history.getByRole('button',{name:/当前紧凑表格/}).click();assert.ok(await details.getByRole('button',{name:'撤销本次应用',exact:true}).isEnabled());
  await page.getByRole('button',{name:'关闭 AI 设计',exact:true}).click();await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();await history.getByRole('button',{name:/按钮改文案/}).click();
- await details.getByRole('button',{name:'继续修改此候选',exact:true}).click();assert.equal(await details.count(),0);assert.equal(await bar.getByRole('textbox',{name:'描述设计修改',exact:true}).inputValue(),'');await bar.getByRole('button',{name:'更多操作',exact:true}).click();assert.equal(await bar.getByRole('combobox',{name:'工具条设计系统',exact:true}).inputValue(),'arcloom');await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByText('当前整页 · 基于候选',{exact:true}).waitFor();
+ await details.getByRole('button',{name:'继续修改此候选',exact:true}).click();assert.equal(await details.count(),0);assert.equal(await bar.getByRole('textbox',{name:'描述设计修改',exact:true}).inputValue(),'');await bar.getByRole('button',{name:'更多操作',exact:true}).click();assert.match(await bar.getByRole('button',{name:/^设计系统/}).innerText(),/项目9 Arcloom/);await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByText('当前整页 · 基于候选',{exact:true}).waitFor();
  await page.setViewportSize({width:1440,height:900});assert.ok((await bar.boundingBox()).height<=56);await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();box=await history.boundingBox();assert.ok(box.y>=0&&box.x+box.width<=1440&&box.y+box.height<=900);
  await history.getByRole('button',{name:'关闭历史',exact:true}).press('Escape');assert.equal(await history.count(),0);assert.equal(await bar.getByRole('button',{name:'更多操作',exact:true}).evaluate(button=>document.activeElement===button),true);
 });
@@ -176,9 +183,9 @@ test('unified session retains per-object notes and exact edits, hands off withou
  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();await server.close();fs.rmSync(root,{recursive:true,force:true})});
  const page=await browser.newPage({viewport:{width:1280,height:800},permissions:['clipboard-read','clipboard-write']});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`,{waitUntil:'networkidle'});
- const bar=page.getByRole('region',{name:'悬浮设计工具条'}),input=bar.getByRole('textbox',{name:'描述设计修改'}),send=bar.getByRole('button',{name:'整理修改，交给 AI',exact:true});
+ const bar=page.getByRole('region',{name:'悬浮设计工具条'}),input=bar.getByRole('textbox',{name:'描述设计修改'}),send=bar.getByRole('button',{name:'生成候选',exact:true});
  assert.equal(await input.count(),0);
- await bar.getByRole('button',{name:'整页修改',exact:true}).click();
+ await bar.getByRole('button', { name: '更多操作', exact: true }).click(); await bar.getByRole('button', { name: '整页修改…', exact: true }).click();
  assert.ok(await bar.getByRole('button',{name:'生成候选',exact:true}).isDisabled());
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'模型设置',exact:true}).click();
  const settings=page.getByRole('region',{name:'AI 设计设置',exact:true});
@@ -190,13 +197,18 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await settings.getByRole('button',{name:'关闭模型设置',exact:true}).click();
  await input.fill('测试请求');assert.equal(await bar.getByRole('button',{name:'生成候选',exact:true}).isEnabled(),true);await input.fill('');
  configured=false;
- await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'交给外部 AI',exact:false}).click();
- assert.ok(await send.isDisabled());assert.equal(await page.locator('.di-task-launch').count(),0);
+ await page.waitForFunction(()=>document.querySelector('.di-design-send')?.getAttribute('title')==='请先在模型设置中配置模型');assert.ok(await send.isDisabled());assert.equal(await page.locator('.di-task-launch').count(),0);
  assert.equal(await bar.getByRole('button',{name:'切换到浏览'}).count(),1);
  assert.equal(await input.getAttribute('placeholder'), '描述整页想怎么修改…');
  await input.fill('整页紧凑一点');assert.equal(await bar.getByRole('group',{name:'修改范围'}).count(),0);
  await page.locator('#first').click();assert.equal(await page.locator('#first').getAttribute('data-clicked'),null);assert.equal(await input.inputValue(),'');
+ // A non-empty page draft stays visible after clearing the selection.
  await input.press('Escape');assert.equal(await input.inputValue(),'整页紧凑一点');assert.equal(await bar.count(),1);await input.fill('');
+ // An empty page prompt returns to the pill; the pill reopens it from the more menu.
+ await input.press('Escape');assert.equal(await input.count(),0);assert.equal(await bar.getByText('点选中',{exact:true}).count(),1);
+ await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'整页修改…',exact:true}).click();
+ assert.ok(await input.evaluate(el=>document.activeElement===el));
+ await input.press('Escape');assert.equal(await input.count(),0);
  await page.keyboard.press('Escape');
  const launcher = page.getByRole('button',{name:'打开 AI 设计',exact:true});
  await launcher.waitFor();
@@ -226,15 +238,18 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await panel.getByRole('button',{name:'关闭面板'}).click();await page.getByRole('button', { name: /^已选中.*打开属性面板/ }).click();assert.equal(await panel.getByRole('textbox',{name:'文案',exact:true}).inputValue(),'添加客户');await panel.getByRole('button',{name:'关闭面板'}).click();
  await page.locator('#second').click({position:{x:8,y:8}});assert.equal(await input.inputValue(),'');await input.fill('只调整这个区域的间距');assert.doesNotMatch(await bar.innerText(),/暂不支持该选区/);
  await page.locator('#first').click();assert.equal(await input.inputValue(),'保持图标和点击行为');
- await input.press('Escape');await input.press('Escape');await page.getByRole('button',{name:'打开 AI 设计'}).click();
+ await input.press('Escape');await page.keyboard.press('Escape');await page.getByRole('button',{name:'打开 AI 设计'}).click();
  assert.equal(await page.locator('#first').innerText(),'添加客户');await page.locator('#first').click();assert.equal(await input.inputValue(),'保持图标和点击行为');
- await send.click();const basket=page.getByRole('region',{name:'本次修改清单'});await basket.waitFor();
+ await bar.getByText('模型未配置。',{exact:true}).waitFor();const basket=page.getByRole('region',{name:'本次修改清单'});
+ // The toolbar action copies in place: no basket, no relay panel.
+ saveFails=true;await bar.getByRole('button',{name:'交给外部 AI',exact:true}).click();await bar.getByText('已复制；存入历史失败，暂时无法回传。',{exact:true}).waitFor();
+ assert.equal(await basket.count(),0);assert.equal(await page.getByRole('region',{name:'设计任务',exact:true}).count(),0);assert.equal(await page.locator('#first').innerText(),'添加客户');
+ const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.match(copied,/新增客户.*添加客户/);assert.match(copied,/保持图标和点击行为/);assert.match(copied,/只调整这个区域的间距/);assert.equal(generated,undefined);
+ await bar.getByRole('button',{name:'本次修改 · 2 处',exact:true}).click();await basket.waitFor();assert.equal(await basket.getByRole('button',{name:/^生成这/}).count(),0);
  for(const viewport of [{width:1280,height:800},{width:1440,height:900}]) {await page.setViewportSize(viewport);for(const surface of [bar,basket]){const box=await surface.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);}}
- await basket.getByRole('button',{name:'复制任务',exact:true}).click();const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.match(copied,/新增客户.*添加客户/);assert.match(copied,/保持图标和点击行为/);assert.match(copied,/只调整这个区域的间距/);assert.equal(generated,undefined);
- saveFails=true;await basket.getByRole('button',{name:'保存为接力任务',exact:true}).click();await basket.getByText('保存失败，修改清单仍在；可以复制任务交给 AI。',{exact:true}).waitFor();assert.equal(await page.locator('#first').innerText(),'添加客户');
- saveFails=false;await basket.getByRole('button',{name:'保存为接力任务',exact:true}).click();await page.getByRole('region',{name:'设计任务',exact:true}).waitFor();assert.equal(posted.targets.length,2);assert.match(posted.prompt,/新增客户.*添加客户/);assert.equal(generated,undefined);await page.getByRole('button',{name:'关闭设计任务',exact:true}).click();
+ saveFails=false;await basket.getByRole('button',{name:'交给外部 AI',exact:true}).click();await basket.getByText(/^已复制，并存入历史/).waitFor();assert.equal(await page.getByRole('region',{name:'设计任务',exact:true}).count(),0);assert.equal(posted.targets.length,2);assert.match(posted.prompt,/新增客户.*添加客户/);assert.equal(generated,undefined);await basket.getByRole('button',{name:'关闭修改清单',exact:true}).click();
  // Automatic execution keeps source validation and never silently expands the basket to the page.
- configured=true;await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'使用模型生成候选',exact:true}).click();
+ configured=true;
  const auto=bar.getByRole('button',{name:'生成候选',exact:true});await page.waitForFunction(()=>document.querySelector('.di-design-send')?.getAttribute('title')?.includes('清单包含其他对象'));assert.ok(await auto.isDisabled());
  await bar.getByRole('button',{name:'本次修改 · 2 处',exact:true}).click();await basket.getByRole('button',{name:/移除 .* annotation:intent/}).last().click();await basket.getByRole('button',{name:/移除 .* component-text/}).click();assert.equal(await page.locator('#first').innerText(),'新增客户');
  await basket.getByRole('button',{name:'关闭修改清单',exact:true}).click();
@@ -247,7 +262,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await page.keyboard.press('Escape');await page.getByRole('button',{name:'打开 AI 设计'}).click();
  // Table content can be inspected without inheriting the enclosing source binding.
  const customer=page.getByText('青禾商贸',{exact:true});
- await bar.getByRole('button',{name:'整页修改',exact:true}).click();
+ await bar.getByRole('button', { name: '更多操作', exact: true }).click(); await bar.getByRole('button', { name: '整页修改…', exact: true }).click();
  await input.fill('整页保留配色');
  await customer.click();
  await page.getByRole('button',{name:'已选中 客户表格，打开属性面板'}).waitFor();

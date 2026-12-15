@@ -19,6 +19,7 @@
 | C 模型工程协议 | 服务端密钥、非流式兼容协议、120 秒上限、格式检查、最多两次修正、取消、同源会话门禁通过夹具验证 | `generation-provider.test.mjs`、`generation-api.test.mjs` |
 | D 工程矩阵 | 两种模式各四项，共 8/8，实际 Chromium、真实组件 / 类型检查、应用后构建和源码恢复 | `evidence/generation-v1/engineering/report.json` |
 | D 真实模型 | 2026-12-15 第二轮：两种模式 **8/8 应用**，撤销 2/2；补测取消、冲突通过，重启恢复有一项状态标注不准（见下） | `evidence/generation-v1/real-model/round-2*/report.json`；首轮 0/4 见 `round-1/` |
+| 选区归属分级 | 2026-12-15 固定响应夹具：页面文件计数、配置结构拒绝、越界拒绝、受影响页面类型检查失败、未确认拒绝应用、确认后应用与撤销通过；界面提示、确认勾选与交接来源说明通过。**未用真实模型、未在真实宿主共享文件验收** | `generation-engine.test.mjs`、`generation-ownership.test.mjs`、`generation-ownership-ui.test.mjs` |
 | 人工视觉满意度 | **待用户确认** | 保留前后原生截图，不由模型判断 |
 
 阶段 A 任务 `ef884832-ca71-476c-a449-6a73ba6f0fca` 在副本把主按钮改为“添加客户”，图标 / 配色 / 点击新增能力保留。after 原生截图保存为 `accepted.png`，没有回写到已确认的旧任务附件；旧面板显示 after 附件缺失是正确状态。状态筛选本轮未重新验收，第一轮证据保持独立。

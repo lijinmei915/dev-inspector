@@ -1,14 +1,17 @@
 import { ModelConnectionSettings } from './ModelConnectionSettings';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Ellipsis, Hand, History, LoaderCircle, MousePointer2, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronLeft, ChevronRight, Ellipsis, Hand, LoaderCircle, Maximize2, Minimize2, MousePointer2, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { SelectionChip } from './SelectionChip';
 import type { SelectionChipModel } from './SelectionChip';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useDevInspectorConfig } from './DevInspectorProvider';
-import { generationRequest, resolveGenerationSelection, prepareGenerationTargets, uniqueDraftElement } from './generation-client';
+import { generationRequest, resolveGenerationSelection, prepareGenerationTargets, uniqueDraftElement, externalSourceFor, externalSourceText, sharedTargetOf } from './generation-client';
 import { submitDesignTask } from './design-tasks';
 import type { DraftTargetInfo, LocalDraftEntry } from './drafts';
 import type { GenerationCapabilities, GenerationSelection, GenerationTaskView, GenerationTargetResult } from './generation-client';
+const PROMPT_LIMIT = 10000;
+const PROMPT_LIMIT_WARN = 9000;
+const PROMPT_MAX_LINES = 6;
 
 export type DesignSession = {
   drafts: LocalDraftEntry[];
@@ -45,11 +48,11 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
 }) {
   const { tokens } = useDevInspectorConfig();
   const [initialForm] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('di-generation-form') || '{}') as { systemId?: string; prompt?: string; action?: string; keepColors?: boolean }; }
+    try { return JSON.parse(sessionStorage.getItem('di-generation-form') || '{}') as { systemId?: string; prompt?: string }; }
     catch { return {}; }
   });
   const [open, setOpen] = useState(() => sessionStorage.getItem('di-generation-details-open') === '1');
-  const [menu, setMenu] = useState<'more' | null>(null);
+  const [menu, setMenu] = useState<'more' | 'system' | null>(null);
   const [offscreen, setOffscreen] = useState(false);
   const [popoverSide, setPopoverSide] = useState<'above' | 'below'>('above');
   const [detailMode, setDetailMode] = useState<'result' | 'settings'>('result');
@@ -61,12 +64,13 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const [taskId, setTaskId] = useState(() => sessionStorage.getItem('di-generation-task') || '');
   const [systemId, setSystemId] = useState(initialForm.systemId || 'none');
   const [standalonePrompt, setStandalonePrompt] = useState(initialForm.prompt || '');
-  const [action, setAction] = useState(initialForm.action || 'modify');
+  // Generation modes are no longer user-selectable; modify covers page and object edits.
+  const [action, setAction] = useState('modify');
   const [scope, setScope] = useState('page');
-  const [keepColors, setKeepColors] = useState(initialForm.keepColors ?? true);
+  // Colours are kept by default; a failed colour check offers a rerun that allows changes.
+  const keepColors = true;
   const [selection, setSelection] = useState<GenerationSelection | null>(null);
   const [view, setView] = useState<'current' | 'candidate'>('current');
-  const [delivery, setDelivery] = useState<'external' | 'model'>('model');
   const [basketOpen, setBasketOpen] = useState(false);
   const [handoffMessage, setHandoffMessage] = useState('');
   const [reviewedSignature, setReviewedSignature] = useState('');
@@ -79,7 +83,6 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const draftSession = designSession && view === 'current' ? designSession : undefined;
   const prompt = draftSession ? draftSession.drafts.find(entry => entry.key === draftSession.target.key)?.changes.find(change => change.prop === 'annotation:intent')?.val || '' : standalonePrompt;
   const setPrompt = (value: string) => draftSession ? draftSession.onPrompt(draftSession.target.key === 'page' && capabilities ? { ...draftSession.target, selector: capabilities.target.rootSelector } : draftSession.target, value) : setStandalonePrompt(value);
-  const manual = !!designSession && delivery === 'external' && view === 'current';
   const draftCount = designSession?.drafts.reduce((total, entry) => total + entry.changes.length, 0) || 0;
   const standalonePageAction = draftSession?.drafts.length === 1 && draftSession.drafts[0].key === 'page' && action !== 'modify';
   const batchActive = !!capabilities?.batch && !!draftSession && draftCount > 0 && !standalonePageAction;
@@ -90,21 +93,44 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const [connectionError, setConnectionError] = useState('');
   const [errorDetail, setErrorDetail] = useState('');
   const [reconnecting, setReconnecting] = useState(false);
+  const [retryFailed, setRetryFailed] = useState(false);
+  /** Task id whose shared-file impact the user confirmed; any new candidate needs a new confirmation. */
+  const [impactConfirmed, setImpactConfirmed] = useState('');
   const iframe = useRef<HTMLIFrameElement>(null); const latestElement = useRef<Element | undefined>(undefined);
   const submitting = useRef(false);
   const toolbar = useRef<HTMLElement>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  // Switching between menu views remounts the popover; restore focus once it renders.
+  const menuFocus = useRef('');
+  useEffect(() => {
+    if (!menuFocus.current) return;
+    toolbar.current?.querySelector<HTMLButtonElement>(menuFocus.current)?.focus();
+    menuFocus.current = '';
+  }, [menu]);
   const openTrigger = useRef<HTMLButtonElement>(null);
-  const pagePromptTrigger = useRef<HTMLButtonElement>(null);
   const promptInput = useRef<HTMLTextAreaElement>(null);
-  const showPrompt = !designSession || !!selected || pagePromptOpen || view === 'candidate';
+  const [promptLayout, setPromptLayout] = useState({ multiline: false, overflowing: false, lines: 1 });
+  const [promptExpanded, setPromptExpanded] = useState(false);
+  const multilineSince = useRef(0);
+  // No selection and no page draft: the toolbar rests as a compact pill.
+  const showPrompt = !designSession || !!selected || pagePromptOpen || view === 'candidate' || !!prompt.trim();
   useLayoutEffect(() => {
     const input = promptInput.current;
     if (!input) return;
     const resize = () => {
       input.style.height = '0px';
       const line = parseFloat(getComputedStyle(input).lineHeight);
-      input.style.height = `${Math.min(input.scrollHeight, line * 3 + 8)}px`;
+      const full = input.scrollHeight;
+      const cap = line * PROMPT_MAX_LINES + 8;
+      input.style.height = `${Math.min(full, promptExpanded ? Math.max(cap, window.innerHeight * 0.5) : cap)}px`;
+      const value = input.value;
+      // Hysteresis: the wider two-row layout must not flip back to one row while typing.
+      let multiline = value.includes('\n') || full > line * 1.5 + 8;
+      if (multiline && !multilineSince.current) multilineSince.current = value.length;
+      if (!value || (!value.includes('\n') && value.length < multilineSince.current * 0.7)) { multiline = false; multilineSince.current = 0; }
+      else if (multilineSince.current) multiline = true;
+      const next = { multiline, overflowing: full > cap + 1, lines: Math.max(1, Math.round((full - 8) / line)) };
+      setPromptLayout(prev => prev.multiline === next.multiline && prev.overflowing === next.overflowing && prev.lines === next.lines ? prev : next);
     };
     resize();
     let width = input.clientWidth;
@@ -113,7 +139,8 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     });
     observer.observe(input);
     return () => observer.disconnect();
-  }, [prompt, editing, showPrompt]);
+  }, [prompt, editing, showPrompt, promptExpanded]);
+  useEffect(() => { if (!prompt) setPromptExpanded(false); }, [prompt]);
   const pendingTask = submittedTask && (tasks.find(item => item.id === submittedTask.id) || submittedTask);
   const task = tasks.find(item => item.id === taskId) || (pendingTask?.id === taskId ? pendingTask : tasks[0]);
   const busyTask = tasks.find(entry => busyStatuses.includes(entry.status)) || (pendingTask && busyStatuses.includes(pendingTask.status) ? pendingTask : null);
@@ -149,15 +176,26 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     : action === 'append' && scope !== 'selection' ? '局部补充需要先选择容器'
     : automaticDraftConflict ? '清单包含其他对象或设计库改动，请交给外部 AI，或先移除其他改动'
     : !prompt.trim() && !draftCount ? '请先描述想要的页面或修改' : '';
-  const sendDisabledReason = manual ? savingTask ? '正在保存任务' : busy ? '请等待当前自动任务结束' : !draftCount ? '请先描述修改，或调整属性' : '' : automaticDisabledReason;
+  const promptLimit = prompt.length >= PROMPT_LIMIT ? 'full' : prompt.length >= PROMPT_LIMIT_WARN ? 'near' : undefined;
+  const sendDisabledReason = promptLimit === 'full' ? `已达 ${PROMPT_LIMIT.toLocaleString()} 字上限，删减后再发送` : automaticDisabledReason;
   const canGenerate = !sendDisabledReason;
+  const canHandoff = !!designSession && view === 'current' && draftCount > 0 && !busy;
+  // Model can't take this round: offer the external route next to the reason.
+  const handoffHint = !canHandoff || connectionError ? '' : capabilities && !capabilities.configured ? '模型未配置。' : automaticDraftConflict ? '清单包含其他对象或设计库改动，模型无法生成。' : '';
+  const colorCheckFailed = !!task?.request.keepColors && ['review', 'failed'].includes(task.status) && task.checks.some(check => check.name === '保持配色' && check.status === 'failed');
   const canApply = !busy && task?.status === 'review' && !!task.checks.length && task.checks.every(check => !check.required || check.status === 'passed');
   const actionNames: Record<string, string> = { modify: '修改设计', append: '局部补充', generate: '从空白生成', regenerate: '整页重生成' };
   const nativeLabels: Record<string, string> = { main: '页面容器', section: '页面区块', div: '容器', span: '文字', p: '段落', button: '按钮', h1: '标题', h2: '标题', h3: '标题' };
   const hasHostSelection = designSession && selected && view === 'current';
+  const systems = (capabilities?.systems || [{ id: 'none', label: '不选设计系统' }]).map(system => system.id === 'none' ? { ...system, label: '不选' } : system);
+  const systemLabel = systems.find(system => system.id === systemId)?.label || systemId;
   const scopeLabel = hasHostSelection ? designSession.target.targetLabel : scope === 'page' ? '当前整页' : staleSelection ? '选区已过期，请重新选择' : selection ? nativeLabels[selection.label] || selection.label : '暂不支持该选区';
   const contextLabel = `${action !== 'modify' ? `${actionNames[action]} · ` : ''}${scopeLabel}${view === 'candidate' && task?.status === 'review' ? ' · 基于候选' : ''}`;
   const selectionNeedsHandoff = !!hasHostSelection && !!capabilities && scope === 'selection' && !selection;
+  const externalSource = selectionNeedsHandoff && selected ? externalSourceFor(selected, capabilities!.index) : undefined;
+  const sharedSelection = view === 'current' ? sharedTargetOf(selection, capabilities?.index) : undefined;
+  const impactCheck = task?.shared ? task.checks.find(check => check.name === '受影响页面类型检查') : undefined;
+  const canApplyTask = canApply && (!task?.shared || impactConfirmed === task.id);
   const showScope = (!hasHostSelection && scope === 'selection') || action !== 'modify' || (view === 'candidate' && task?.status === 'review');
   const anchor = view === 'current' ? selected : undefined;
   const adjusting = designSession?.adjusting;
@@ -252,7 +290,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       panel.removeAttribute('data-behind-properties');
     };
   }, [anchor, editing, adjusting]);
-  const statusLabel = manual ? '' : connectionError ? '服务连接失败，请重试' : error || (!capabilities ? '正在读取项目…' : !capabilities.configured ? '模型待配置 · 打开设置' : staleSelection ? '页面版本已变化，请重新选择元素' : scope === 'selection' && !selection ? '该对象无法可靠定位源码，请重新选择支持的区域' : action === 'append' && scope !== 'selection' ? '局部补充需要先选择容器' : task && (busyStatuses.includes(task.status) || task.status === 'review') ? statusNames[task.status] : '');
+  const statusLabel = connectionError ? (connectionError.includes('仅允许当前本地宿主访问') ? '服务拒绝当前地址 · 请用 127.0.0.1 打开' : retryFailed ? '重试未成功 · 请确认本地服务已启动' : '服务连接失败') : error || (!capabilities ? '正在读取项目…' : !capabilities.configured ? '模型待配置 · 打开设置' : staleSelection ? '页面版本已变化，请重新选择元素' : scope === 'selection' && !selection ? '该对象无法可靠定位源码，请重新选择支持的区域' : action === 'append' && scope !== 'selection' ? '局部补充需要先选择容器' : task && (busyStatuses.includes(task.status) || task.status === 'review') ? statusNames[task.status] : '');
   const validPreview = task?.previewUrl && new URL(task.previewUrl).hostname === '127.0.0.1' && new URL(task.previewUrl).origin !== location.origin;
   const typography = tokens.inspectorTypography;
   const style = { fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight,
@@ -261,7 +299,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   function showDetails(settings = false) { designSession?.onHideAdjust(); setBasketOpen(false); setMenu(null); setHistoryOpen(false); setDetailMode(settings ? 'settings' : 'result'); toggle(true); }
   function openRecord(entry: GenerationTaskView) {
     latestElement.current = undefined; onClearSelection(); setSelection(null); setScope('page'); setView('current'); setSelectPreview(false);
-    setDelivery('model'); setTaskId(entry.id); showDetails();
+    setTaskId(entry.id); showDetails();
   }
   function historyStatus(entry: GenerationTaskView) {
     if (entry.status === 'applied') return entry.appliedRevision && entry.appliedRevision === capabilities?.baseRevision ? '当前已应用' : '曾应用';
@@ -279,17 +317,11 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     latestElement.current = undefined; onClearSelection(); setSelection(null); setScope('page'); setView('candidate'); setSelectPreview(false);
     setSystemId(task.request.systemId); setAction('modify'); setStandalonePrompt(''); setCandidateTargetKey(''); toggle(false);
   }
-  function changeAction(value: string) {
-    setAction(value); setMenu(null);
-    if (['generate', 'regenerate'].includes(value)) {
-      latestElement.current = undefined; onClearSelection(); setScope('page'); setSelection(null);
-    }
-  }
   function clearSelection() {
     setCandidateTargetKey('');
     latestElement.current = undefined; onClearSelection(); setScope('page'); setSelection(null); previewSelect(false); setMenu(null);
-    if (designSession) setPagePromptOpen(true);
-    requestAnimationFrame(() => (promptInput.current || pagePromptTrigger.current)?.focus());
+    setPagePromptOpen(false);
+    requestAnimationFrame(() => (promptInput.current || menuTrigger.current)?.focus({ preventScroll: true }));
   }
   useEffect(() => {
     if (!designSession?.adjusting) return;
@@ -311,14 +343,14 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   async function retryConnection() {
     if (reconnecting) return;
     setReconnecting(true);
-    try { await load(); setConnectionError(''); }
-    catch (reason) { setConnectionError(String(reason)); }
+    try { await load(); setConnectionError(''); setRetryFailed(false); }
+    catch (reason) { setConnectionError(String(reason)); setRetryFailed(true); }
     finally { setReconnecting(false); }
   }
   useEffect(() => {
     let active = true; let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
-      try { const [caps, entries] = await Promise.all([generationRequest(endpoint, 'capabilities'), generationRequest(endpoint, 'tasks')]); if (active) { setCapabilities(caps); setTasks(entries); setConnectionError(''); } }
+      try { const [caps, entries] = await Promise.all([generationRequest(endpoint, 'capabilities'), generationRequest(endpoint, 'tasks')]); if (active) { setCapabilities(caps); setTasks(entries); setConnectionError(''); setRetryFailed(false); } }
       catch (reason) { if (active) setConnectionError(String(reason)); }
       if (active) timer = setTimeout(refresh, 2000);
     }; void refresh(); return () => { active = false; clearTimeout(timer); };
@@ -327,7 +359,8 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     if (!selected) {
       if (latestElement.current) {
         latestElement.current = undefined; setSelection(null); setScope('page'); setView('current');
-        if (designSession && editing && !browsing) setPagePromptOpen(true);
+        // The removed chip or prompt took focus with it; keep keyboard focus inside the toolbar.
+        if (designSession && editing) requestAnimationFrame(() => { if (!toolbar.current?.contains(document.activeElement)) (promptInput.current || menuTrigger.current)?.focus({ preventScroll: true }); });
       }
       return;
     }
@@ -358,7 +391,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     }; window.addEventListener('message', receive); return () => window.removeEventListener('message', receive);
   }, [task?.id, task?.previewUrl, validPreview, task?.candidateIndex]);
   useEffect(() => { sessionStorage.setItem('di-generation-task', taskId); }, [taskId]);
-  useEffect(() => { sessionStorage.setItem('di-generation-form', JSON.stringify({ systemId, prompt: designSession ? standalonePrompt : prompt, action, keepColors })); }, [systemId, prompt, action, keepColors]);
+  useEffect(() => { sessionStorage.setItem('di-generation-form', JSON.stringify({ systemId, prompt: designSession ? standalonePrompt : prompt })); }, [systemId, prompt]);
   useEffect(() => {
     if (task && ['failed', 'cancelled', 'applied', 'reverted'].includes(task.status)) { setView('current'); setSelection(null); setScope('page'); }
   }, [task?.id, task?.status]);
@@ -371,7 +404,9 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   async function operate(operation: string, targetId = task?.id) {
     if (!capabilities || working) return; setWorking(true); setError(''); setErrorDetail('');
     try {
-      const result = await generationRequest(endpoint, operation === 'connect' ? operation : `tasks/${targetId}/${operation}`, capabilities.token, {});
+      const target = tasks.find(entry => entry.id === targetId);
+      const payload = operation === 'apply' && target?.shared ? { confirmedImpact: impactConfirmed === targetId } : {};
+      const result = await generationRequest(endpoint, operation === 'connect' ? operation : `tasks/${targetId}/${operation}`, capabilities.token, payload);
       if (operation === 'undo' && targetId) setTaskId(targetId);
       if (result.error) { setError(readableError(result.error)); setErrorDetail(String(result.error)); }
       if (operation === 'connect') setError('连接成功；真实生成仍需按验收用例验证。');
@@ -452,7 +487,13 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   }, [editing]);
   function composeTask() {
     if (!designSession) return prompt;
-    return [designSession.format(designSession.drafts), '',
+    // Name where each externally owned object must be changed; undeclared sources are not guessed.
+    const external = capabilities ? designSession.drafts.flatMap(entry => {
+      const element = entry.key === 'page' ? null : uniqueDraftElement(entry.selector);
+      const source = element ? externalSourceFor(element, capabilities.index) : undefined;
+      return source && !resolveGenerationSelection(element!, capabilities.index, capabilities.target.rootSelector) ? [`来源说明：${entry.targetLabel} 来自${externalSourceText(source)}，需在该处修改，不要改当前页面源码。`] : [];
+    }) : [];
+    return [designSession.format(designSession.drafts), ...(external.length ? ['', ...external] : []), '',
       `本轮方式：${actionNames[action]}`,
       `本轮设计系统：${capabilities?.systems.find(system => system.id === systemId)?.label || (systemId === 'none' ? '不选设计系统，沿用宿主约定' : systemId)}`,
       keepColors ? '保持配色，除非本清单明确要求修改颜色。' : '允许按本清单调整配色。',
@@ -461,22 +502,35 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       '当前页面可能包含临时预览，提交任务不等于已经修改源码。执行后须回传检查与差异，供人工验收。',
     ].join('\n');
   }
+  const handoffButton = <button type="button" disabled={savingTask} title={designSession?.taskEndpoint ? '复制任务文字，并存入历史等待回传' : '复制任务文字'} onClick={() => void handoff()}>{savingTask ? '复制中…' : '交给外部 AI'}</button>;
+  // Any change to the round makes the last copy stale.
+  useEffect(() => { setHandoffMessage(''); }, [draftSignature]);
   function showBasket() { designSession?.onHideAdjust(); setBasketOpen(true); setHandoffMessage(''); setHistoryOpen(false); setMenu(null); toggle(false); }
   useEffect(() => { if (designSession?.reviewRequest) showBasket(); }, [designSession?.reviewRequest]);
-  async function handoff(save: boolean) {
+  /** One step: copy the task text, and when a task service exists also save it for relay and later return. */
+  async function handoff() {
     if (!designSession || !draftCount || savingRef.current) return;
     savingRef.current = true; setSavingTask(true); setHandoffMessage('');
     const text = composeTask();
+    // Copy first, while the click still counts as a user gesture.
+    const copied = await navigator.clipboard.writeText(text).then(() => true, () => false);
     try {
-      if (save && designSession.taskEndpoint) {
-        await submitDesignTask(designSession.taskEndpoint, text, designSession.drafts);
-        setBasketOpen(false);
-      } else {
-        await navigator.clipboard.writeText(text);
-        setHandoffMessage('任务已复制，请粘贴给你的 AI 编程工具；尚未执行。');
-      }
-    } catch { setHandoffMessage(save ? '保存失败，修改清单仍在；可以复制任务交给 AI。' : '复制未完成，请展开任务文字手动复制。'); }
+      if (designSession.taskEndpoint) {
+        // Save quietly: the result is reported in place, the relay panel stays closed.
+        await submitDesignTask(designSession.taskEndpoint, text, designSession.drafts, { open: false });
+        setHandoffMessage(copied ? '已复制，并存入历史的“外部 AI 任务与回传”；尚未执行。' : '已存入历史，复制未完成，请展开任务文字手动复制。');
+      } else setHandoffMessage(copied ? '已复制，请粘贴给你的 AI 编程工具；尚未执行。' : '复制未完成，请展开任务文字手动复制。');
+    } catch { setHandoffMessage(copied ? '已复制；存入历史失败，暂时无法回传。' : '复制和保存都未完成，请展开任务文字手动复制。'); }
     finally { savingRef.current = false; setSavingTask(false); }
+  }
+  async function rerunAllowingColors() {
+    if (!capabilities || !task || submitting.current) return;
+    submitting.current = true; setWorking(true); setError(''); setErrorDetail('');
+    try {
+      const created = await generationRequest(endpoint, 'tasks', capabilities.token, { ...task.request, keepColors: false, baseRevision: capabilities.baseRevision });
+      setTaskId(created.id); setTasks(prev => [created, ...prev]); setSubmittedTask(created);
+    } catch (reason) { setError(readableError(reason)); setErrorDetail(String(reason)); }
+    finally { submitting.current = false; setWorking(false); }
   }
   function collapseToolbar() {
     onEditingChange(false);
@@ -487,7 +541,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     if (pendingTask) {
       openRecord(pendingTask);
     } else {
-      requestAnimationFrame(() => (promptInput.current || pagePromptTrigger.current)?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => (promptInput.current || menuTrigger.current)?.focus({ preventScroll: true }));
     }
   }
   function submitPrompt() {
@@ -495,8 +549,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       if (!busy) setError(sendDisabledReason);
       return;
     }
-    if (manual) showBasket();
-    else void generate();
+    void generate();
   }
   function handlePromptKey(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -507,12 +560,20 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     event.stopPropagation();
-    if (menu || historyOpen) {
+    if (promptExpanded) {
+      setPromptExpanded(false);
+    } else if (menu === 'system') {
+      setMenu('more');
+      menuFocus.current = '.di-design-menu-system';
+    } else if (menu || historyOpen) {
       setMenu(null);
       setHistoryOpen(false);
       menuTrigger.current?.focus();
     } else if (selected || scope === 'selection') {
       clearSelection();
+    } else if (designSession && pagePromptOpen && view === 'current' && !prompt.trim()) {
+      setPagePromptOpen(false);
+      requestAnimationFrame(() => menuTrigger.current?.focus({ preventScroll: true }));
     } else {
       collapseToolbar();
     }
@@ -526,7 +587,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       AI
       {ballStatus && !busyTask && <span className="di-design-ready" aria-hidden="true" />}
     </button>}
-    {editing && <section ref={toolbar} className={`di-panel di-design-toolbar${anchor ? ' di-design-toolbar--anchored' : ''}${!showPrompt ? ' di-design-toolbar--idle' : ''}`} style={style} aria-label="悬浮设计工具条"
+    {editing && <section ref={toolbar} className={`di-panel di-design-toolbar${anchor ? ' di-design-toolbar--anchored' : ''}${!showPrompt ? ' di-design-toolbar--idle' : ''}${showPrompt && promptLayout.multiline ? ' di-design-toolbar--multiline' : ''}${showPrompt && (promptLayout.overflowing || promptExpanded) ? ' di-design-toolbar--overflowing' : ''}`} style={style} data-limit={showPrompt ? promptLimit : undefined} aria-label="悬浮设计工具条"
       onKeyDown={handleToolbarEscape}>
       <div className="di-design-toolbar-row" role="toolbar" aria-label="页面设计工具">
         {onToggleBrowsing && <button type="button" className="di-design-icon-btn di-design-browse" aria-pressed={browsing}
@@ -541,59 +602,65 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
           {!hasHostSelection && scope === 'selection' && <button type="button" className="di-head-icon-btn di-design-clear-selection" title="清除选区，返回整页" aria-label="清除选区，返回整页" disabled={busy} onClick={clearSelection}><X size={13} strokeWidth={2.2} aria-hidden="true" /></button>}
         </div>}
         {showPrompt ? <div className="di-design-composer">
-          <textarea ref={promptInput} rows={1} className="di-design-prompt" aria-label="描述设计修改" aria-description={`当前范围：${contextLabel}。回车发送，Shift 加回车换行。`} value={prompt} maxLength={10000} disabled={busy}
-            onChange={event => { setPrompt(event.currentTarget.value); setError(''); }} onKeyDown={handlePromptKey}
+          <textarea ref={promptInput} rows={1} className="di-design-prompt" aria-label="描述设计修改" aria-description={`当前范围：${contextLabel}。回车发送，Shift 加回车换行。`} value={prompt} maxLength={PROMPT_LIMIT} disabled={busy}
+            onChange={event => { setPrompt(event.currentTarget.value); setError(''); if (designSession && !selected) setPagePromptOpen(true); }} onKeyDown={handlePromptKey}
+            onBlur={event => { if (designSession && pagePromptOpen && !selected && view === 'current' && !prompt.trim() && !toolbar.current?.contains(event.relatedTarget as Node | null)) setPagePromptOpen(false); }}
             placeholder={hasHostSelection ? '描述修改…' : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
+          {(promptLayout.overflowing || promptExpanded) && <button type="button" className="di-design-expand"
+            title={promptExpanded ? '收起输入框（Esc）' : '展开输入框'} aria-label={promptExpanded ? '收起输入框' : '展开输入框'} aria-expanded={promptExpanded}
+            onClick={() => { setPromptExpanded(!promptExpanded); promptInput.current?.focus({ preventScroll: true }); }}>
+            {promptExpanded ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+          </button>}
         </div> : null}
+        {showPrompt && promptLayout.multiline && <span className="di-design-prompt-meta" aria-live={promptLimit ? 'polite' : undefined}>
+          {promptLimit === 'full' ? `已达上限 ${PROMPT_LIMIT.toLocaleString()}` : promptLimit === 'near' ? `${prompt.length.toLocaleString()} / ${PROMPT_LIMIT.toLocaleString()}` : promptLayout.overflowing ? `${promptLayout.lines} 行` : 'Shift + 回车换行'}
+        </span>}
         {!showPrompt && <>
-          <span className="di-design-idle-hint" title={browsing ? undefined : '单击选中对象，双击选择内部元素'}>{browsing ? '正在浏览页面' : '点选页面元素'}</span>
-          <button ref={pagePromptTrigger} type="button" disabled={busy} onClick={() => {
-            setPagePromptOpen(true);
-            requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
-          }}>整页修改</button>
+          {undoTask && !draftCount ? <span className="di-design-applied" role="status">已应用 ·<button type="button" disabled={busy} aria-label="撤销本次应用" onClick={() => void operate('undo', undoTask.id)}>撤销</button></span>
+            : <span className={`di-design-idle-hint${browsing ? '' : ' di-design-idle-hint--picking'}`} title={browsing ? '浏览页面，点选已暂停' : '单击选中对象，双击选择内部元素，Esc 退出'}>{browsing ? '浏览中' : '点选中'}</span>}
+          {designSession && draftCount > 0 && <button type="button" className="di-design-idle-count" title="查看本次修改" aria-label={`本次修改 ${designSession.drafts.length} 处，打开清单`} onClick={showBasket}>· {designSession.drafts.length} 处</button>}
         </>}
-        
-        {designSession && draftCount > 0 && <button type="button" className="di-design-history" onClick={showBasket}>本次修改 · {designSession.drafts.length} 处</button>}
+        {showPrompt && designSession && draftCount > 0 && <button type="button" className="di-design-history" onClick={showBasket}>本次修改 · {designSession.drafts.length} 处</button>}
         {hasHostSelection && designSession?.selection && <button type="button" className="di-design-icon-btn di-design-properties"
           title="属性" aria-label={`已选中 ${designSession.selection.chip.name}，打开属性面板`} aria-expanded={designSession.selection.propertiesOpen}
           aria-description="双击页面上的内容可选择内部元素" disabled={busy} onClick={designSession.selection.onProperties}>
           <SlidersHorizontal size={16} aria-hidden="true" />
         </button>}
         <div className="di-design-more">
-          <button type="button" className="di-head-icon-btn" title="更多操作" aria-label="更多操作" aria-expanded={menu === 'more'} onClick={event => { menuTrigger.current = event.currentTarget; setHistoryOpen(false); if (menu !== 'more') { designSession?.onHideAdjust(); setBasketOpen(false); toggle(false); } setMenu(menu === 'more' ? null : 'more'); }}><Ellipsis size={16} aria-hidden="true" /></button>
+          <button ref={menuTrigger} type="button" className={`di-head-icon-btn${connectionError ? ' di-design-more--alert' : ''}`} title={connectionError ? '更多操作 · 服务连接失败' : '更多操作'} aria-label="更多操作" aria-description={connectionError ? '服务连接失败' : undefined} aria-expanded={!!menu} onClick={event => { menuTrigger.current = event.currentTarget; setHistoryOpen(false); if (!menu) { designSession?.onHideAdjust(); setBasketOpen(false); toggle(false); } setMenu(menu ? null : 'more'); }}><Ellipsis size={16} aria-hidden="true" /></button>
           {menu === 'more' && <div className="di-design-popover" role="group" aria-label="更多设计操作">
-            {hasHostSelection && <button type="button" disabled={busy} onClick={clearSelection}>清除选区，返回整页</button>}
-            <button type="button" onClick={() => { designSession?.onHideAdjust(); setBasketOpen(false); setMenu(null); toggle(false); setHistoryOpen(true); }}><History size={14} aria-hidden="true" />历史</button>
-            {statusLabel && <div className="di-design-toolbar-note" role="status" aria-live="polite">{statusLabel}</div>}
-            {connectionError && <button type="button" disabled={reconnecting} onClick={() => void retryConnection()}>{reconnecting ? '连接中…' : '重试连接'}</button>}
+            {connectionError ? <div className="di-design-menu-status" role="status" aria-live="polite"><span>{statusLabel}</span><button type="button" disabled={reconnecting} onClick={() => void retryConnection()}>{reconnecting ? '连接中…' : '重试'}</button></div>
+              : capabilities && !capabilities.configured ? <div className="di-design-toolbar-note" role="status" aria-live="polite"><span>模型待配置</span><button type="button" onClick={() => showDetails(true)}>配置</button></div>
+              : statusLabel && <div className="di-design-toolbar-note" role="status" aria-live="polite">{statusLabel}</div>}
+            {!showPrompt && <button type="button" disabled={busy} onClick={() => {
+              setMenu(null); setPagePromptOpen(true);
+              requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
+            }}>整页修改…</button>}
+            <button type="button" onClick={() => { designSession?.onHideAdjust(); setBasketOpen(false); setMenu(null); toggle(false); setHistoryOpen(true); }}>历史</button>
             <div className="di-design-menu-divider" />
-            {designSession && <>
-              <span className="di-design-menu-label">执行方式</span>
-              <button type="button" disabled={busy || view === 'candidate'} aria-pressed={delivery === 'external'} onClick={() => { setDelivery('external'); setMenu(null); }}>交给外部 AI{delivery === 'external' && <Check size={14} />}</button>
-              <button type="button" disabled={busy} aria-pressed={delivery === 'model'} onClick={() => { setDelivery('model'); setMenu(null); }}>使用模型生成候选{delivery === 'model' && <Check size={14} />}</button>
-              <div className="di-design-menu-divider" />
-            </>}
-            <span className="di-design-menu-label">设计系统</span>
-            <select aria-label="工具条设计系统" title="设计系统" value={systemId} disabled={busy} onChange={event => setSystemId(event.currentTarget.value)}>{(capabilities?.systems || [{ id: 'none', label: '不选设计系统' }]).map(system => <option key={system.id} value={system.id}>{system.label}</option>)}</select>
-            <div className="di-design-menu-divider" />
-            <span className="di-design-menu-label">生成方式</span>
-            {Object.entries(actionNames).map(([value, label]) => <button key={value} type="button" aria-pressed={action === value} disabled={busy} onClick={() => changeAction(value)}>{label}{action === value && <Check size={14} aria-hidden="true" />}</button>)}
-            <div className="di-design-menu-divider" />
-            <span className="di-design-menu-label">配色</span>
-            <button type="button" aria-pressed={!keepColors} disabled={busy} onClick={() => setKeepColors(!keepColors)}>允许调整配色{!keepColors && <Check size={14} aria-hidden="true" />}</button>
-            <div className="di-design-menu-divider" />
-            <button type="button" disabled={busy || !undoTask} onClick={() => { setMenu(null); void operate('undo', undoTask?.id); }}>撤销本次应用</button>
+            <button type="button" className="di-design-menu-system" disabled={busy} aria-haspopup="true" onClick={() => { setMenu('system'); menuFocus.current = '.di-design-popover [aria-pressed="true"]'; }}>
+              设计系统<span className="di-design-menu-value">{systemLabel}<ChevronRight size={14} aria-hidden="true" /></span>
+            </button>
             <button type="button" onClick={() => showDetails(true)}>模型设置</button>
-            <button type="button" onClick={collapseToolbar}>收起工具条</button>
+          </div>}
+          {menu === 'system' && <div className="di-design-popover" role="group" aria-label="设计系统">
+            <button type="button" className="di-design-menu-back" onClick={() => { setMenu('more'); menuFocus.current = '.di-design-menu-system'; }}><ChevronLeft size={14} aria-hidden="true" />设计系统</button>
+            <div className="di-design-menu-divider" />
+            {systems.map(system => <button key={system.id} type="button" aria-pressed={systemId === system.id} disabled={busy} onClick={() => { setSystemId(system.id); setMenu('more'); menuFocus.current = '.di-design-menu-system'; }}>{system.label}{systemId === system.id && <Check size={14} aria-hidden="true" />}</button>)}
           </div>}
         </div>
-        {showPrompt && <button type="button" className="di-design-send" title={sendDisabledReason || (manual ? '整理修改，交给 AI' : batchActive ? `生成这 ${objectCount} 处修改` : '回车发送')}
-            aria-label={manual ? '整理修改，交给 AI' : '生成候选'} aria-description={sendDisabledReason || undefined} aria-keyshortcuts="Enter"
+        {showPrompt && <button type="button" className="di-design-send" title={sendDisabledReason || (batchActive ? `生成这 ${objectCount} 处修改` : '回车发送')}
+            aria-label="生成候选" aria-description={sendDisabledReason || undefined} aria-keyshortcuts="Enter"
             aria-busy={busy || savingTask} disabled={!canGenerate} onClick={submitPrompt}>
             {busy || savingTask ? <LoaderCircle className="di-design-send-spinner" size={14} aria-hidden="true" /> : <ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" />}
           </button>}
       </div>
-      {selectionNeedsHandoff && <p className="di-design-context di-design-selection-note" role="status">无法定位该对象的独立源码。仍可记录要求，交给外部 AI。</p>}
+      {selectionNeedsHandoff && <p className="di-design-context di-design-selection-note" role="status"><span>{externalSource ? `该对象来自${externalSourceText(externalSource)}，仍可记录要求，交给外部 AI。` : '无法定位该对象的独立源码。仍可记录要求，交给外部 AI。'}</span>{canHandoff && !handoffMessage && handoffButton}</p>}
+      {sharedSelection && !selectionNeedsHandoff && <p className="di-design-context di-design-selection-note" role="status"><span>共享对象，来自 {sharedSelection.file}，会影响 {sharedSelection.affectedPages.length} 个页面文件；生成后需检查并确认影响面。</span></p>}
+      {handoffMessage && !basketOpen && <p className="di-design-context di-design-handoff-note" role="status"><span>{handoffMessage}</span></p>}
+      {!selectionNeedsHandoff && handoffHint && !handoffMessage && <p className="di-design-context di-design-handoff-note" role="status"><span>{handoffHint}</span>
+        {capabilities && !capabilities.configured && <button type="button" onClick={() => showDetails(true)}>配置模型</button>}
+        {handoffButton}</p>}
       {retargetKey && <p className="di-design-context" role="status">请点选要重新绑定的对象。<button type="button" onClick={() => setRetargetKey('')}>取消重新定位</button></p>}
       {batch && (batch.issues.length > 0 || batch.overlaps.length > 0 && !reviewedOverlaps) && <button type="button" className="di-design-batch-warning" onClick={showBasket}>本次清单有待处理项 · 查看</button>}
       {error && <p className="di-design-context" role="alert">{error}</p>}
@@ -617,7 +684,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     {editing && basketOpen && designSession && <section className="di-panel di-design-basket" style={style} aria-label="本次修改清单">
       <div className="di-head"><strong>本次修改 · {designSession.drafts.length} 处</strong><button type="button" className="di-head-icon-btn" aria-label="关闭修改清单" onClick={() => setBasketOpen(false)}><X size={15} /></button></div>
       <div className="di-design-basket-body">
-        <p className="di-task-muted">{manual ? '属性调整和口述已按对象整理，可复制或保存给外部 AI。' : '以下要求将一起生成一个候选页面，整组应用和撤销。'}</p>
+        <p className="di-task-muted">{canGenerate ? '以下要求将一起生成一个候选页面，整组应用和撤销。' : '模型暂时无法生成本清单，可以交给外部 AI。'}</p>
         {!draftCount && <p>还没有修改。选中对象后描述要求，或打开“调整”。</p>}
         {designSession.drafts.map(entry => <div className="di-design-draft" key={entry.key}>
           <strong>{entry.targetLabel} · {entry.scopeLabel}</strong>
@@ -635,12 +702,13 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
           <label><input type="checkbox" checked={reviewedOverlaps} disabled={busy} onChange={event => setReviewedSignature(event.currentTarget.checked ? draftSignature : '')} />已核对重叠范围要求，无冲突</label>
           <p className="di-task-muted">有矛盾时请先修改或移除要求；相反的明确属性值不能通过勾选跳过。</p>
         </div>}
-        {!manual && <div className="di-task-actions"><button type="button" className="di-btn-save" disabled={!canGenerate} onClick={() => void generate()}>生成这 {designSession.drafts.length} 处修改</button></div>}
+        <div className="di-task-actions">
+          {canGenerate && <button type="button" className="di-btn-save" onClick={() => void generate()}>生成这 {designSession.drafts.length} 处修改</button>}
+          <button type="button" className={canGenerate ? 'di-btn-cancel' : 'di-btn-save'} disabled={!draftCount || savingTask || busy} onClick={() => void handoff()}>{savingTask ? '保存中…' : '交给外部 AI'}</button>
+        </div>
         <details><summary>任务文字</summary><pre>{composeTask()}</pre></details>
         <p role="status">{handoffMessage}</p>
-        <div className="di-task-actions"><button type="button" className={manual ? 'di-btn-save' : 'di-btn-cancel'} disabled={!draftCount || savingTask || busy} onClick={() => void handoff(false)}>复制任务</button>
-        {designSession.taskEndpoint && <button type="button" className="di-btn-cancel" disabled={!draftCount || savingTask || busy} onClick={() => void handoff(true)}>{savingTask ? '保存中…' : '保存为接力任务'}</button>}</div>
-        <p className="di-task-muted">保存后由外部 AI 读取、执行并回传；这里不会自动启动外部工具。</p>
+        <p className="di-task-muted">{designSession.taskEndpoint ? '交给外部 AI 会复制任务并存入历史，由外部 AI 读取、执行并回传；这里不会自动启动外部工具。' : '交给外部 AI 会复制任务文字，粘贴给你的 AI 编程工具执行。'}</p>
       </div>
     </section>}
     {editing && open && detailMode === 'settings' && <section className="di-panel di-generation-model-settings" style={style} aria-label="AI 设计设置">
@@ -648,8 +716,8 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       <div className="di-generation-settings-body">
         <p>{capabilities?.configured ? `当前模型：${capabilities.model}` : '模型待配置'}</p>
         <ModelConnectionSettings endpoint={endpoint} token={capabilities?.token} disabled={busy}
-          onSaved={() => { setDelivery('model'); void retryConnection(); }} />
-        {(error || connectionError) && <p role="status">{connectionError ? '服务连接失败，请重试' : error}</p>}
+          onSaved={() => void retryConnection()} />
+        {(error || connectionError) && <p role="status">{connectionError ? (statusLabel === '服务连接失败' ? '服务连接失败，请重试' : statusLabel) : error}</p>}
         {connectionError && <button type="button" className="di-btn-cancel" disabled={reconnecting} onClick={() => void retryConnection()}>{reconnecting ? '连接中…' : '重试连接'}</button>}
         <details className="di-generation-diagnostics"><summary>诊断信息</summary><pre>{[...new Set([connectionError, errorDetail].filter(Boolean))].join('\n') || '暂无错误记录'}</pre></details>
       </div>
@@ -664,12 +732,23 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
             <p>{task.request.prompt}</p>
             {task.attempts.some(attempt => attempt.summary) && <p className="di-task-muted">{task.attempts.filter(attempt => attempt.summary).slice(-1)[0]?.summary}</p>}
             <p className="di-task-muted">{task.adapter ? `${task.adapter.label} · ${task.adapter.revision}` : '未选择设计系统'} · {task.model}</p>
+            {task.shared && <section className="di-design-target-results di-design-impact" aria-label="共享改动影响面">
+              <h3>影响面 · {task.shared.affectedPages.length} 个页面文件</h3>
+              <p className="di-task-muted">共享文件 <code>{task.shared.file}</code>（{task.shared.mode === 'config' ? '配置模式，只改数据项' : '组件模式'}）</p>
+              <p role="status">{busyStatuses.includes(task.status) ? '受影响页面类型检查进行中…'
+                : !impactCheck ? '受影响页面类型检查未执行，不能应用。'
+                : impactCheck.status === 'passed' ? '受影响页面类型检查已通过。'
+                : impactCheck.detail}</p>
+              {!!task.shared.affectedPages.length && <details><summary>受影响页面文件</summary><ul>{task.shared.affectedPages.map(page => <li key={page}><code>{page}</code></li>)}</ul></details>}
+              {task.status === 'review' && <label className="di-generation-checkbox"><input type="checkbox" checked={impactConfirmed === task.id} disabled={!canApply} onChange={event => setImpactConfirmed(event.currentTarget.checked ? task.id : '')} />已确认这 {task.shared.affectedPages.length} 个页面文件都会改变</label>}
+            </section>}
             {task.error && <><p role="alert">{readableError(task.error)}</p><details><summary>诊断信息</summary><pre>{task.error}</pre></details></>}
             <div className="di-task-actions">
               {task.status === 'review' && <>
-                <button type="button" className="di-btn-cancel" disabled={!canApply} onClick={() => void operate('apply')}>应用到源码并复测</button>
-                <button type="button" className="di-btn-cancel" disabled={!canApply} onClick={continueCandidate}>继续修改此候选</button>
+                <button type="button" className="di-btn-cancel" disabled={!canApplyTask} title={canApply && !canApplyTask ? '请先确认共享改动的影响面' : undefined} onClick={() => void operate('apply')}>应用到源码并复测</button>
+                {!task.shared && <button type="button" className="di-btn-cancel" disabled={!canApply} onClick={continueCandidate}>继续修改此候选</button>}
               </>}
+              {colorCheckFailed && <button type="button" className="di-btn-cancel" disabled={busy || task.request.baseRevision !== capabilities?.baseRevision} title={task.request.baseRevision !== capabilities?.baseRevision ? '源码已变化，请重新发起修改' : undefined} onClick={() => void rerunAllowingColors()}>允许调整配色并重新生成</button>}
               {task.status === 'applied' && <button type="button" className="di-btn-cancel" disabled={!canUndoTask} onClick={() => void operate('undo')}>撤销本次应用</button>}
               {busyStatuses.includes(task.status) && <button type="button" className="di-btn-cancel" disabled={working || task.status === 'applying'} onClick={() => void operate('cancel')}>取消生成</button>}
               {['review', 'applied'].includes(task.status) && <button type="button" className="di-btn-cancel" disabled={busy} onClick={() => void operate('preview')}>恢复候选预览</button>}
@@ -684,7 +763,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
                 <strong>{result.label} · {result.status === 'passed' ? '已核对' : result.status === 'failed' ? '未完成' : '待你确认'}</strong>
                 <div className="di-task-actions">
                   <button type="button" aria-label={`定位候选 ${result.label}`} disabled={busy || !canLocateResult(result)} onClick={() => locateCandidate(result, false)}>定位</button>
-                  {task.status === 'review' && <button type="button" aria-label={`继续修改 ${result.label}`} disabled={!canApply || !canLocateResult(result)} onClick={() => locateCandidate(result, true)}>继续修改这一处</button>}
+                  {task.status === 'review' && !task.shared && <button type="button" aria-label={`继续修改 ${result.label}`} disabled={!canApply || !canLocateResult(result)} onClick={() => locateCandidate(result, true)}>继续修改这一处</button>}
                 </div>
                 <ul>{result.checks.map((check, index) => <li key={index}><span>{check.label}：{check.expected} · {check.status === 'passed' ? '已核对' : check.status === 'failed' ? '未完成' : '待你确认'}{check.actual !== undefined && `（实际：${check.actual}）`}{check.detail && ` · ${check.detail}`}</span></li>)}</ul>
               </div>)}

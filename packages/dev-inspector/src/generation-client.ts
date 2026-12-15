@@ -9,14 +9,20 @@ export type GenerationIndex = {
   revision: string;
   nodes: { id: string; component: string; selector: string; label: string }[];
   bindings: { id: string; nodeId: string | null; selector: string; label: string; reason: string }[];
+  /** Project-owned files used by many pages; writable after the impact is checked and confirmed. */
+  shared?: GenerationSharedTarget[];
+  /** Host-declared sources the generator cannot write; only described in the handoff. */
+  external?: GenerationExternalSource[];
 };
+export type GenerationSharedTarget = { id: string; nodeId: string; label: string; selector: string; file: string; mode: 'config' | 'component'; affectedPages: string[] };
+export type GenerationExternalSource = { selector: string; label?: string; kind: 'package' | 'repository' | 'api'; where: string };
 export type GenerationCapabilities = {
   protocolVersion: 2; batch?: boolean; configured: boolean; model: string; token: string; baseRevision: string;
   target: { id: string; label: string; rootSelector: string }; systems: { id: string; label: string; revision?: string }[]; index: GenerationIndex;
 };
 export type GenerationTaskView = {
   schemaVersion: 2; id: string; createdAt: string; status: string; model: string; error?: string; previewUrl?: string;
-  request: { prompt: string; scope: string; systemId: string; action: string; selection?: GenerationSelection; targets?: GenerationTarget[] }; adapter: { label: string; revision: string } | null;
+  request: { prompt: string; scope: string; systemId: string; action: string; selection?: GenerationSelection; targets?: GenerationTarget[]; keepColors?: boolean; baseRevision?: string; reviewedOverlaps?: boolean; parentTaskId?: string }; adapter: { label: string; revision: string } | null;
   checks: { name: string; status: string; required: boolean; detail: string }[];
   appliedChecks?: GenerationTaskView['checks']; before: Record<string, string | null>; after?: Record<string, string | null>;
   attempts: { summary?: string }[]; screenshots?: Record<string, string>; candidateIndex?: GenerationIndex;
@@ -24,6 +30,7 @@ export type GenerationTaskView = {
   targets?: GenerationTarget[];
   candidateTargets?: GenerationTarget[];
   targetResults?: GenerationTargetResult[];
+  shared?: { id: string; label: string; file: string; mode: 'config' | 'component'; affectedPages: string[] };
 };
 export async function generationRequest(endpoint: string, route: string, token?: string, payload?: unknown) {
   const url = new URL(endpoint, location.href);
@@ -42,10 +49,27 @@ export function resolveGenerationSelection(element: Element, index: GenerationIn
     return { nodeId: binding.nodeId, selector: binding.selector, revision: index.revision, label: binding.label };
   }
   const native = index.nodes.find(item => element.getAttribute('data-di-source') === item.id);
-  if (!native || element.getAttribute('data-di-source-revision') !== index.revision) return null;
-  if (document.querySelectorAll(native.selector).length !== 1 || !element.matches(native.selector)) return null;
-  return { nodeId: native.id, revision: index.revision, selector: native.selector, label: native.label };
+  if (native && element.getAttribute('data-di-source-revision') === index.revision) {
+    if (document.querySelectorAll(native.selector).length !== 1 || !element.matches(native.selector)) return null;
+    return { nodeId: native.id, revision: index.revision, selector: native.selector, label: native.label };
+  }
+  // Not in the page file: a declared shared object (layout, menu config) covers the whole declared area.
+  const shared = sharedTargetFor(element, index);
+  if (shared && document.querySelectorAll(shared.selector).length === 1) return { nodeId: shared.nodeId, revision: index.revision, selector: shared.selector, label: shared.label };
+  return null;
 }
+function closestMatch<T extends { selector: string }>(element: Element, items: T[] | undefined) {
+  for (const item of items || []) { try { if (element.closest(item.selector)) return item; } catch { /* invalid host selector */ } }
+  return undefined;
+}
+export function sharedTargetFor(element: Element, index: GenerationIndex) { return closestMatch(element, index.shared); }
+export function sharedTargetOf(selection: GenerationSelection | null | undefined, index: GenerationIndex | undefined) {
+  return selection ? index?.shared?.find(item => item.nodeId === selection.nodeId) : undefined;
+}
+/** Only host declarations count; an undeclared outside source stays “cannot locate source”. */
+export function externalSourceFor(element: Element, index: GenerationIndex) { return closestMatch(element, index.external); }
+export const externalKindNames: Record<GenerationExternalSource['kind'], string> = { package: '依赖包', repository: '外部仓库', api: '后端接口' };
+export function externalSourceText(source: GenerationExternalSource) { return `${externalKindNames[source.kind]} ${source.where}`; }
 
 export function uniqueDraftElement(selector: string): Element | null {
   try {
@@ -77,6 +101,9 @@ export function prepareGenerationTargets(entries: LocalDraftEntry[], capabilitie
     targets.push({ key: entry.key, label: entry.targetLabel, scope: page ? 'page' : 'selection', ...(selection ? { selection } : {}), changes: entry.changes });
     elements.set(entry.key, element);
   }
+  // A shared file affects other pages; it is generated, checked and confirmed on its own.
+  if (targets.length > 1) for (const target of targets) if (target.selection?.nodeId.startsWith('shared:'))
+    issues.push({ key: target.key, message: `${target.label}：共享对象会影响其他页面，需要单独生成，请先移除清单中的其他对象。` });
   for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
     const a = targets[i], b = targets[j], ae = elements.get(a.key)!, be = elements.get(b.key)!;
     if (a.scope === 'page' || b.scope === 'page' || ae.contains(be) || be.contains(ae) || a.selection?.nodeId === b.selection?.nodeId) {

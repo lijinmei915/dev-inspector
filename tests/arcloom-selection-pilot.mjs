@@ -26,7 +26,7 @@ try {
   const search = page.getByPlaceholder('搜索示例客户', { exact: true });
 
   console.log('Verifying the primary button and page draft');
-  await toolbar.getByRole('button', { name: '整页修改', exact: true }).click();
+  await toolbar.getByRole('button', { name: '更多操作', exact: true }).click(); await toolbar.getByRole('button', { name: '整页修改…', exact: true }).click();
   await prompt.fill('整页保留配色');
   await create.click();
   await label('新增客户按钮').waitFor();

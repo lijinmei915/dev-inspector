@@ -6,6 +6,8 @@ export type SelectionChipLevel = { el: Element; name: string; size: string };
 export type SelectionChipModel = {
   name: string;
   recordOnly: boolean;
+  /** Source is a project-shared file (layout, menu config): editable after its impact is confirmed. */
+  shared?: boolean;
   /** Ancestors from the outermost object down to the current selection (inclusive). */
   levels: SelectionChipLevel[];
   disabled?: boolean;
@@ -20,7 +22,7 @@ export function SelectionChip({ model, offscreen, side }: { model: SelectionChip
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const { name, recordOnly, levels, disabled, onSelect, onClear, onPreview, onLocate } = model;
+  const { name, recordOnly, shared, levels, disabled, onSelect, onClear, onPreview, onLocate } = model;
   const parent = levels.length > 1 ? levels[levels.length - 2] : null;
   const current = levels[levels.length - 1]?.el;
 
@@ -74,11 +76,12 @@ export function SelectionChip({ model, offscreen, side }: { model: SelectionChip
 
   return <div className="di-design-chip" data-record-only={recordOnly || undefined} onKeyDown={handleMenuKey}>
     <button ref={trigger} type="button" className="di-design-chip__name" disabled={disabled}
-      title={recordOnly ? `${name} · 仅记录，不能自动生成` : `${name} · 选择层级`}
-      aria-label={`选区层级：${name}${recordOnly ? '（仅记录）' : ''}`} aria-haspopup="menu" aria-expanded={open}
+      title={recordOnly ? `${name} · 仅记录，不能自动生成` : shared ? `${name} · 共享对象，改动会影响其他页面` : `${name} · 选择层级`}
+      aria-label={`选区层级：${name}${recordOnly ? '（仅记录）' : shared ? '（共享）' : ''}`} aria-haspopup="menu" aria-expanded={open}
       onClick={() => (open ? close(false) : setOpen(true))}>
       <span>{name}</span>
       {recordOnly && <span className="di-design-chip__tag">仅记录</span>}
+      {!recordOnly && shared && <span className="di-design-chip__tag" data-kind="shared">共享</span>}
       {open ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
     </button>
     <button type="button" className="di-design-chip__clear" title="清除选区，返回整页（Esc）" aria-label="清除选区，返回整页" disabled={disabled} onClick={onClear}>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import http from 'node:http';
 import {createServer} from 'vite';
 import {loadGeneration} from './helpers/load-generation.mjs';
 const {createDevInspectorGenerationPlugin}=await loadGeneration('plugin');
@@ -15,6 +16,8 @@ test('generation API: same-origin nonce, limits, explicit pending configuration 
  const base=`http://127.0.0.1:${server.httpServer.address().port}`;
  const get=await fetch(`${base}/__dev/generation/capabilities`);assert.equal(get.status,200);const caps=await get.json();assert.equal(caps.configured,false);assert.equal(caps.protocolVersion,2);assert.equal(caps.token.length,64);
  assert.equal((await fetch(`${base}/__dev/generation/capabilities`,{headers:{Origin:'http://127.0.0.1:9999'}})).status,403);
+ const port=server.httpServer.address().port;const withHost=(host,origin)=>new Promise((resolve,reject)=>{http.get({host:'127.0.0.1',port,path:'/__dev/generation/capabilities',headers:{Host:host,...(origin?{Origin:origin}:{})}},res=>{res.resume();resolve(res.statusCode)}).on('error',reject)});
+ assert.equal(await withHost(`localhost:${port}`),200);assert.equal(await withHost(`localhost:${port}`,`http://localhost:${port}`),200);assert.equal(await withHost(`localhost:${port}`,`http://127.0.0.1:${port}`),403);assert.equal(await withHost(`192.168.1.2:${port}`),403);
  const send=(body,headers={})=>fetch(`${base}/__dev/generation/tasks`,{method:'POST',headers:{'Content-Type':'application/json',...headers},body});
  assert.equal((await send('{}')).status,403);
  const headers={'X-Dev-Inspector-Token':caps.token};

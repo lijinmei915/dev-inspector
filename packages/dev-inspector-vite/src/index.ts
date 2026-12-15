@@ -5,7 +5,7 @@ import os from 'node:os';
 import { createDevInspectorGenerationPlugin } from './generation/plugin';
 import type { GenerationOptions } from './generation/types';
 export { createDevInspectorGenerationPlugin } from './generation/plugin';
-export type { GenerationOptions, GenerationCheck, SourceBinding, DesignSystemAdapter } from './generation/types';
+export type { GenerationOptions, GenerationCheck, SourceBinding, DesignSystemAdapter, SharedTarget, ExternalSource } from './generation/types';
 
 type StyleIntentEntry = {
   id: string;

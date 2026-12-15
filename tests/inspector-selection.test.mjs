@@ -43,12 +43,11 @@ test('selection overlay, blank-click fallback, hover label, parent shortcut and 
  assert.equal(sendLook.radius,'50%');assert.ok(sendLook.width<=32);
  assert.equal(await bar.getByRole('button',{name:'已选中 主操作，打开属性面板'}).evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
 
- // Blank space never selects html/body/#app: it returns to whole-page mode.
+ // Blank space never selects html/body/#app: it returns to the whole-page pill.
  await page.mouse.click(1250,700);
  await chip.waitFor({state:'hidden'});
  assert.equal(await page.evaluate(()=>document.querySelectorAll('html.di-selected,body.di-selected,#app.di-selected').length),0);
- assert.match(await input.getAttribute('aria-description'),/当前范围：当前整页/);
- await page.waitForFunction(()=>document.activeElement?.classList.contains('di-design-prompt'));
+ assert.equal(await input.count(),0);assert.equal(await bar.getByText('点选中',{exact:true}).count(),1);
 
  // Double-click drills into a cell; record-only objects get a dashed frame and tag.
  await page.getByText('青禾商贸',{exact:true}).dblclick();await label('客户名称').waitFor();
@@ -85,7 +84,7 @@ test('selection overlay, blank-click fallback, hover label, parent shortcut and 
  await openLevels();await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});await label('第 1 行').waitFor();
  await chip.getByRole('button',{name:'清除选区，返回整页',exact:true}).click();
  await chip.waitFor({state:'hidden'});
- await page.waitForFunction(()=>document.activeElement?.classList.contains('di-design-prompt'));
+ await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='更多操作');
 
  // Host overflow cannot clip the frame: the second column extends past #clip.
  await page.getByText('合作中',{exact:true}).dblclick();await label('状态').waitFor();

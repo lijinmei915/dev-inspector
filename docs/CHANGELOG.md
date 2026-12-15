@@ -15,6 +15,24 @@
 
 ---
 
+## 2026-12-15：选区源码归属分级
+
+- 改动：生成服务新增宿主声明的 `sharedTargets`、`externalSources`、`pageDirectories`；写入白名单扩展到已声明共享文件，共享候选只返回 `shared` 内容，按 `config` / `component` 模式检查，并新增必需的受影响页面类型检查；应用共享候选需显式确认影响面。前端选区识别共享对象与已声明外部来源，芯片、提示、候选详情和交接文本随之变化。
+- 影响：capabilities 协议增加 `index.shared`、`index.external` 和 `bindings[].ownership`（新增字段，旧宿主不受影响）；apply 接口接受请求体；对外导出 `SharedTarget`、`ExternalSource` 类型。
+- 相关文件：`packages/dev-inspector-vite/src/generation/{types,ownership,engine,preview,provider,plugin}.ts`、`packages/dev-inspector-vite/src/index.ts`、`packages/dev-inspector/src/{generation-client.ts,GenerationWorkbench.tsx,SelectionChip.tsx,DevInspector.tsx}`、`packages/dev-inspector/src/styles/generation.css`、`docs/product/SOURCE_OWNERSHIP.md`。
+
+## 2026-12-15：工具条“更多”菜单精简
+
+- 改动：生成方式与执行方式从界面移除（前端固定 `modify`，服务端协议不变）；配色开关改为“保持配色”失败后的重新生成入口；“交给外部 AI”合并复制与保存，成为清单动作并在模型受阻时出现；设计系统改为二级菜单；撤销移到胶囊临时提示。
+- 影响：交互规格更多菜单、执行方式、配色相关条目；工具条与批量工具条浏览器用例。
+- 相关文件：`packages/dev-inspector/src/GenerationWorkbench.tsx`、`packages/dev-inspector/src/generation-client.ts`、`packages/dev-inspector/src/styles/generation.css`、`docs/product/INTERACTION_SPEC.md`、`tests/generation-toolbar.test.mjs`、`tests/generation-batch-toolbar.test.mjs`。
+
+## 2026-12-15：Inspector 局部主题与工具条长文本
+
+- 改动：主题 JSON 支持 `themes.<name>`（仅覆盖已存在 token，按 scope 生成作用域块），首个为工具条深色主题；新增 `--di-color-{border,ring}-focus`、`--di-color-text-{warning,danger}`、`--di-color-{border,ring}-danger`。工具条输入增加两段式、6 行上限、展开、字数提醒与上限禁发。
+- 影响：工具条及其内部弹层 / 历史面板为深色，修改清单等独立面板不变；发送禁用原因新增“已达 10000 字上限”。
+- 相关文件：`tokens/inspector-theme.json`、`scripts/build-inspector-theme.mjs`、`styles/{theme,generation}.css`、`GenerationWorkbench.tsx`、`tests/generation-toolbar.test.mjs`。
+
 ## 2026-12-15：选区覆盖层与工具条范围芯片
 
 - 改动：选中 / 悬停框从宿主元素 outline 改为独立覆盖层 `SelectionOverlay`（名牌、层级预览框、视口夹取）；AI 设计模式移除选中标签，新增 `SelectionChip` 放进工具条，`DesignSession.selection` 传入层级、清除、属性入口；`getSelectionLevels` 合并匿名容器；工具条改为单框图标按钮与圆形发送，跟随摆放改为避开对象、名牌、行和同行控件，无空位或对象出屏时停靠底部。

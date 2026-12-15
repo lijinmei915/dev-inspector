@@ -599,6 +599,125 @@
     "--di-style-hint-max-width": {
       "value": "320px",
       "usage": "页面属性提示标签的最大宽度"
+    },
+    "--di-color-border-focus": {
+      "value": "#7c3aed",
+      "usage": "输入聚焦时的外框"
+    },
+    "--di-color-ring-focus": {
+      "value": "rgba(124,58,237,0.16)",
+      "usage": "输入聚焦时的外圈光晕"
+    },
+    "--di-color-text-warning": {
+      "value": "#d97706",
+      "usage": "接近上限等提醒文字"
+    },
+    "--di-color-text-danger": {
+      "value": "#dc2626",
+      "usage": "已达上限等错误文字"
+    },
+    "--di-color-border-danger": {
+      "value": "#dc2626",
+      "usage": "错误状态外框"
+    },
+    "--di-color-ring-danger": {
+      "value": "rgba(220,38,38,0.14)",
+      "usage": "错误状态外圈光晕"
+    }
+  },
+  "themes": {
+    "dark": {
+      "scope": "toolbar",
+      "usage": "悬浮设计工具条深色主题；只覆盖工具条及其内部弹层",
+      "tokens": {
+        "--di-color-surface-raised": {
+          "value": "#17171c"
+        },
+        "--di-color-surface-floating": {
+          "value": "#1d1d23"
+        },
+        "--di-color-surface-control": {
+          "value": "#1d1d23"
+        },
+        "--di-color-surface-subtle": {
+          "value": "rgba(255,255,255,0.06)"
+        },
+        "--di-color-surface-accent": {
+          "value": "rgba(139,92,246,0.16)"
+        },
+        "--di-color-border-default": {
+          "value": "rgba(255,255,255,0.08)"
+        },
+        "--di-color-border-subtle": {
+          "value": "rgba(255,255,255,0.06)"
+        },
+        "--di-color-divider-subtle": {
+          "value": "rgba(255,255,255,0.06)"
+        },
+        "--di-color-border-accent": {
+          "value": "rgba(167,139,250,0.4)"
+        },
+        "--di-color-text-primary": {
+          "value": "#ececf1"
+        },
+        "--di-color-text-label": {
+          "value": "#d4d4dc"
+        },
+        "--di-color-text-body": {
+          "value": "#a1a1ad"
+        },
+        "--di-color-text-secondary": {
+          "value": "#8a8a96"
+        },
+        "--di-color-text-muted": {
+          "value": "#6b6b78"
+        },
+        "--di-color-text-disabled": {
+          "value": "#4e4e58"
+        },
+        "--di-color-accent": {
+          "value": "#a78bfa"
+        },
+        "--di-color-accent-alpha-008": {
+          "value": "rgba(139,92,246,0.14)"
+        },
+        "--di-color-accent-subtle": {
+          "value": "rgba(139,92,246,0.2)"
+        },
+        "--di-color-action-subtle": {
+          "value": "rgba(139,92,246,0.1)"
+        },
+        "--di-color-action-primary": {
+          "value": "#8b5cf6"
+        },
+        "--di-color-action-primary-hover": {
+          "value": "#7c3aed"
+        },
+        "--di-color-action-primary-active": {
+          "value": "#6d28d9"
+        },
+        "--di-color-border-focus": {
+          "value": "rgba(167,139,250,0.55)"
+        },
+        "--di-color-ring-focus": {
+          "value": "rgba(139,92,246,0.16)"
+        },
+        "--di-color-text-warning": {
+          "value": "#e0a84a"
+        },
+        "--di-color-text-danger": {
+          "value": "#f07171"
+        },
+        "--di-color-border-danger": {
+          "value": "rgba(240,113,113,0.55)"
+        },
+        "--di-color-ring-danger": {
+          "value": "rgba(240,113,113,0.14)"
+        },
+        "--di-shadow-panel": {
+          "value": "0 12px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3)"
+        }
+      }
     }
   }
 }

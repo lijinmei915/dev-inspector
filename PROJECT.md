@@ -30,6 +30,7 @@
 
 - 统一设计入口：已启用生成的宿主共用选区、属性改动与口述清单，属性面板按需展开；默认发送到模型生成候选，沿用独立检查、候选预览与受保护应用；更多中可选复制 / 保存任务交给外部 AI。模型设置复用 OmniDesk 独立 React 字段，服务端沿用现有 Chat Completions 客户端，私有连接配置即时生效；人工回传与自动证据分开。前端以悬浮设计工具条为主、右侧预览与记录按需打开，内部为 `GenerationWorkbench.tsx` / `generation-client.ts`；服务端 `packages/dev-inspector-vite/src/generation/` 分管源码索引、模型协议、候选预览、浏览器检查、事务与同源 API。只在宿主显式登记 `generation` 后启用，密钥不进入前端。
 - 多对象生成：同页草稿以对象列表和版本整体提交，`generation/batch.ts` 负责范围冲突、同基线补丁、候选对象身份重映射与续改要求继承；浏览器独立核对逐项结果，整组共享候选、源码应用和撤销事务。
+- 选区归属：`generation/ownership.ts` 统计共享文件的受影响页面文件并按 `config` / `component` 模式检查共享候选；引擎写入白名单只含页面入口、页面样式和宿主声明的共享文件。
 
 
 - 入口层：`packages/dev-inspector/src/index.ts`、`mountDevInspector`、`defineDevInspectorConfig`、`packages/dev-inspector-vite/src/cli.ts` 和 demo Vite 页面。
@@ -67,6 +68,7 @@
 ## 当前进度
 
 - 多对象一次修改已实现：逐个积累、一键整组候选、失效重定位、重叠核对、逐项结果、候选单处续改及整组应用 / 撤销。工程证据与边界见 [多对象验收](tests/batch-design-acceptance.md)；真实模型和人工视觉效果仍单独待验收。
+- 选区源码归属分级首版已实现：页面自有 / 项目共享 / 外部只读，共享改动需受影响页面类型检查与影响面确认。仅固定响应夹具验证，见 [归属分级](docs/product/SOURCE_OWNERSHIP.md)。
 - 单页自动生成工程已实现：两种设计模式、带版本 JSX 定位、隔离预览、独立检查、有限修正、受控应用 / 撤销与持久任务。固定响应工程矩阵 8/8 通过；2026-12-15 真实模型两种模式 8/8 应用、取消 / 冲突 / 重启恢复补测通过；人工视觉确认尚未完成，不能标记整体验收通过。见 `tests/generation-acceptance.md`。
 - 第二轮手动任务在隔离副本完成浏览器提交、刷新恢复、读取 / 回传、反馈重做和人工确认；旧人工任务与新 v2 自动候选独立存储。
 

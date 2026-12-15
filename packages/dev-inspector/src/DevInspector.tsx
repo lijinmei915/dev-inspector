@@ -65,6 +65,8 @@ export default function DevInspector() {
   // Objects without a unique source binding can only carry recorded requirements.
   const isRecordOnly = (el: Element | null | undefined) =>
     Boolean(generationEndpoint && el && generationCaps && !resolveGenerationSelection(el, generationCaps.index, generationCaps.target.rootSelector));
+  const isShared = (el: Element | null | undefined) =>
+    Boolean(generationEndpoint && el && generationCaps && resolveGenerationSelection(el, generationCaps.index, generationCaps.target.rootSelector)?.nodeId.startsWith('shared:'));
   const draftController = useRef<InspectorDraftController>(null);
   const draftTargets = useRef(new WeakMap<Element, Partial<Record<ScopeMode, DraftTargetInfo>>>());
   const getSessionTarget = useCallback((el: Element, targetScope: ScopeMode): DraftTargetInfo => {
@@ -259,6 +261,7 @@ export default function DevInspector() {
   const selectionChip: SelectionChipModel | undefined = generationEndpoint && picking && primaryEl ? {
     name: getSelectionName(primaryEl),
     recordOnly: isRecordOnly(primaryEl),
+    shared: isShared(primaryEl),
     disabled: generationBusy,
     levels: getSelectionLevels(primaryEl).map(el => {
       const rect = el.getBoundingClientRect();

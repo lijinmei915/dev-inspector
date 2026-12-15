@@ -13,21 +13,31 @@ const base=`import {useState} from 'react';
 function Page(){const [label,setLabel]=useState('客户列表');return <main><h1>{label}</h1><button onClick={()=>setLabel('已点击')}>新增客户</button><p>固定说明</p></main>}
 export {Page};`;
 
-async function setup(t,{stylesheet=false}={}) {
+const sharedBase=base.replace("import {useState} from 'react';","import {useState} from 'react';import {Nav} from './nav';").replace('return <main>','return <main><Nav/>');
+const menuSource="export const menu = [{ label: '客户地址', order: 1 }, { label: '联系人', order: 2 }];\n";
+async function setup(t,{stylesheet=false,shared=false}={}) {
   const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'di-gen-engine-')));
   fs.mkdirSync(path.join(root,'src'));fs.symlinkSync(path.join(repo,'node_modules'),path.join(root,'node_modules'),'dir');
   fs.writeFileSync(path.join(root,'package.json'),'{}');
   fs.writeFileSync(path.join(root,'tsconfig.json'),JSON.stringify({compilerOptions:{strict:true,jsx:'react-jsx',moduleResolution:'bundler',module:'ESNext',target:'ES2020',esModuleInterop:true}}));
   fs.writeFileSync(path.join(root,'index.html'),'<div id="root"></div><script type="module" src="/src/main.tsx"></script>');
   fs.writeFileSync(path.join(root,'src/main.tsx'),`${stylesheet?"import './page.css';":''}import {createRoot} from 'react-dom/client';import {Page} from './page';createRoot(document.getElementById('root')!).render(<Page/>);`);
-  const source=path.join(root,'src/page.tsx');fs.writeFileSync(source,base);
+  const source=path.join(root,'src/page.tsx');fs.writeFileSync(source,shared?sharedBase:base);
+  if(shared){
+    fs.writeFileSync(path.join(root,'src/menu.ts'),menuSource);
+    fs.writeFileSync(path.join(root,'src/nav.tsx'),"import {menu} from './menu';\nexport function Nav(){return <nav id=\"nav\">{menu.map(item=><a key={item.label} href=\"#\">{item.label}</a>)}</nav>}\n");
+    fs.mkdirSync(path.join(root,'src/pages'));
+    fs.writeFileSync(path.join(root,'src/pages/customers.tsx'),"import {Nav} from '../nav';\nexport function Customers(){return <Nav/>}\n");
+    fs.writeFileSync(path.join(root,'src/pages/contacts.tsx'),"import {menu} from '../menu';\nexport const firstOrder: string = menu[0].order.toFixed(0);\n");
+    fs.writeFileSync(path.join(root,'src/pages/about.tsx'),"export function About(){return <p>关于</p>}\n");
+  }
   const cssSource=path.join(root,'src/page.css');if(stylesheet)fs.writeFileSync(cssSource,'#root h1 { letter-spacing: 0px; }');
   let respond=()=>({summary:'fixture',code:base.replace("'客户列表'","'客户列表新版'")});let calls=0;let engine;let hostStyle='';
   const model=createServer(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;calls++;const candidate=respond(JSON.parse(body));res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(candidate)},finish_reason:'stop'}]}));});
   await new Promise(resolve=>model.listen(0,'127.0.0.1',resolve));
   const config=()=>({configFile:false,root,cacheDir:path.join(root,'.vite-cache'),logLevel:'silent',esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,fs:{allow:[root,repo]},watch:{ignored:['**/.dev-inspector/**']}}});
   let failBehavior=false;const checkedUrls=[];
-  const options={target:{id:'fixture',label:'fixture',file:'src/page.tsx',...(stylesheet?{styleFile:'src/page.css'}:{}),exportName:'Page',url:'http://127.0.0.1/',rootSelector:'#root'},bindings:[],allowedImports:['react'],previewConfig:config,
+  const options={target:{id:'fixture',label:'fixture',file:'src/page.tsx',...(stylesheet?{styleFile:'src/page.css'}:{}),exportName:'Page',url:'http://127.0.0.1/',rootSelector:'#root'},bindings:[],allowedImports:shared?['react','./nav']:['react'],previewConfig:config,...(shared?{sharedTargets:[{id:'menu',label:'主导航',file:'src/menu.ts',selector:'#nav',mode:'config'}],pageDirectories:['src/pages']}:{}),
     browserChecks:async({url})=>{checkedUrls.push(url);if(failBehavior)return[{name:'fixture behavior',required:true,status:'failed',detail:'故意注入行为失败'}];const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();await page.goto(url,{waitUntil:'networkidle'});await page.getByRole('button',{name:'新增客户',exact:true}).click();assert.match(await page.getByRole('heading',{level:1}).innerText(),/已点击/);return[{name:'实际按钮行为',required:true,status:'passed',detail:'点击按钮后标题更新。'}]}finally{await browser.close()}},
     provider:{baseUrl:`http://127.0.0.1:${model.address().port}/v1`,model:'fixed-response-fixture',apiKey:'not-a-real-key'}};
   engine=createGenerationEngine(root,options);
@@ -175,4 +185,36 @@ test('batch integration: local continuation retains reviewed page styles and unr
  assert.equal(fs.readFileSync(source,'utf8'),base);assert.equal(fs.readFileSync(cssSource,'utf8'),beforeCss);
  const applied=await engine.apply(child.id);assert.equal(applied.status,'applied',applied.error);assert.equal(fs.readFileSync(cssSource,'utf8'),candidateCss);
  assert.equal(engine.undo(child.id).status,'reverted');assert.equal(fs.readFileSync(source,'utf8'),base);assert.equal(fs.readFileSync(cssSource,'utf8'),beforeCss);
+});
+
+test('shared target: impact counted by page files, config shape enforced, impact typecheck and confirmation gate apply', {timeout:240000},async t=>{
+  const fixture=await setup(t,{shared:true}),{engine,root}=fixture;const menuFile=path.join(root,'src/menu.ts');
+  const caps=engine.capabilities();const shared=caps.index.shared[0];
+  assert.deepEqual(shared.affectedPages,['src/pages/contacts.tsx','src/pages/customers.tsx']);assert.equal(shared.nodeId,'shared:menu');assert.equal(shared.file,'src/menu.ts');
+  assert.ok(caps.index.bindings.every(binding=>binding.ownership==='page'));
+  const selection={nodeId:'shared:menu',selector:'#nav',label:'主导航',revision:caps.index.revision};
+  const sharedRequest=()=>request(engine,{scope:'selection',selection,prompt:'客户地址改名为收货地址'});
+  // Mixing a shared object with others is refused before any model call.
+  await assert.rejects(engine.create(request(engine,{targets:[{key:'a',label:'主导航',scope:'selection',selection,changes:[{prop:'annotation:intent',from:'',val:'改名'}]},{key:'page',label:'当前整页',scope:'page',changes:[{prop:'annotation:intent',from:'',val:'改标题'}]}]})),/单独生成/);
+  // Structure change: adding an item is not a data edit.
+  fixture.respond=()=>({summary:'加一项',shared:menuSource.replace("];",", { label: '新增', order: 3 }];")});
+  let task=await finished(engine,(await engine.create(sharedRequest())).id);
+  assert.equal(task.status,'failed');assert.ok(task.attempts.some(attempt=>attempt.checks.some(check=>/配置模式只允许修改已有数据项/.test(check.detail))));assert.equal(fs.readFileSync(menuFile,'utf8'),menuSource);
+  // Literal edit that breaks another page's types: impact typecheck fails and names the page file.
+  fixture.respond=()=>({summary:'改序号',shared:menuSource.replace('order: 1','order: \'1\'')});
+  task=await finished(engine,(await engine.create(sharedRequest())).id);
+  const impact=task.attempts.flatMap(attempt=>attempt.checks).find(check=>check.name==='受影响页面类型检查');
+  assert.equal(task.status,'failed');assert.equal(impact.status,'failed');assert.match(impact.detail,/src\/pages\/contacts\.tsx/);
+  // Valid rename passes, but apply waits for explicit impact confirmation.
+  fixture.respond=body=>{const content=JSON.parse(body.messages[1].content);assert.equal(content.sharedFile.path,'src/menu.ts');assert.match(body.messages[0].content,/2 个页面文件/);return {summary:'改名',shared:menuSource.replace('客户地址','收货地址')}};
+  task=await finished(engine,(await engine.create(sharedRequest())).id);
+  assert.equal(task.status,'review',JSON.stringify({checks:task.checks,error:task.error}));
+  assert.equal(task.checks.find(check=>check.name==='受影响页面类型检查').status,'passed');assert.deepEqual(task.shared.affectedPages,shared.affectedPages);
+  await assert.rejects(engine.apply(task.id,{}),/请先确认影响面/);assert.equal(fs.readFileSync(menuFile,'utf8'),menuSource);
+  const applied=await engine.apply(task.id,{confirmedImpact:true});assert.equal(applied.status,'applied',applied.error);assert.match(fs.readFileSync(menuFile,'utf8'),/收货地址/);
+  engine.undo(task.id);assert.equal(fs.readFileSync(menuFile,'utf8'),menuSource);
+  // A shared candidate may not touch the page file.
+  fixture.respond=()=>({summary:'越界',shared:menuSource.replace('客户地址','收货地址'),code:sharedBase});
+  task=await finished(engine,(await engine.create(sharedRequest())).id);
+  assert.equal(task.status,'failed');assert.ok(task.attempts.some(attempt=>attempt.checks.some(check=>/只能返回 shared/.test(check.detail))));
 });

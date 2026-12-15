@@ -92,7 +92,7 @@ export async function createPreview(options: GenerationOptions, files: Record<st
   return { server: preview, url: `http://127.0.0.1:${address.port}${new URL(options.target.url, 'http://localhost').pathname}` };
 }
 
-export async function typecheckFiles(root: string, files: Record<string, string | null>, options: GenerationOptions) {
+export async function typecheckFiles(root: string, files: Record<string, string | null>, options: GenerationOptions, impact?: { pages: string[] }) {
   const ts = (await import('typescript')).default;
   const configFile = ts.findConfigFile(root, ts.sys.fileExists, 'tsconfig.json');
   const config = configFile ? ts.readConfigFile(configFile, ts.sys.readFile).config : {};
@@ -102,8 +102,18 @@ export async function typecheckFiles(root: string, files: Record<string, string 
   const oldRead = host.readFile.bind(host); const oldExists = host.fileExists.bind(host);
   host.readFile = file => Object.prototype.hasOwnProperty.call(files, path.resolve(file)) ? files[path.resolve(file)] ?? undefined : oldRead(file);
   host.fileExists = file => Object.prototype.hasOwnProperty.call(files, path.resolve(file)) ? files[path.resolve(file)] !== null : oldExists(file);
-  const program = ts.createProgram(Object.keys(files).filter(file => /\.tsx?$/.test(file)), compilerOptions, host);
-  const diagnostics = ts.getPreEmitDiagnostics(program);
+  const pages = impact?.pages.map(page => path.resolve(root, page)) || [];
+  const program = ts.createProgram([...Object.keys(files).filter(file => /\.tsx?$/.test(file)), ...pages], compilerOptions, host);
+  // Impact mode reports each affected page file on its own; the shared candidate itself is checked first.
+  const diagnostics = impact ? [...new Set(pages)].flatMap(page => { const source = program.getSourceFile(page); return source ? [...program.getSyntacticDiagnostics(source), ...program.getSemanticDiagnostics(source)] : []; }) : ts.getPreEmitDiagnostics(program);
+  if (impact) {
+    const failed = [...new Set(diagnostics.map(item => item.file ? path.relative(root, item.file.fileName) : ''))].filter(Boolean);
+    const first = diagnostics[0];
+    return { name: '受影响页面类型检查', required: true, status: !pages.length ? 'not_run' : diagnostics.length ? 'failed' : 'passed',
+      detail: !pages.length ? '未能统计受影响页面文件（宿主未登记页面目录，或没有页面引用该共享文件），不能应用。'
+        : diagnostics.length ? `未通过 ${failed.length} / ${pages.length} 个页面文件：${failed.join('、')}\n首条错误：${first.file ? path.relative(root, first.file.fileName) : ''}: ${ts.flattenDiagnosticMessageText(first.messageText, '\n')}`
+        : `${pages.length} 个受影响页面文件全部通过：${impact.pages.join('、')}` } as GenerationCheck;
+  }
   const details = diagnostics.slice(0, 20).map(item => `${item.file ? path.relative(root, item.file.fileName) : ''}: ${ts.flattenDiagnosticMessageText(item.messageText, '\n')}`).join('\n');
   return { name: '候选 TypeScript 检查', required: true, status: diagnostics.length ? 'failed' : 'passed', detail: details || '独立编译候选及其真实导入，未写入正式源码。' } as GenerationCheck;
 }

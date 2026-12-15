@@ -50,9 +50,9 @@ export function parseCandidate(output: string): GenerationCandidate {
   const body = output.trim().replace(/^```(?:json)?\s*\n/, '').replace(/\n```$/, '');
   const value = JSON.parse(body);
   if (!value || typeof value !== 'object' || Array.isArray(value) || typeof value.summary !== 'string' || value.summary.length > 4000) throw new Error('候选必须返回含 summary 的 JSON 对象');
-  const allowed = new Set(['summary', 'code', 'css', 'replacement', 'declarations', 'patches']);
+  const allowed = new Set(['summary', 'shared', 'code', 'css', 'replacement', 'declarations', 'patches']);
   if (Object.keys(value).some(key => !allowed.has(key))) throw new Error('模型返回了不支持的字段或文件写入请求');
-  for (const key of ['code', 'css', 'replacement']) if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key].length > 200000)) throw new Error(`候选 ${key} 类型或长度不合法`);
+  for (const key of ['shared', 'code', 'css', 'replacement']) if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key].length > 200000)) throw new Error(`候选 ${key} 类型或长度不合法`);
   if (value.declarations !== undefined && (!value.declarations || typeof value.declarations !== 'object' || Array.isArray(value.declarations)
     || Object.entries(value.declarations).some(([name, code]) => !/^[A-Za-z_$][\w$]*$/.test(name) || typeof code !== 'string' || code.length > 100000))) throw new Error('候选声明补丁不合法');
   if (value.patches !== undefined) {

@@ -42,8 +42,9 @@ export async function taskRequest(endpoint: string, suffix = '', payload?: unkno
   return data;
 }
 
-export async function submitDesignTask(endpoint: string, prompt: string, targets: DesignTaskTarget[]) {
+/** `open: false` saves quietly, without bringing up the relay task panel. */
+export async function submitDesignTask(endpoint: string, prompt: string, targets: DesignTaskTarget[], { open = true } = {}) {
   const task = await taskRequest(endpoint, '', { prompt, targets, page: location.href, baseline: captureTaskPage(targets) });
-  window.dispatchEvent(new CustomEvent('dev-inspector:task-saved', { detail: task.id }));
+  if (open) window.dispatchEvent(new CustomEvent('dev-inspector:task-saved', { detail: task.id }));
   return task as DesignTask;
 }

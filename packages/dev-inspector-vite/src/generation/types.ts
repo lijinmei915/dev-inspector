@@ -10,9 +10,18 @@ export type DesignSystemAdapter = {
   frame?: string[];
   allowedClassNames?: string[];
 };
+/** A project-owned file rendered by many pages (layout, menu config). Writable only when declared here. */
+export type SharedTarget = { id: string; label: string; file: string; selector: string; mode: 'config' | 'component' };
+/** Source the generator must not write; only described in the handoff text. Never inferred. */
+export type ExternalSource = { selector: string; label?: string; kind: 'package' | 'repository' | 'api'; where: string };
+export type SharedTaskInfo = { id: string; label: string; file: string; mode: SharedTarget['mode']; affectedPages: string[] };
 export type GenerationOptions = {
   target: { id: string; label: string; file: string; exportName: string; url: string; rootSelector: string; styleFile?: string };
   bindings: SourceBinding[];
+  sharedTargets?: SharedTarget[];
+  externalSources?: ExternalSource[];
+  /** Directories (relative to projectRoot) whose files count as pages for the shared-target impact. */
+  pageDirectories?: string[];
   systems?: DesignSystemAdapter[];
   allowedImports: string[];
   themeVariables?: string[];
@@ -38,7 +47,7 @@ export type GenerationRequest = {
   targets?: GenerationTarget[];
   reviewedOverlaps?: boolean;
 };
-export type GenerationCandidate = { summary: string; code?: string; css?: string; replacement?: string; declarations?: Record<string, string>; patches?: { key: string; replacement: string; declarations?: Record<string, string> }[] };
+export type GenerationCandidate = { summary: string; shared?: string; code?: string; css?: string; replacement?: string; declarations?: Record<string, string>; patches?: { key: string; replacement: string; declarations?: Record<string, string> }[] };
 export type GenerationTask = {
   schemaVersion: 2; id: string; createdAt: string; updatedAt: string;
   status: 'generating' | 'checking' | 'review' | 'applying' | 'applied' | 'reverted' | 'cancelled' | 'failed';
@@ -51,4 +60,5 @@ export type GenerationTask = {
   targets?: GenerationTarget[];
   candidateTargets?: GenerationTarget[];
   targetResults?: GenerationTargetResult[];
+  shared?: SharedTaskInfo;
 };

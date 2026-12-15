@@ -130,9 +130,10 @@ test('batch toolbar collects three objects, merges exact edits, keeps failed sub
   await f.note('#region', '内容紧凑一点');
   assert.equal(await bar.getByRole('button', { name: /^本次修改/ }).innerText(), '本次修改 · 3 处');
   await page.locator('#heading').click(); assert.equal(await input.inputValue(), '标题改成客户管理');
-  await selectMoreAction(bar, '清除选区，返回整页');
-  assert.equal(await input.inputValue(), '');
-  await input.press('Escape');
+  await page.locator('.di-design-chip').getByRole('button', { name: '清除选区，返回整页' }).click();
+  assert.equal(await input.count(), 0); assert.equal(await bar.getByText('点选中', { exact: true }).count(), 1);
+  assert.equal(await bar.getByRole('button', { name: '本次修改 3 处，打开清单', exact: true }).count(), 1);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '打开 AI 设计', exact: true }).click();
   await f.openBasket();
   assert.equal(await basket.getByRole('button', { name: /^定位 / }).count(), 3);
@@ -150,7 +151,7 @@ test('batch toolbar collects three objects, merges exact edits, keeps failed sub
     await captureEvidence(page, `three-object-basket-${viewport.width}`);
   }
   await f.closeBasket();
-  await bar.getByRole('button', { name: '整页修改', exact: true }).click();
+  await bar.getByRole('button', { name: '更多操作', exact: true }).click(); await bar.getByRole('button', { name: '整页修改…', exact: true }).click();
   assert.match(await send.getAttribute('title'), /3\s*处/);
   state.reject = true;
   const rejected = page.waitForResponse(response => response.url().endsWith('/__dev/generation/tasks') && response.status() === 409);
@@ -176,7 +177,7 @@ test('batch toolbar collects three objects, merges exact edits, keeps failed sub
   await launcher.click();
   await f.result.waitFor();
   assert.equal(JSON.stringify(state.posts[1]), frozen);
-  assert.equal(await bar.getByRole('button', { name: '整页修改' }).isDisabled(), true); assert.deepEqual(f.errors, []);
+  await bar.getByRole('button', { name: '更多操作', exact: true }).click(); assert.equal(await bar.getByRole('button', { name: '整页修改…', exact: true }).isDisabled(), true); assert.deepEqual(f.errors, []);
 });
 
 test('batch submission never drops an invalid object and lets the user rebind that draft', { timeout: 45000 }, async t => {
@@ -213,7 +214,7 @@ test('batch submission never drops an invalid object and lets the user rebind th
 
 test('whole-page and local requirements require overlap review without discarding either scope', { timeout: 45000 }, async t => {
   const f = await fixture(t), { state, page, bar, input, send, basket } = f;
-  await page.getByRole('button', { name: '整页修改', exact: true }).click();
+  await page.getByRole('button', { name: '更多操作', exact: true }).click(); await page.getByRole('button', { name: '整页修改…', exact: true }).click();
   await input.fill('整页保留现有内容，只调整密度');
   await f.note('#action', '按钮文案改成添加客户');
   await f.openBasket();
@@ -267,8 +268,14 @@ test('candidate results retain per-object evidence and continue against the cand
   await result.getByRole('button', { name: '应用到源码并复测', exact: true }).click();
   await result.getByRole('button', { name: '撤销本次应用', exact: true }).waitFor();
   assert.deepEqual(state.operations.filter(entry => entry.operation === 'apply').map(entry => entry.id), ['batch-2']);
-  await result.getByRole('button', { name: '撤销本次应用', exact: true }).click();
-  await result.getByText('已撤销', { exact: true }).waitFor();
+  // After closing the result, the resting toolbar offers undo until the source changes.
+  await page.getByRole('button', { name: '关闭 AI 设计', exact: true }).click();
+  const capsuleUndo = bar.getByRole('button', { name: '撤销本次应用', exact: true });
+  await capsuleUndo.waitFor(); assert.match(await bar.innerText(), /已应用/);
+  await bar.getByRole('button', { name: '更多操作', exact: true }).click();
+  assert.equal(await bar.getByRole('group', { name: '更多设计操作' }).getByRole('button', { name: '撤销本次应用', exact: true }).count(), 0);
+  await page.keyboard.press('Escape');
+  await capsuleUndo.click(); await capsuleUndo.waitFor({ state: 'detached' });
   assert.deepEqual(state.operations.filter(entry => entry.operation === 'undo').map(entry => entry.id), ['batch-2']);
   assert.deepEqual(f.errors, []);
 });
@@ -342,7 +349,7 @@ test('a changed source version keeps the whole basket until every old object is 
 
 test('whole-page candidate results locate the candidate root and continue the same page target', { timeout: 45000 }, async t => {
   const f = await fixture(t), { state, page, input, send, basket, result } = f;
-  await page.getByRole('button', { name: '整页修改', exact: true }).click();
+  await page.getByRole('button', { name: '更多操作', exact: true }).click(); await page.getByRole('button', { name: '整页修改…', exact: true }).click();
   await input.fill('整页保留配色，调整内容密度');
   await f.note('#action', '保留按钮交互');
   await f.openBasket();
@@ -376,7 +383,7 @@ test('whole-page candidate results locate the candidate root and continue the sa
 
 test('rebinding a stale whole-page draft immediately restores submission without another poll', { timeout: 45000 }, async t => {
   const f = await fixture(t), { state, page, input, send, basket } = f;
-  await page.getByRole('button', { name: '整页修改', exact: true }).click();
+  await page.getByRole('button', { name: '更多操作', exact: true }).click(); await page.getByRole('button', { name: '整页修改…', exact: true }).click();
   await input.fill('整页保留内容，调整密度');
   await f.openBasket();
   state.revision = 'r2';

@@ -50,7 +50,7 @@ export function createDevInspectorGenerationPlugin(projectRoot: string, options:
           const action = pathname.match(/^tasks\/([a-f0-9-]{36})\/(cancel|apply|undo|preview)$/);
           if (!action) throw new HttpError('接口不存在', 404);
           const [, id, operation] = action;
-          const result = operation === 'cancel' ? engine!.cancel(id) : operation === 'apply' ? await engine!.apply(id) : operation === 'undo' ? engine!.undo(id) : await engine!.restorePreview(id);
+          const result = operation === 'cancel' ? engine!.cancel(id) : operation === 'apply' ? await engine!.apply(id, payload) : operation === 'undo' ? engine!.undo(id) : await engine!.restorePreview(id);
           res.end(JSON.stringify(result));
         } catch (error) {
           res.statusCode = error instanceof HttpError ? error.status : 409;
@@ -64,6 +64,8 @@ export function createDevInspectorGenerationPlugin(projectRoot: string, options:
 class HttpError extends Error { constructor(message: string, readonly status: number) { super(message); } }
 function checkOrigin(server: ViteDevServer, headers: Record<string, string | string[] | undefined>) {
   const address = server.httpServer?.address(); const port = address && typeof address !== 'string' ? address.port : server.config.server.port;
-  const host = `127.0.0.1:${port}`;
-  if (headers.host !== host || (headers.origin && headers.origin !== `http://${host}`) || headers['sec-fetch-site'] === 'cross-site') throw new HttpError('仅允许当前本地宿主访问', 403);
+  // Both loopback names reach the same 127.0.0.1 listener; any other host or origin stays rejected.
+  const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+  const host = typeof headers.host === 'string' ? headers.host : '';
+  if (!hosts.includes(host) || (headers.origin && headers.origin !== `http://${host}`) || headers['sec-fetch-site'] === 'cross-site') throw new HttpError('仅允许当前本地宿主访问', 403);
 }
