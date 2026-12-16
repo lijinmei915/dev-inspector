@@ -109,13 +109,14 @@
   --di-color-border-focus: #7c3aed;
   --di-color-ring-focus: rgba(124,58,237,0.16);
   --di-color-text-warning: #d97706;
+  --di-color-text-success: #16a34a;
   --di-color-text-danger: #dc2626;
   --di-color-border-danger: #dc2626;
   --di-color-ring-danger: rgba(220,38,38,0.14);
 }
 
-/* dark theme: 悬浮设计工具条深色主题；只覆盖工具条及其内部弹层 */
-.di-design-toolbar, .di-design-toolbar .di-panel {
+/* dark theme: 悬浮设计工具条深色主题；只覆盖工具条、其内部弹层与配套设计弹窗（.di-design-dialog） */
+.di-design-toolbar, .di-design-toolbar .di-panel, .di-design-dialog {
   --di-color-surface-raised: #17171c;
   --di-color-surface-floating: #1d1d23;
   --di-color-surface-control: #1d1d23;
@@ -141,6 +142,7 @@
   --di-color-border-focus: rgba(167,139,250,0.55);
   --di-color-ring-focus: rgba(139,92,246,0.16);
   --di-color-text-warning: #e0a84a;
+  --di-color-text-success: #5fcf8f;
   --di-color-text-danger: #f07171;
   --di-color-border-danger: rgba(240,113,113,0.55);
   --di-color-ring-danger: rgba(240,113,113,0.14);

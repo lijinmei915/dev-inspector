@@ -40,7 +40,7 @@ const declarations = Object.entries(theme.tokens).map(([name, token]) => {
   return `  ${name}: ${tokenValue(name)};`;
 }).join('\n');
 // Scoped themes only override existing roles; the dark toolbar re-declares on nested panels so :where() defaults don't reset it.
-const themeScopes = { toolbar: '.di-design-toolbar, .di-design-toolbar .di-panel' };
+const themeScopes = { toolbar: '.di-design-toolbar, .di-design-toolbar .di-panel, .di-design-dialog' };
 const scopedThemes = Object.entries(theme.themes || {}).map(([themeName, scoped]) => {
   const selector = themeScopes[scoped.scope];
   if (!selector) throw new Error(`Unknown Inspector theme scope: ${themeName}`);

@@ -1,45 +1,141 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { ConnectionFields } from '@omnidesk/model-connection-ui';
 import type { ConnectionValue } from '@omnidesk/model-connection-ui';
+import { ArrowRight, ChevronRight, Info, LoaderCircle, PlugZap, RefreshCw, X } from 'lucide-react';
 import { generationRequest } from './generation-client';
 
-/** Shared OmniDesk fields; storage, network and lifecycle remain owned by this host. */
-export function ModelConnectionSettings({ endpoint, token, disabled, onSaved }: {
-  endpoint: string; token?: string; disabled: boolean; onSaved: () => void;
+type Status = { tone: 'warn' | 'ok' | 'err' | 'busy'; label: string; meta?: string };
+const normalize = (url?: string) => (url || '').trim().replace(/\/$/, '');
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+
+/** Model connection dialog paired with the dark design toolbar. Fields come from OmniDesk; storage, network and lifecycle stay with this host. */
+export function ModelConnectionSettings({ endpoint, token, disabled, targetLabel, configured, model, serviceError, reconnecting, diagnostics, onRetry, onSaved, onClose }: {
+  endpoint: string; token?: string; disabled: boolean; targetLabel?: string;
+  configured: boolean; model?: string; serviceError: string; reconnecting: boolean; diagnostics: string[];
+  onRetry: () => void; onSaved: () => void; onClose: () => void;
 }) {
   const [value, setValue] = useState<ConnectionValue>({});
+  const [savedBase, setSavedBase] = useState('');
   const [hasKey, setHasKey] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState<'' | 'test' | 'save'>('');
+  const [result, setResult] = useState<{ tone: 'ok' | 'err'; text: string; field?: 'apiBase' } | null>(null);
+  const [tested, setTested] = useState('');
+  const dialog = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   useEffect(() => {
     let active = true;
     generationRequest(endpoint, 'connection').then(data => {
       if (!active) return;
       setValue({ name: data.name, apiBase: data.apiBase, model: data.model, apiKey: '' });
-      setHasKey(data.hasKey); setLoaded(true);
-    }).catch(() => { if (active) setMessage('连接设置读取失败，请关闭后重试'); });
+      setSavedBase(data.apiBase || ''); setHasKey(data.hasKey); setLoaded(true);
+    }).catch(() => { if (active) setResult({ tone: 'err', text: '连接设置读取失败，请关闭后重试' }); });
     return () => { active = false; };
   }, [endpoint]);
+  useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    const field = dialog.current?.querySelector<HTMLInputElement>(configured ? 'input[aria-label="连接名称"]' : 'input[aria-label="API 地址"]');
+    field?.focus({ preventScroll: true });
+  // Only the first successful load moves focus into the form.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
+  const locked = disabled || !!busy || !loaded || !token;
+  const keyReusable = hasKey && normalize(value.apiBase) === normalize(savedBase);
+  const missing = !normalize(value.apiBase) ? '请填写 API 地址' : !(value.apiKey || '').trim() && !keyReusable ? (hasKey ? '更换 API 地址后需要重新填写密钥' : '请填写 API Key') : !(value.model || '').trim() ? '请填写模型名称' : '';
+  const status: Status = busy === 'test' ? { tone: 'busy', label: '正在测试连接…' }
+    : serviceError ? { tone: 'err', label: serviceError }
+    : tested ? { tone: 'ok', label: '连接成功', meta: tested }
+    : configured ? { tone: 'ok', label: '已启用', meta: [value.name, model].filter(Boolean).join(' · ') }
+    : { tone: 'warn', label: '模型待配置', meta: '填写后可先测试，再保存启用' };
+
   async function submit(test: boolean) {
-    if (busy || disabled || !loaded || !token) return;
-    setBusy(true); setMessage(test ? '正在测试连接…' : '正在保存…');
+    if (locked || missing) return;
+    setBusy(test ? 'test' : 'save'); setResult(null);
     try {
-      const result = await generationRequest(endpoint, test ? 'connection/test' : 'connection', token, value);
-      if (test) setMessage(`连接成功：${result.model}。配置尚未保存。`);
-      else { setValue(current => ({ ...current, apiKey: '' })); setHasKey(result.hasKey); setMessage('连接已保存并启用'); onSaved(); }
-    } catch (error) { setMessage(error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '连接操作失败，请检查地址、模型和密钥'); }
-    finally { setBusy(false); }
+      const response = await generationRequest(endpoint, test ? 'connection/test' : 'connection', token, value);
+      if (test) { setTested(response.model); setResult({ tone: 'ok', text: `连接成功：${response.model}。配置尚未保存。` }); }
+      else {
+        setValue(current => ({ ...current, apiKey: '' })); setSavedBase(value.apiBase || ''); setHasKey(response.hasKey); setTested('');
+        setResult({ tone: 'ok', text: '连接已保存并启用' }); onSaved();
+      }
+    } catch (error) {
+      const text = error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '连接操作失败，请检查地址、模型和密钥';
+      setTested(''); setResult({ tone: 'err', text, field: /API 地址/.test(text) ? 'apiBase' : undefined });
+    } finally { setBusy(''); }
   }
-  return <form className="di-model-connection" onSubmit={event => { event.preventDefault(); void submit(false); }} aria-busy={busy}>
-    <ConnectionFields value={value} disabled={disabled || busy || !loaded} onChange={(name, next) => { setValue(current => ({ ...current, [name]: next })); setMessage(''); }}
-      keyHint={hasKey ? '已有密钥，留空保留；更换 API 地址需重新填写。' : '密钥只保存到当前项目的本机私有配置，不回显。'}
-      keyPlaceholder={hasKey ? '已保存，留空保留' : '填写 API Key'}
-      renderField={field => <label className="di-connection-field"><span>{field.label}</span><input aria-label={field.label} type={field.type || 'text'} value={field.value} disabled={field.disabled}
-        autoComplete={field.type === 'password' ? 'new-password' : 'off'} placeholder={field.placeholder} onChange={event => field.onChange(event.currentTarget.value)} />{field.hint && <small>{field.hint}</small>}</label>} />
-    <p className="di-task-muted">API 地址通常以 /v1 结尾。保存后立即生效；本机配置优先于启动环境变量。连接测试会向所填服务发送一条测试消息。</p>
-    <div className="di-task-actions"><button type="button" className="di-btn-cancel" disabled={disabled || busy || !loaded || !token} onClick={() => void submit(true)}>测试模型连接</button>
-      <button type="submit" className="di-btn-save" disabled={disabled || busy || !loaded || !token}>保存并启用</button></div>
-    <p role="status">{message}</p>
-  </form>;
+  // Esc is caught on window (capture) so it closes only the dialog even when focus fell to <body>.
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault(); event.stopPropagation(); closeRef.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  // A disabled button drops focus to <body>; bring it back so keyboard users stay in the dialog.
+  useEffect(() => {
+    if (!busy && dialog.current && !dialog.current.contains(document.activeElement)) dialog.current.focus({ preventScroll: true });
+  }, [busy]);
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Tab' || !dialog.current) return;
+    const items = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(item => item.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0]; const last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+  const fieldError = result?.tone === 'err' && result.field === 'apiBase' ? result.text : '';
+  const diagnosticLines = diagnostics.filter(Boolean);
+
+  return <div className="di-modal-overlay di-design-dialog" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div ref={dialog} className="di-modal di-model-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={handleKey}>
+      <div className="di-model-dialog-head">
+        <span className="di-model-dialog-icon" aria-hidden="true"><PlugZap size={16} /></span>
+        <div className="di-model-dialog-title"><strong id={titleId}>模型设置</strong><small>{targetLabel ? `${targetLabel} · ` : ''}只保存在本机私有配置</small></div>
+        <button type="button" className="di-head-icon-btn" aria-label="关闭模型设置" onClick={onClose}><X size={15} strokeWidth={2.2} aria-hidden="true" /></button>
+      </div>
+      <form className="di-model-connection" onSubmit={event => { event.preventDefault(); void submit(false); }} aria-busy={!!busy}>
+        <div className="di-model-dialog-body">
+          <section className="di-model-summary" aria-label="当前连接状态">
+            <div className="di-model-summary-state">
+              <span className={`di-model-pill di-model-pill--${status.tone}`} role="status">{status.tone === 'busy' ? <LoaderCircle className="di-design-send-spinner" size={12} aria-hidden="true" /> : <i aria-hidden="true" />}{status.label}</span>
+              {status.meta && <small>{status.meta}</small>}
+            </div>
+            {serviceError
+              ? <button type="button" className="di-model-ghost" disabled={reconnecting} onClick={onRetry}><RefreshCw size={13} aria-hidden="true" />{reconnecting ? '连接中…' : '重试连接'}</button>
+              : <button type="button" className="di-model-ghost" disabled={locked || !!missing} title={missing || undefined} onClick={() => void submit(true)}><ArrowRight size={13} aria-hidden="true" />{tested ? '重新测试' : '测试连接'}</button>}
+          </section>
+          <ConnectionFields value={value} disabled={locked} sectionClassName="di-model-section"
+            onChange={(name, next) => { setValue(current => ({ ...current, [name]: next })); setResult(null); setTested(''); }}
+            keyHint={hasKey ? '已有密钥，留空保留；更换 API 地址需要重新填写。' : '密钥只保存到当前项目的本机私有配置，不进入前端与日志。'}
+            keyPlaceholder={hasKey ? '留空则保留原密钥' : '填写 API Key'} customModelPlaceholder="例如：qwen4-max"
+            renderField={field => {
+              const label = field.name === 'model' ? '模型名称' : field.label;
+              const invalid = field.name === 'apiBase' && !!fieldError;
+              const hint = field.name === 'apiBase' ? (fieldError || '通常以 /v1 结尾；须用 HTTPS，本机回环地址可用 HTTP。') : field.hint;
+              return <label className={`di-connection-field${invalid ? ' di-connection-field--invalid' : ''}`}>
+                <span>{label}{field.name === 'apiKey' && hasKey && <em className="di-model-saved">已保存</em>}</span>
+                <input aria-label={label} type={field.type || 'text'} value={field.value} disabled={field.disabled} aria-invalid={invalid || undefined}
+                  autoComplete={field.type === 'password' ? 'new-password' : 'off'} placeholder={field.placeholder} onChange={event => field.onChange(event.currentTarget.value)} />
+                {hint && <small role={invalid ? 'alert' : undefined}>{hint}</small>}
+              </label>;
+            }} />
+          <p className="di-model-note"><Info size={13} aria-hidden="true" />保存后立即生效，本机配置优先于启动环境变量。测试会向所填服务发送一条消息，不保存。</p>
+          {result && !fieldError && <p className={`di-model-message di-model-message--${result.tone}`} role="status">{result.text}</p>}
+        </div>
+        <div className="di-model-dialog-foot">
+          <details className="di-generation-diagnostics">
+            <summary><ChevronRight size={12} aria-hidden="true" />诊断信息{diagnosticLines.length ? ` · ${diagnosticLines.length} 条` : ''}</summary>
+            <pre>{diagnosticLines.join('\n') || '暂无错误记录'}</pre>
+          </details>
+          <button type="button" className="di-btn-cancel" onClick={onClose}>取消</button>
+          <button type="submit" className="di-btn-save" disabled={locked || !!missing} title={missing || undefined}>{busy === 'save' ? '保存中…' : '保存并启用'}</button>
+        </div>
+      </form>
+    </div>
+  </div>;
 }

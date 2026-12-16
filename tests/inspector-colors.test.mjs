@@ -77,7 +77,7 @@ test('every static Inspector background variable has catalog metadata, without a
 
 test('the demo declares all non-empty background states as roles without changing their values', () => {
   const css = fs.readFileSync(new URL('../packages/demo/src/demo.css', import.meta.url), 'utf8');
-  const source = fs.readFileSync(new URL('../packages/demo/src/main.tsx', import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL('../packages/demo/src/dev-inspector.config.tsx', import.meta.url), 'utf8');
   for (const [, value] of css.matchAll(/\bbackground\s*:\s*([^;]+);/g)) {
     if (value === 'transparent') continue;
     const token = value.match(/^var\((--[\w-]+)\)$/)?.[1];

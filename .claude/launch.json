@@ -5,7 +5,12 @@
       "name": "demo",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--workspace=packages/demo"],
-      "port": 5173
+      "port": 8765
+    },
+    {
+      "name": "demo-attach",
+      "port": 8765,
+      "url": "http://127.0.0.1:8765"
     },
     {
       "name": "pilot",

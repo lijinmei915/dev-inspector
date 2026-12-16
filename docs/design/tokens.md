@@ -54,6 +54,7 @@
 - 已有文字五档继续以 `typography.json` 为 SSOT；主题中的四个对应文字色通过 `typographySource` 引用，不重复维护物理值。原有 `inspectorTypography` 配置与注入逻辑保留。
 - 同为白色也分别维护容器、控件、浮层角色；透明棋盘格色不借用边框角色。无可靠角色对应的旧值明确保留为 `compat`，不因同值就合并语义。
 - `arcloom` 元数据仅记录项目9公开 Hook 的角色参考、合同版本及成熟度；`binding: reference-only` 不表示实际引用了 `--arc-*`，也不表示默认值相等。可通过 `node scripts/build-inspector-theme.mjs --check --arcloom-contract <合同JSON路径>` 校验参考是否漂移。
+- 深色主题（`themes.dark`，scope `toolbar`）只覆盖悬浮设计工具条、其内部弹层与配套设计弹窗 `.di-design-dialog`（当前为模型设置）；其他面板与旧编辑弹窗保持浅色。新增深色弹窗时挂 `.di-design-dialog` 类，不另建深色 token。
 - `--di-*` 默认值仅声明在 Inspector 自身的面板、入口、选中标签、提示与弹窗边界，不写到 `:root` / `body`，不读取或覆盖宿主 `--arc-*`，不导入项目9全局 reset / 字体样式。
 - 作用于宿主节点的选中/悬停 outline 使用带基准 fallback 的 Inspector 标记色；不是宿主的语义绑定。当前宿主 token 扫描只读取 `:root` 规则，不把这份局部主题加入宿主 token 列表。
 - 设计库可按“当前项目 / Inspector 自身 / 全部来源”查看；工具背景元数据直接来自现有主题 JSON 的 `label/category/usage`，只读展示，compat 继续标“未归类”。工具主题不进入项目色板、不自动生成宿主编辑草稿，也不通过定位动作选中工具 DOM 进入项目编辑。

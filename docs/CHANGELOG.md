@@ -15,6 +15,24 @@
 
 ---
 
+## 2026-12-16：模型设置改为配套深色弹窗
+
+- 改动：`ModelConnectionSettings` 自带模态外壳（状态摘要、字段、诊断、底部操作），`GenerationWorkbench` 删除右侧设置面板，只传连接状态与重试 / 关闭回调；深色主题 scope 增加 `.di-design-dialog`；旧 `.di-generation-model-settings` 样式移除。
+- 影响：设置入口从 `region "AI 设计设置"` 变为 `dialog "模型设置"`，字段标签「模型」变为「模型名称」，测试按钮文案为「测试连接 / 重新测试」；弹窗 Esc 在 window 捕获阶段处理，不再冒泡收起工具条。
+- 相关文件：`packages/dev-inspector/src/{ModelConnectionSettings.tsx,GenerationWorkbench.tsx}`、`packages/dev-inspector/src/styles/{generation.css,theme.css}`、`packages/dev-inspector/src/tokens/inspector-theme.json`、`scripts/build-inspector-theme.mjs`、`tests/generation-toolbar.test.mjs`。
+
+## 2026-12-16：demo 接入生成服务，Inspector 改为 dev 守卫挂载
+
+- 改动：demo 页面组件拆为 `src/DemoApp.tsx`（生成目标，具名导出），Inspector 配置移到 `src/dev-inspector.config.tsx` 并加 `generationEndpoint`；`main.tsx` 改为 `import.meta.env.DEV` 守卫下动态挂载 Inspector；demo vite 配置接入生成插件（绑定、行为检查、候选预览配置、应用后生产构建命令）；新增 `scripts/demo-generation-checks.mjs`。
+- 影响：8765 改用悬浮球 + 跟随工具条交互，老编辑触发器不再渲染；demo 生产构建与候选预览不再包含 Inspector；模型密钥只从服务端环境或项目私有配置读取。
+- 相关文件：`packages/demo/src/{main.tsx,DemoApp.tsx,dev-inspector.config.tsx}`、`packages/demo/vite.config.ts`、`scripts/demo-generation-checks.mjs`、`.claude/launch.json`。
+
+## 2026-12-15：设计历史合并两种来源
+
+- 改动：历史面板同时读取生成任务与外部设计任务列表，合并为按天分组的时间线；外部记录经新事件 `dev-inspector:task-open` 打开任务面板指定任务。新增成功色 token `--di-color-text-success`。
+- 影响：历史打开时多一路外部任务列表轮询（2 秒）；任务面板多监听一个事件。
+- 相关文件：`packages/dev-inspector/src/GenerationWorkbench.tsx`、`packages/dev-inspector/src/DesignTaskWorkbench.tsx`、`packages/dev-inspector/src/tokens/inspector-theme.json`、`packages/dev-inspector/src/styles/generation.css`。
+
 ## 2026-12-15：选区源码归属分级
 
 - 改动：生成服务新增宿主声明的 `sharedTargets`、`externalSources`、`pageDirectories`；写入白名单扩展到已声明共享文件，共享候选只返回 `shared` 内容，按 `config` / `component` 模式检查，并新增必需的受影响页面类型检查；应用共享候选需显式确认影响面。前端选区识别共享对象与已声明外部来源，芯片、提示、候选详情和交接文本随之变化。

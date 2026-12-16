@@ -9,6 +9,18 @@
 
 ---
 
+## 弹窗 Esc 收不到：禁用按钮把焦点丢到 body（2026-12-16）
+
+- 犯的错：模型设置弹窗保存后按 Esc，弹窗没关，工具条反而被收起，焦点回不到「更多」。
+- 根本原因：保存期间「保存并启用」被禁用，原本在按钮上的焦点掉到 `<body>`，挂在弹窗上的 `onKeyDown` 收不到 Esc；事件冒泡到 DevInspector 的全局 Esc 处理，按无面板走了收起工具条。另外，状态底色用 `color-mix(var(--di-color-text-*))` 写进 `background`，违反了「背景只用 background 类 token」的目录检查。
+- 加了什么规则：模态弹窗的 Esc 在 window 捕获阶段处理并阻止传播；忙碌结束后焦点不在弹窗内就收回弹窗。状态色浅底写成 `color` 用状态 token、`background` 用 `color-mix(currentColor …)`，不把文字类 token 写进背景。
+
+## 生成绑定按源码 JSX 调用匹配，不是 DOM selector（2026-12-16）
+
+- 犯的错：给 demo 登记绑定时用了 DOM 视角的组件名（Button / Form / DemoApp），capabilities 里三个绑定全部 `nodeId: null`，提示“源码调用不唯一或不存在”。
+- 根本原因：`publicIndex` 的绑定匹配只看目标文件里 JSX 标签名是否唯一出现（`entry.component === binding.component`），与 DOM selector 无关；demo 源码里的标签是 DemoButton / DemoForm，且 DemoButton 出现 3 次。另外 demo 行为检查首版断言提交后立刻显示“已提交”，但 DemoButton 按压态优先显示“已点击”，第二次点击才露出提交结果。
+- 加了什么规则：登记绑定前先对照目标文件的真实 JSX 标签与出现次数；多处调用的组件不登记整组件绑定。宿主行为断言要按组件真实状态机写（按压态 → 结果态），不能凭直觉。验证 capabilities 的 `bindings[].nodeId` 非空后再进浏览器。同轮把 demo 配置搬出 `main.tsx` 后，`inspector-colors` 用例仍读旧路径而失败：搬移配置文件时全仓搜一遍读旧路径的测试与脚本。
+
 ## 固定响应矩阵掩盖了两处真实模型阻断（2026-12-15）
 
 - 犯的错：真实模型首轮 Arcloom 0/4 应用。空白生成三次都被“不支持新建样式覆盖”拦截；其余三条候选通过，但应用后的分页 / 新增行为检查失败。

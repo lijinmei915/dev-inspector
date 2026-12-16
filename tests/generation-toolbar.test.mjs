@@ -97,8 +97,8 @@ test('floating design toolbar keeps host scope, rejects stale selection and send
  await bar.getByRole('button',{name:'重试',exact:true}).click();await bar.getByText('重试未成功 · 请确认本地服务已启动',{exact:true}).waitFor();
  assert.doesNotMatch(await bar.innerText(),/Error:|fixture/);
  await bar.getByRole('button',{name:'模型设置',exact:true}).click();
- const diagnostics=page.getByRole('region',{name:'AI 设计设置',exact:true}).locator('.di-generation-diagnostics');await diagnostics.getByText('诊断信息',{exact:true}).click();try { await diagnostics.getByText('Error: fixture 连接中断',{exact:true}).waitFor(); } catch(error) { console.error('diagnostic snapshot',await diagnostics.evaluate(el=>({html:el.outerHTML,rect:el.getBoundingClientRect().toJSON()})));throw error; }
- reachable=true;const beforeRetry=postCalls;await page.getByRole('region',{name:'AI 设计设置',exact:true}).getByRole('button',{name:'重试连接',exact:true}).click();await bar.getByText('服务连接失败，请重试',{exact:true}).waitFor({state:'hidden'});assert.equal(postCalls,beforeRetry);
+ const settingsDialog=page.getByRole('dialog',{name:'模型设置',exact:true});await settingsDialog.locator('.di-model-pill--err').getByText('重试未成功 · 请确认本地服务已启动',{exact:true}).waitFor();const diagnostics=settingsDialog.locator('.di-generation-diagnostics');await diagnostics.locator('summary').click();try { await diagnostics.getByText('Error: fixture 连接中断',{exact:true}).waitFor(); } catch(error) { console.error('diagnostic snapshot',await diagnostics.evaluate(el=>({html:el.outerHTML,rect:el.getBoundingClientRect().toJSON()})));throw error; }
+ reachable=true;const beforeRetry=postCalls;await settingsDialog.getByRole('button',{name:'重试连接',exact:true}).click();await settingsDialog.locator('.di-model-pill--err').waitFor({state:'hidden'});assert.equal(postCalls,beforeRetry);
  await page.getByRole('button',{name:'关闭模型设置',exact:true}).click();
  responseStatus='generating';
  await input.press('Enter');
@@ -118,7 +118,7 @@ test('floating design toolbar keeps host scope, rejects stale selection and send
  assert.ok(await send.isDisabled());
  assert.equal(await input.inputValue(),'只改所选按钮文案');
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'模型设置',exact:true}).click();
- const settings=page.getByRole('region',{name:'AI 设计设置',exact:true});await settings.waitFor();assert.equal(await settings.getByRole('textbox',{name:'API 地址',exact:true}).count(),1);assert.equal(await settings.getByRole('textbox',{name:'描述设计修改',exact:true}).count(),0);
+ const settings=page.getByRole('dialog',{name:'模型设置',exact:true});await settings.waitFor();assert.equal(await settings.getByRole('textbox',{name:'API 地址',exact:true}).count(),1);assert.equal(await settings.getByText('模型待配置',{exact:true}).count(),1);assert.ok(await settings.getByRole('button',{name:'保存并启用',exact:true}).isDisabled());assert.equal(await settings.getByRole('textbox',{name:'描述设计修改',exact:true}).count(),0);
  await page.getByRole('button',{name:'关闭模型设置',exact:true}).click();
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'更多操作',exact:true}).press('Escape');assert.equal(await bar.getByRole('group',{name:'更多设计操作',exact:true}).count(),0);
 });
@@ -149,7 +149,9 @@ test('design history lists actual tasks and opens read-only results separately f
  await bar.getByRole('textbox',{name:'描述设计修改',exact:true}).fill('尚未发送的草稿');
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();await history.getByText('当前已应用',{exact:true}).waitFor();
  assert.equal(await history.getByRole('textbox').count(),0);assert.equal(await details.count(),0);assert.equal(await history.getByRole('listitem').count(),5);
- const rows=await history.getByRole('listitem').allTextContents();assert.match(rows[0],/当前紧凑表格/);assert.match(rows[1],/候选未应用.*按钮改文案/);assert.match(rows[2],/未通过.*错误属性/);assert.match(rows[3],/曾应用.*旧的配色/);assert.match(rows[4],/已取消/);assert.match(rows[1],/按钮/);assert.doesNotMatch(rows.join(''),/时间未记录/);
+ const rows=await history.getByRole('listitem').allTextContents();assert.match(rows[0],/当前紧凑表格/);assert.match(rows[0],/当前已应用/);assert.match(rows[1],/按钮改文案.*候选待应用/);assert.match(rows[2],/错误属性.*未通过 · 保持配色/);assert.match(rows[3],/旧的配色.*曾应用/);assert.match(rows[4],/已取消/);assert.doesNotMatch(rows.join(''),/查看候选|查看原因|查看对比|当前整页 ·/);
+ assert.equal(await history.getByRole('heading',{name:'10月24日',exact:true}).count(),1);assert.equal(await history.getByRole('group',{name:'记录来源'}).count(),0);
+ await history.getByRole('listitem').first().getByRole('button').focus();await page.keyboard.press('ArrowDown');assert.equal(await history.getByRole('listitem').nth(1).getByRole('button').evaluate(button=>document.activeElement===button),true);assert.match(rows[1],/按钮/);assert.doesNotMatch(rows.join(''),/时间未记录/);
  let box=await history.boundingBox();assert.ok(box.width===360&&box.height<=480&&box.x>=0&&box.y>=0&&box.x+box.width<=1280&&box.y+box.height<=800);
  await history.getByRole('button',{name:/错误属性导致检查失败/}).click();await details.getByRole('alert').getByText('组件属性不存在',{exact:true}).waitFor();assert.equal(await details.getByRole('textbox').count(),0);assert.equal(await details.getByRole('button',{name:'应用到源码并复测',exact:true}).count(),0);assert.ok(await details.getByRole('button',{name:'允许调整配色并重新生成',exact:true}).isEnabled());
  assert.equal(await bar.getByRole('textbox',{name:'描述设计修改',exact:true}).inputValue(),'尚未发送的草稿');
@@ -178,6 +180,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
      if(req.url==='/__dev/generation/tasks'){generated=body;res.end(JSON.stringify({id:'auto-1',status:'review',checks:[],attempts:[],request:body,model:'fixture',before:{}}));return;}
    }
    if(req.url==='/__dev/generation/connection'){res.end(JSON.stringify({name:'测试连接',apiBase:'',model:'',hasKey:false}));return;}
+   if(req.url==='/__dev/design-tasks'){res.end(JSON.stringify(posted?[{id:'manual-1',status:'pending',createdAt:new Date().toISOString(),page:'',prompt:posted.prompt,targets:posted.targets.map(target=>({selector:target.selector,targetLabel:target.targetLabel,scopeLabel:target.scopeLabel})),guidance:{source:'fixture',revision:'r1',constraints:[],acceptance:[]},baseline:posted.baseline,sourceFile:'',beforeSource:'',feedback:[]}]:[]));return;}
    res.end(JSON.stringify(req.url.endsWith('/capabilities')?{protocolVersion:2,configured,token:'fixture',baseRevision:'r1',target:{label:'fixture',rootSelector:'#host'},systems:[{id:'none',label:'不选设计系统'}],index:{revision:'r1',nodes:[{id:'button1',selector:'[data-di-source="button1"]',component:'Button',label:'button'}],bindings:[{id:'table',nodeId:'table-call',selector:'#customers',label:'客户表格',reason:''}]}}:[]));
  })}}]});await server.listen();
  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();await server.close();fs.rmSync(root,{recursive:true,force:true})});
@@ -188,13 +191,13 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await bar.getByRole('button', { name: '更多操作', exact: true }).click(); await bar.getByRole('button', { name: '整页修改…', exact: true }).click();
  assert.ok(await bar.getByRole('button',{name:'生成候选',exact:true}).isDisabled());
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'模型设置',exact:true}).click();
- const settings=page.getByRole('region',{name:'AI 设计设置',exact:true});
+ const settings=page.getByRole('dialog',{name:'模型设置',exact:true});
  await settings.getByLabel('API 地址',{exact:true}).fill('http://127.0.0.1:9999/v1');
- await settings.getByLabel('模型',{exact:true}).fill('fixture');await settings.getByLabel('API Key',{exact:true}).fill('fixture-browser-key');
- await settings.getByRole('button',{name:'测试模型连接',exact:true}).click();await settings.getByText('连接成功：fixture。配置尚未保存。',{exact:true}).waitFor();
+ await settings.getByLabel('模型名称',{exact:true}).fill('fixture');await settings.getByLabel('API Key',{exact:true}).fill('fixture-browser-key');
+ await settings.getByRole('button',{name:'测试连接',exact:true}).click();await settings.getByText('连接成功：fixture。配置尚未保存。',{exact:true}).waitFor();assert.equal(await settings.getByRole('button',{name:'重新测试',exact:true}).count(),1);
  await settings.getByRole('button',{name:'保存并启用',exact:true}).click();await settings.getByText('连接已保存并启用',{exact:true}).waitFor();
- assert.equal(await settings.getByLabel('API Key',{exact:true}).inputValue(),'');
- await settings.getByRole('button',{name:'关闭模型设置',exact:true}).click();
+ assert.equal(await settings.getByLabel('API Key',{exact:true}).inputValue(),'');await settings.getByText('已保存',{exact:true}).waitFor();
+ await page.keyboard.press('Escape');await settings.waitFor({state:'detached'});await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='更多操作');
  await input.fill('测试请求');assert.equal(await bar.getByRole('button',{name:'生成候选',exact:true}).isEnabled(),true);await input.fill('');
  configured=false;
  await page.waitForFunction(()=>document.querySelector('.di-design-send')?.getAttribute('title')==='请先在模型设置中配置模型');assert.ok(await send.isDisabled());assert.equal(await page.locator('.di-task-launch').count(),0);
@@ -248,6 +251,11 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await bar.getByRole('button',{name:'本次修改 · 2 处',exact:true}).click();await basket.waitFor();assert.equal(await basket.getByRole('button',{name:/^生成这/}).count(),0);
  for(const viewport of [{width:1280,height:800},{width:1440,height:900}]) {await page.setViewportSize(viewport);for(const surface of [bar,basket]){const box=await surface.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);}}
  saveFails=false;await basket.getByRole('button',{name:'交给外部 AI',exact:true}).click();await basket.getByText(/^已复制，并存入历史/).waitFor();assert.equal(await page.getByRole('region',{name:'设计任务',exact:true}).count(),0);assert.equal(posted.targets.length,2);assert.match(posted.prompt,/新增客户.*添加客户/);assert.equal(generated,undefined);await basket.getByRole('button',{name:'关闭修改清单',exact:true}).click();
+ // Relay tasks appear in the same history timeline and open the relay panel at that task.
+ await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();const history=page.getByRole('region',{name:'设计历史',exact:true});
+ await history.getByText('待 AI 执行',{exact:true}).waitFor();const relayRow=history.getByRole('listitem').first();assert.match(await relayRow.innerText(),/外部 AI · 人工回传/);
+ assert.equal(await history.getByRole('heading',{name:'今天',exact:true}).count(),1);assert.equal(await history.getByRole('group',{name:'记录来源'}).count(),0);
+ await relayRow.getByRole('button').click();await page.getByRole('region',{name:'设计任务',exact:true}).waitFor();assert.equal(await history.count(),0);await page.getByRole('button',{name:'关闭设计任务',exact:true}).click();
  // Automatic execution keeps source validation and never silently expands the basket to the page.
  configured=true;
  const auto=bar.getByRole('button',{name:'生成候选',exact:true});await page.waitForFunction(()=>document.querySelector('.di-design-send')?.getAttribute('title')?.includes('清单包含其他对象'));assert.ok(await auto.isDisabled());

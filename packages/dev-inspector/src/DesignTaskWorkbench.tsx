@@ -42,9 +42,11 @@ export function DesignTaskWorkbench({ endpoint, hideTrigger = false, openRequest
   useEffect(() => {
     const saved = (event: Event) => { setSelected((event as CustomEvent<string>).detail); setOpen(true); };
     const close = () => setOpen(false);
+    // Saved tasks and history rows both open the panel at a specific task.
     window.addEventListener('dev-inspector:task-saved', saved);
+    window.addEventListener('dev-inspector:task-open', saved);
     window.addEventListener('dev-inspector:generation-open', close);
-    return () => { window.removeEventListener('dev-inspector:task-saved', saved); window.removeEventListener('dev-inspector:generation-open', close); };
+    return () => { window.removeEventListener('dev-inspector:task-saved', saved); window.removeEventListener('dev-inspector:task-open', saved); window.removeEventListener('dev-inspector:generation-open', close); };
   }, []);
   useEffect(() => {
     if (!open) return;

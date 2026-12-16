@@ -186,4 +186,21 @@ SSOT：
 
 ## Engineering
 
-暂无正式决策。后续 workspace source 引用、demo 构建边界、包分发策略发生原则性变化时登记。
+### demo 与试点共用生成服务，Inspector 只在 dev 挂载
+
+决定：
+- demo（8765）接入与试点同一套生成服务，统一悬浮球 + 跟随工具条交互；老编辑面板只保留给没有 `generationEndpoint` 的宿主。
+- Inspector 经 `import.meta.env.DEV` 守卫的动态导入挂载；生产构建与候选预览（DEV=false）不包含 Inspector。
+- 模型密钥只来自服务端环境（`DEV_INSPECTOR_AI_*`）或各项目私有配置（`.dev-inspector/provider.local.json`），不在项目之间复制密钥文件。
+
+放弃：
+- 把全部 Inspector 面板改深色来“统一”：老李要统一的是悬浮工具条交互，不是全局配色；该改动当日已回退。
+- 复制试点私有模型配置到 demo：违反密钥文件不复制的边界，改为在 demo 的「模型设置」里配置一次。
+
+原因：
+- 深色主题作用域本就是工具条；demo 显示老浅色面板的根因是缺 `generationEndpoint`，不是主题问题。
+- 此前 demo 生产构建包含 Inspector，违反生产隔离边界，本轮顺带修正。
+
+影响：
+- demo 页面组件须保持具名导出与纯组件结构；生成绑定按目标文件内唯一 JSX 调用匹配，多处调用的组件不登记整组件绑定。
+- demo 首次真实生成前需在「模型设置」配置模型连接。

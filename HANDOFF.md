@@ -4,7 +4,28 @@
 > 什么时候更新：完成一次连续任务后，或风险、阻塞、下一步发生变化时。
 > 不要写什么：长期路线图、完整历史、产品介绍、已经稳定的架构决策全文。
 
-## 最新：选区源码归属分级首版实现（2026-12-15）
+## 最新：demo 接入生成服务，统一悬浮工具条（2026-12-16）
+
+- demo（8765）接入与试点同一套生成服务：目标 `packages/demo/src/DemoApp.tsx`（具名导出 DemoApp），样式文件 `src/demo.css`，绑定任务表单（DemoForm）与页面容器（main）；新增 `scripts/demo-generation-checks.mjs` 三项必需行为检查。前端配置移到 `src/dev-inspector.config.tsx` 并加 `generationEndpoint: '/__dev/generation'`。8765 现在是深色悬浮球 + 跟随工具条，老编辑面板入口不再渲染；页面副标题文案同步改为新交互说明。
+- demo 入口拆分：`main.tsx` 只负责挂载，Inspector 改为 `import.meta.env.DEV` 守卫下的动态导入——生产构建与候选预览不再包含 Inspector（此前 demo 生产构建会带上 Inspector，本轮顺带修正）。
+- 绑定按目标文件内唯一 JSX 调用匹配：DemoButton / DemoTaskCard 各有多处调用，不登记整组件绑定；组件内部元素按归属模型标「仅记录」。
+- 模型连接未配置：仓库无 `DEV_INSPECTOR_AI_*` 环境变量；按密钥不复制规则，未把试点私有连接文件复制到 demo。需在工具条「更多 → 模型设置」填一次，保存到 `packages/demo/.dev-inspector/provider.local.json`（gitignore 已覆盖）。
+- `.claude/launch.json` demo 端口从过期的 5173 修正为 8765。
+- 验证：typecheck、demo 行为检查 3/3（真实 Chromium）、demo 生产构建产物无 Inspector 痕迹、Playwright 确认深色工具条（bg rgb(23,23,28)）、点选跟随、范围芯片、Esc 收悬浮球再展开、无控制台错误；`npm test` 125/125（中途一次失败为已知偶发的 toolbar 焦点用例，单跑 3 次全过）、`npm run test:consumer` 通过、文档检查通过。`inspector-colors` 用例改读 `dev-inspector.config.tsx`。未提交。
+
+## 最新：模型设置改为配套深色弹窗（2026-12-16）
+
+- 模型设置从右侧浅色面板改为居中深色模态（`ModelConnectionSettings.tsx` 自带外壳，`GenerationWorkbench.tsx` 只传状态）。深色主题 scope 增加 `.di-design-dialog`，沿用 30 个 dark token，不新增 token。功能不变：状态摘要五态、四个字段（「模型」改叫「模型名称」）、已存密钥标「已保存」、测试不保存、保存并启用、重试连接、诊断信息。新增：未填完禁用测试和保存，地址错误显示在字段下方，Esc / 取消 / 遮罩关闭后焦点回到「更多」，Tab 在弹窗内循环。
+- Esc 在 window 捕获阶段处理：按钮禁用后焦点会掉到 body，挂在弹窗上的 keydown 收不到 Esc，全局 Esc 又会顺带收起工具条。
+- 验证：typecheck、`check:theme`、工具条用例 4/4（断言改为弹窗结构）、demo 8765 上用 Playwright 走过空表单、非法地址字段报错、诊断展开、Esc / 遮罩 / 取消关闭与 Tab 循环，无控制台错误（非法地址的 409 是服务端预期拒绝）；`npm test` 125/125、`npm run test:consumer`、`npm run build`、文档检查通过。状态浅底改用 `currentColor` 混合以满足背景 token 目录检查。未覆盖：未用真实模型走「测试成功 → 保存 → 已启用」（只在 fixture 用例里验证），浅色宿主下的弹窗对比未单独截图。未提交。
+
+## 前轮：设计历史时间线（2026-12-15）
+
+- 历史面板把模型候选和外部 AI 任务合成一条按天分组的时间线，两种来源都有时可筛选；每条显示对象名、时间、用户原话、状态标签与来源，点整行进详情（外部任务经 `dev-inspector:task-open` 打开任务面板并定位）。去掉外部 AI 入口卡片、“模型候选记录”小标题、“客户列表 · N 处修改”标题和行尾动作文字。新增 `--di-color-text-success`（浅 / 深两套）。
+- 外部记录的原话从任务文字里的首条“标注：”解析；任务服务只存对象名，解析不到时只显示对象名。
+- 验证：typecheck、`npm test` 125/125、`npm run build`、文档检查通过；工具条用例新增外部任务进时间线并打开任务面板、按天分组、↑↓ 移动；试点 8773 只读截图确认真实记录的排版。未覆盖：两种来源同时有记录时的筛选只在逻辑上实现，未在真实页面出现过。未提交。
+
+## 前轮：选区源码归属分级首版实现（2026-12-15）
 
 - 按 `docs/product/SOURCE_OWNERSHIP.md` 实现三级归属：宿主声明 `sharedTargets` / `externalSources` / `pageDirectories`；共享对象单独生成，只写已声明文件，`config` 模式只许改字面量数据、`component` 模式不许新增导入或删导出；受影响页面类型检查为必需项；应用需 `confirmedImpact: true`。前端芯片标“共享”，候选详情有影响面区和确认勾选；已声明外部来源在提示和交接文本写明去向。
 - 验证：typecheck、`npm test` 125/125、`npm run build`、`npm run test:consumer` 通过；试点 8773 重启后 capabilities 正常（共享 / 外部为空，绑定标页面自有）、连接正常。新增 `tests/generation-ownership.test.mjs`、`tests/generation-ownership-ui.test.mjs` 和引擎共享夹具用例。

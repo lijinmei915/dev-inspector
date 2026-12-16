@@ -28,7 +28,7 @@
 
 ## 当前架构
 
-- 统一设计入口：已启用生成的宿主共用选区、属性改动与口述清单，属性面板按需展开；默认发送到模型生成候选，沿用独立检查、候选预览与受保护应用；更多中可选复制 / 保存任务交给外部 AI。模型设置复用 OmniDesk 独立 React 字段，服务端沿用现有 Chat Completions 客户端，私有连接配置即时生效；人工回传与自动证据分开。前端以悬浮设计工具条为主、右侧预览与记录按需打开，内部为 `GenerationWorkbench.tsx` / `generation-client.ts`；服务端 `packages/dev-inspector-vite/src/generation/` 分管源码索引、模型协议、候选预览、浏览器检查、事务与同源 API。只在宿主显式登记 `generation` 后启用，密钥不进入前端。
+- 统一设计入口：已启用生成的宿主共用选区、属性改动与口述清单，属性面板按需展开；默认发送到模型生成候选，沿用独立检查、候选预览与受保护应用；更多中可选复制 / 保存任务交给外部 AI。模型设置以配套深色居中弹窗呈现，复用 OmniDesk 独立 React 字段，服务端沿用现有 Chat Completions 客户端，私有连接配置即时生效；人工回传与自动证据分开。前端以悬浮设计工具条为主、右侧预览与记录按需打开，内部为 `GenerationWorkbench.tsx` / `generation-client.ts`；服务端 `packages/dev-inspector-vite/src/generation/` 分管源码索引、模型协议、候选预览、浏览器检查、事务与同源 API。只在宿主显式登记 `generation` 后启用，密钥不进入前端。
 - 多对象生成：同页草稿以对象列表和版本整体提交，`generation/batch.ts` 负责范围冲突、同基线补丁、候选对象身份重映射与续改要求继承；浏览器独立核对逐项结果，整组共享候选、源码应用和撤销事务。
 - 选区归属：`generation/ownership.ts` 统计共享文件的受影响页面文件并按 `config` / `component` 模式检查共享候选；引擎写入白名单只含页面入口、页面样式和宿主声明的共享文件。
 
@@ -39,7 +39,7 @@
 - 执行层：`packages/dev-inspector/src/DevInspector.tsx` 负责选中、高亮、作用范围、样式读取、live apply 和 AI 任务文本生成。
 - 内部逻辑：`component-identity.ts` / `capabilities.ts` 承接组件识别与能力边界，`selection.ts` 负责唯一实例 selector，`content.ts` 保留子树进行文案预览，`drafts.ts` 负责范围分流、草稿合并与原始值保留，`preview-history.ts` 负责跨对象、跨范围的临时样式恢复，`ai-task.ts` 负责纯任务格式化；均不新增对外 API。
 - 样式：`tokens/inspector-theme.json` 生成局部 `styles/theme.css`，保留当前视觉并记录 Arcloom 角色参考；`dev-inspector.css` 先装配主题，再按原顺序装配七个职责区块；发布的 `style.css` 仍为独立完整样式文件。尚未替换 Arcloom 组件或绑定其运行时主题。
-- Demo 层：`packages/demo` 直接引用 workspace source，用于本地 `127.0.0.1:8765` 验证，不再手改 dist。
+- Demo 层：`packages/demo` 直接引用 workspace source，用于本地 `127.0.0.1:8765` 验证，不再手改 dist。已接入生成服务（目标 `src/DemoApp.tsx`，行为检查 `scripts/demo-generation-checks.mjs`），与试点共用悬浮球 + 跟随工具条交互；Inspector 经 `import.meta.env.DEV` 守卫动态挂载，生产构建不包含。
 
 ## 当前产品模块
 

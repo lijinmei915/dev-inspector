@@ -6,7 +6,8 @@ import type { SelectionChipModel } from './SelectionChip';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useDevInspectorConfig } from './DevInspectorProvider';
 import { generationRequest, resolveGenerationSelection, prepareGenerationTargets, uniqueDraftElement, externalSourceFor, externalSourceText, sharedTargetOf } from './generation-client';
-import { submitDesignTask } from './design-tasks';
+import { submitDesignTask, taskRequest } from './design-tasks';
+import type { DesignTask } from './design-tasks';
 import type { DraftTargetInfo, LocalDraftEntry } from './drafts';
 import type { GenerationCapabilities, GenerationSelection, GenerationTaskView, GenerationTargetResult } from './generation-client';
 const PROMPT_LIMIT = 10000;
@@ -35,6 +36,33 @@ export type DesignSession = {
 const statusNames: Record<string, string> = { generating: 'AI 生成中', checking: '系统检查中', review: '候选待应用', applying: '应用并复测中', applied: '已应用', reverted: '已撤销', cancelled: '已取消', failed: '未通过' };
 const checkNames: Record<string, string> = { passed: '通过', failed: '失败', not_run: '未执行' };
 const busyStatuses = ['generating', 'checking', 'applying'];
+const externalStatusNames: Record<string, string> = { pending: '待 AI 执行', running: 'AI 执行中', review: '待你验收', failed: '执行失败', accepted: '已确认', changes_requested: '待按反馈修改' };
+type HistoryRow = { id: string; source: 'model' | 'external'; createdAt: string; title: string; summary: string; status: string; tone: 'active' | 'done' | 'failed' | 'relay' | 'muted'; disabled: boolean; open: () => void };
+/** The user's own words for a round: first note, else first exact edit, else a plain one-line prompt. */
+function roundSummary(prompt: string, changes?: { prop: string; from: string; val: string; label?: string }[]) {
+  const note = changes?.find(change => change.prop === 'annotation:intent' && change.val.trim());
+  if (note) return note.val.trim();
+  const edit = changes?.find(change => !change.prop.startsWith('annotation:'));
+  if (edit) return `${edit.label || edit.prop}：${edit.from || '空'} → ${edit.val || '空'}`;
+  const listed = prompt.match(/^\d+\. 标注：(.+)$/m) || prompt.match(/^\d+\. (.+：.+ → .+)$/m);
+  if (listed) return listed[1].trim();
+  return prompt.includes('\n') ? '' : prompt.trim();
+}
+function roundTitle(labels: string[]) {
+  const unique = [...new Set(labels.filter(Boolean))];
+  if (!unique.length) return '当前整页';
+  return unique.slice(0, 2).join(' · ') + (unique.length > 2 ? ` +${unique.length - 2}` : '');
+}
+function dayLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '时间未记录';
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
+  return days === 0 ? '今天' : days === 1 ? '昨天' : `${date.getMonth() + 1}月${date.getDate()}日`;
+}
+function clockLabel(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+}
 function readableError(reason: unknown) {
   const message = reason instanceof Error ? reason.message : String(reason);
   return /[\u3400-\u9fff]/.test(message) ? message : '操作未完成，请查看诊断信息';
@@ -57,6 +85,10 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const [popoverSide, setPopoverSide] = useState<'above' | 'below'>('above');
   const [detailMode, setDetailMode] = useState<'result' | 'settings'>('result');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [externalTasks, setExternalTasks] = useState<DesignTask[]>([]);
+  const [externalError, setExternalError] = useState(false);
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'model' | 'external'>('all');
+  const [openedRecord, setOpenedRecord] = useState('');
   const [pagePromptOpen, setPagePromptOpen] = useState(false);
   const [submittedTask, setSubmittedTask] = useState<GenerationTaskView | null>(null);
   const [capabilities, setCapabilities] = useState<GenerationCapabilities | null>(null);
@@ -161,7 +193,6 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   }, [designSession?.drafts, capabilities?.baseRevision]);
   const undoTask = tasks.find(entry => entry.status === 'applied' && entry.appliedRevision === capabilities?.baseRevision);
   const canUndoTask = !busy && task?.status === 'applied' && !!task.appliedRevision && task.appliedRevision === capabilities?.baseRevision;
-  const historyTasks = [...tasks].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const staleSelection = scope === 'selection' && !!selection && view === 'current' && selection.revision !== capabilities?.index.revision;
   const automaticDisabledReason = busy ? (working ? '正在处理，请稍候' : `${statusNames[busyTask!.status]}，请稍候`)
     : connectionError ? '服务连接失败，请先重试连接'
@@ -296,6 +327,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const style = { fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight,
     '--di-task-title-size': typography.sectionLabel.fontSize, '--di-task-meta-size': typography.meta.fontSize } as CSSProperties;
   function toggle(value: boolean) { setOpen(value); sessionStorage.setItem('di-generation-details-open', value ? '1' : '0'); if (value) window.dispatchEvent(new Event('dev-inspector:generation-open')); }
+  function closeSettings() { toggle(false); requestAnimationFrame(() => menuTrigger.current?.focus({ preventScroll: true })); }
   function showDetails(settings = false) { designSession?.onHideAdjust(); setBasketOpen(false); setMenu(null); setHistoryOpen(false); setDetailMode(settings ? 'settings' : 'result'); toggle(true); }
   function openRecord(entry: GenerationTaskView) {
     latestElement.current = undefined; onClearSelection(); setSelection(null); setScope('page'); setView('current'); setSelectPreview(false);
@@ -303,7 +335,11 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   }
   function historyStatus(entry: GenerationTaskView) {
     if (entry.status === 'applied') return entry.appliedRevision && entry.appliedRevision === capabilities?.baseRevision ? '当前已应用' : '曾应用';
-    return entry.status === 'review' ? '候选未应用' : statusNames[entry.status] || entry.status;
+    if (entry.status === 'failed') {
+      const check = entry.checks.find(item => item.required && item.status === 'failed');
+      return check ? `未通过 · ${check.name}` : '未通过';
+    }
+    return entry.status === 'review' ? '候选待应用' : statusNames[entry.status] || entry.status;
   }
   function recordTargets(entry: GenerationTaskView) {
     return entry.targets || entry.targetResults || entry.request.targets || [];
@@ -336,6 +372,16 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
     window.addEventListener('pointerdown', dismiss);
     return () => window.removeEventListener('pointerdown', dismiss);
   }, [menu, historyOpen]);
+  useEffect(() => {
+    const endpoint = designSession?.taskEndpoint;
+    if (!historyOpen || !endpoint) return;
+    let active = true; let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try { const entries = await taskRequest(endpoint) as DesignTask[]; if (active) { setExternalTasks(entries); setExternalError(false); } }
+      catch { if (active) setExternalError(true); }
+      if (active) timer = setTimeout(refresh, 2000);
+    }; void refresh(); return () => { active = false; clearTimeout(timer); };
+  }, [historyOpen, designSession?.taskEndpoint]);
   async function load() {
     const [caps, entries] = await Promise.all([generationRequest(endpoint, 'capabilities'), generationRequest(endpoint, 'tasks')]);
     setCapabilities(caps); setTasks(entries); return caps as GenerationCapabilities;
@@ -505,6 +551,29 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const handoffButton = <button type="button" disabled={savingTask} title={designSession?.taskEndpoint ? '复制任务文字，并存入历史等待回传' : '复制任务文字'} onClick={() => void handoff()}>{savingTask ? '复制中…' : '交给外部 AI'}</button>;
   // Any change to the round makes the last copy stale.
   useEffect(() => { setHandoffMessage(''); }, [draftSignature]);
+  const modelRows: HistoryRow[] = tasks.map(entry => {
+    const targets = recordTargets(entry);
+    const labels = targets.length ? targets.map(target => target.label) : entry.request.scope === 'page' ? [] : [nativeLabels[entry.request.selection?.label || ''] || entry.request.selection?.label || '局部选区'];
+    const changes = entry.request.targets?.flatMap(target => target.changes);
+    const current = entry.status === 'applied' && !!entry.appliedRevision && entry.appliedRevision === capabilities?.baseRevision;
+    return { id: entry.id, source: 'model', createdAt: entry.createdAt || '', title: roundTitle(labels), summary: roundSummary(entry.request.prompt || '', changes), status: historyStatus(entry),
+      tone: entry.status === 'failed' ? 'failed' : current ? 'done' : ['review', ...busyStatuses].includes(entry.status) ? 'active' : 'muted',
+      disabled: busy && entry.id !== task?.id, open: () => openRecord(entry) };
+  });
+  const externalRows: HistoryRow[] = externalTasks.map(entry => ({ id: entry.id, source: 'external', createdAt: entry.createdAt, title: roundTitle(entry.targets.map(target => target.targetLabel)), summary: roundSummary(entry.prompt),
+    status: externalStatusNames[entry.status] || entry.status, tone: entry.status === 'failed' ? 'failed' : entry.status === 'accepted' ? 'done' : 'relay', disabled: false,
+    open: () => { setHistoryOpen(false); window.dispatchEvent(new CustomEvent('dev-inspector:task-open', { detail: entry.id })); } }));
+  const hasBothSources = modelRows.length > 0 && externalRows.length > 0;
+  const visibleRows = [...(historyFilter === 'external' && hasBothSources ? [] : modelRows), ...(historyFilter === 'model' && hasBothSources ? [] : externalRows)]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const historyGroups = [...visibleRows.reduce((groups, row) => groups.set(dayLabel(row.createdAt), [...(groups.get(dayLabel(row.createdAt)) || []), row]), new Map<string, HistoryRow[]>())];
+  function moveHistoryFocus(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const rows = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('.di-design-history-entry:not(:disabled)')];
+    const index = rows.indexOf(document.activeElement as HTMLButtonElement);
+    const next = rows[event.key === 'ArrowDown' ? Math.min(rows.length - 1, index + 1) : Math.max(0, index - 1)];
+    if (next) { event.preventDefault(); next.focus(); }
+  }
   function showBasket() { designSession?.onHideAdjust(); setBasketOpen(true); setHandoffMessage(''); setHistoryOpen(false); setMenu(null); toggle(false); }
   useEffect(() => { if (designSession?.reviewRequest) showBasket(); }, [designSession?.reviewRequest]);
   /** One step: copy the task text, and when a task service exists also save it for relay and later return. */
@@ -667,17 +736,28 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       {busy && <span className="di-design-context" role="status">{working ? '正在提交' : statusNames[busyTask!.status]}</span>}
       {historyOpen && <section className="di-panel di-design-history-panel" aria-label="设计历史">
         <div className="di-head"><strong>设计历史</strong><button type="button" className="di-head-icon-btn" title="关闭历史" aria-label="关闭历史" onClick={() => { setHistoryOpen(false); menuTrigger.current?.focus(); }}><X size={15} strokeWidth={2.2} aria-hidden="true" /></button></div>
-        {designSession?.taskEndpoint && <button type="button" className="di-design-external-history" onClick={() => { setHistoryOpen(false); designSession.onHistory(); }}>外部 AI 任务与回传<span>人工接力记录 · 不代表系统自动检查</span></button>}
-        {designSession && <p className="di-task-muted">模型候选记录</p>}
-        {connectionError ? <p className="di-design-history-empty" role="alert">记录暂时无法读取，请检查本机服务连接。</p> : !capabilities ? <p className="di-design-history-empty" role="status">正在读取设计记录…</p> : !historyTasks.length ? <div className="di-design-history-empty"><strong>还没有设计记录</strong><p>生成候选后，每轮修改和结果会保存在这里。</p></div> : <ol className="di-design-history-list">
-          {historyTasks.map(entry => <li key={entry.id}>
-            <button type="button" className="di-design-history-entry" disabled={busy && entry.id !== task?.id} onClick={() => openRecord(entry)}>
-              <span className="di-design-history-status" data-state={entry.status}><span aria-hidden="true">{entry.status === 'failed' ? '!' : '●'}</span><span>{historyStatus(entry)}</span></span>
-              <strong>{recordTargets(entry).length ? `${capabilities?.target.label || '页面'} · ${recordTargets(entry).length} 处修改` : entry.request.prompt}</strong>{recordTargets(entry).length ? <span>{recordTargets(entry).map(target => target.label).join(' / ')}</span> : null}
-              <span className="di-design-history-meta"><span>{entry.request.scope === 'page' ? '当前整页' : nativeLabels[entry.request.selection?.label || ''] || entry.request.selection?.label || '局部选区'} · {recordTime(entry.createdAt)}</span><span>{entry.status === 'failed' || entry.status === 'cancelled' ? '查看原因' : entry.status === 'review' ? '查看候选' : busyStatuses.includes(entry.status) ? '查看进度' : '查看对比'}</span></span>
-            </button>
-          </li>)}
-        </ol>}
+        {hasBothSources && <div className="di-design-history-filter" role="group" aria-label="记录来源">
+          {(['all', 'model', 'external'] as const).map(value => <button key={value} type="button" aria-pressed={historyFilter === value} onClick={() => setHistoryFilter(value)}>{value === 'all' ? '全部' : value === 'model' ? '模型' : '外部 AI'}</button>)}
+        </div>}
+        {connectionError && !externalRows.length ? <div className="di-design-history-empty" role="alert"><strong>记录暂时无法读取</strong><p>本机服务连接失败。</p><button type="button" disabled={reconnecting} onClick={() => void retryConnection()}>{reconnecting ? '连接中…' : '重试'}</button></div>
+          : !capabilities && !externalRows.length ? <p className="di-design-history-empty" role="status">正在读取设计记录…</p>
+          : !visibleRows.length ? <div className="di-design-history-empty"><strong>还没有设计记录</strong><p>{designSession?.taskEndpoint ? '生成候选或交给外部 AI 后，每轮修改都会记在这里。' : '生成候选后，每轮修改和结果会保存在这里。'}</p></div>
+          : <div className="di-design-history-list" onKeyDown={moveHistoryFocus}>
+            {(connectionError || externalError) && <p className="di-design-history-warning" role="status">{connectionError ? '模型记录暂时无法读取' : '外部 AI 记录暂时无法读取'}</p>}
+            {historyGroups.map(([day, rows]) => <section key={day} aria-label={day}>
+              <h3>{day}</h3>
+              <ol>{rows.map(row => <li key={`${row.source}-${row.id}`}>
+                <button type="button" className="di-design-history-entry" aria-current={openedRecord === `${row.source}-${row.id}` ? 'true' : undefined} disabled={row.disabled} onClick={() => { setOpenedRecord(`${row.source}-${row.id}`); row.open(); }}>
+                  <span className="di-design-history-body">
+                    <span className="di-design-history-title"><strong>{row.title}</strong><time dateTime={row.createdAt}>{clockLabel(row.createdAt)}</time></span>
+                    {row.summary && <span className="di-design-history-summary">“{row.summary}”</span>}
+                    <span className="di-design-history-meta"><span className="di-design-history-status" data-tone={row.tone}>{row.tone !== 'muted' && <span aria-hidden="true">{row.tone === 'failed' ? '!' : '●'}</span>}<span>{row.status}</span></span><span>{row.source === 'model' ? '模型' : '外部 AI · 人工回传'}</span></span>
+                  </span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </li>)}</ol>
+            </section>)}
+          </div>}
       </section>}
 
     </section>}
@@ -711,17 +791,11 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
         <p className="di-task-muted">{designSession.taskEndpoint ? '交给外部 AI 会复制任务并存入历史，由外部 AI 读取、执行并回传；这里不会自动启动外部工具。' : '交给外部 AI 会复制任务文字，粘贴给你的 AI 编程工具执行。'}</p>
       </div>
     </section>}
-    {editing && open && detailMode === 'settings' && <section className="di-panel di-generation-model-settings" style={style} aria-label="AI 设计设置">
-      <div className="di-head"><strong>模型设置</strong><button type="button" className="di-head-icon-btn" aria-label="关闭模型设置" onClick={() => toggle(false)}><X size={15} strokeWidth={2.2} aria-hidden="true" /></button></div>
-      <div className="di-generation-settings-body">
-        <p>{capabilities?.configured ? `当前模型：${capabilities.model}` : '模型待配置'}</p>
-        <ModelConnectionSettings endpoint={endpoint} token={capabilities?.token} disabled={busy}
-          onSaved={() => void retryConnection()} />
-        {(error || connectionError) && <p role="status">{connectionError ? (statusLabel === '服务连接失败' ? '服务连接失败，请重试' : statusLabel) : error}</p>}
-        {connectionError && <button type="button" className="di-btn-cancel" disabled={reconnecting} onClick={() => void retryConnection()}>{reconnecting ? '连接中…' : '重试连接'}</button>}
-        <details className="di-generation-diagnostics"><summary>诊断信息</summary><pre>{[...new Set([connectionError, errorDetail].filter(Boolean))].join('\n') || '暂无错误记录'}</pre></details>
-      </div>
-    </section>}
+    {editing && open && detailMode === 'settings' && <ModelConnectionSettings endpoint={endpoint} token={capabilities?.token} disabled={busy}
+      targetLabel={capabilities?.target.label} configured={!!capabilities?.configured} model={capabilities?.model}
+      serviceError={connectionError ? statusLabel : ''} reconnecting={reconnecting} onRetry={() => void retryConnection()}
+      diagnostics={[...new Set([connectionError, errorDetail].filter(Boolean))]}
+      onSaved={() => void retryConnection()} onClose={closeSettings} />}
     {editing && open && detailMode === 'result' && task && <section className="di-panel di-generation-workbench" style={style} aria-label="AI 页面设计">
       <div className="di-head"><strong>修改记录 · {capabilities?.target.label || '正在读取项目'}</strong><button type="button" className="di-head-icon-btn" aria-label="关闭 AI 设计" onClick={() => toggle(false)}><X size={15} strokeWidth={2.2} aria-hidden="true" /></button></div>
       <div className="di-generation-layout">

@@ -612,6 +612,10 @@
       "value": "#d97706",
       "usage": "接近上限等提醒文字"
     },
+    "--di-color-text-success": {
+      "value": "#16a34a",
+      "usage": "已应用等完成状态文字"
+    },
     "--di-color-text-danger": {
       "value": "#dc2626",
       "usage": "已达上限等错误文字"
@@ -628,7 +632,7 @@
   "themes": {
     "dark": {
       "scope": "toolbar",
-      "usage": "悬浮设计工具条深色主题；只覆盖工具条及其内部弹层",
+      "usage": "悬浮设计工具条深色主题；只覆盖工具条、其内部弹层与配套设计弹窗（.di-design-dialog）",
       "tokens": {
         "--di-color-surface-raised": {
           "value": "#17171c"
@@ -704,6 +708,9 @@
         },
         "--di-color-text-warning": {
           "value": "#e0a84a"
+        },
+        "--di-color-text-success": {
+          "value": "#5fcf8f"
         },
         "--di-color-text-danger": {
           "value": "#f07171"

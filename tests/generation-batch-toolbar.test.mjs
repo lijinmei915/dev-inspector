@@ -420,12 +420,14 @@ test('pending and failed history records retain every submitted object before re
   await bar.getByRole('button', { name: '更多操作', exact: true }).click();
   await bar.getByRole('button', { name: '历史', exact: true }).click();
   const history = page.getByRole('region', { name: '设计历史', exact: true });
-  await history.getByText('客户列表 · 2 处修改', { exact: true }).waitFor();
+  // Rows name the objects and quote the first note instead of a page-level count.
+  await history.getByText('“标题清晰一点”', { exact: true }).waitFor();
+  assert.equal(await history.getByRole('listitem').count(), 1); assert.match(await history.getByRole('listitem').innerText(), /模型/);
   for (const target of state.posts[0].targets) assert.ok((await history.innerText()).includes(target.label));
   state.entries[0].status = 'failed';
   state.entries[0].error = 'fixture 生成失败';
-  await history.getByText('查看原因', { exact: true }).waitFor();
-  assert.equal(await history.getByText('客户列表 · 2 处修改', { exact: true }).count(), 1);
+  await history.getByText('未通过', { exact: true }).waitFor();
+  assert.equal(await history.getByText('“标题清晰一点”', { exact: true }).count(), 1);
   for (const target of state.posts[0].targets) assert.ok((await history.innerText()).includes(target.label));
   assert.deepEqual(f.errors, []);
 });
