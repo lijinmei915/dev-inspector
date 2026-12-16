@@ -15,7 +15,7 @@ export function connectionStore(root: string, options: GenerationOptions['provid
     catch { throw new Error('本机模型配置无法读取，请检查私有配置文件'); }
   }
   const view = () => ({ name: current.name, apiBase: current.baseUrl, model: current.model, hasKey: Boolean(current.apiKey), configured: isConfigured(current) });
-  function prepare(input: unknown) {
+  function resolve(input: unknown) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('连接配置格式错误');
     const data = input as Record<string, unknown>;
     if (Object.keys(data).some(key => !['name', 'apiBase', 'model', 'apiKey'].includes(key)) || Object.values(data).some(value => typeof value !== 'string' || value.length > 4096)) throw new Error('连接配置字段不合法');
@@ -25,12 +25,21 @@ export function connectionStore(root: string, options: GenerationOptions['provid
     const baseUrl = url.href.replace(/\/$/, '');
     // Do not silently send an old credential to a new endpoint.
     const apiKey = String(data.apiKey || '').trim() || (baseUrl === current.baseUrl.replace(/\/$/, '') ? current.apiKey : '');
-    const next = { name: String(data.name || '当前连接').trim(), baseUrl, model: String(data.model || '').trim(), apiKey, timeoutMs: fallback.timeoutMs };
+    return { name: String(data.name || '当前连接').trim(), baseUrl, model: String(data.model || '').trim(), apiKey, timeoutMs: fallback.timeoutMs };
+  }
+  function prepare(input: unknown) {
+    const next = resolve(input);
     if (!isConfigured(next)) throw new Error('请填写 API 地址、模型和密钥；更换地址后需要重新输入密钥');
     return next;
   }
+  /** Draft for listing models: the model name may still be empty. */
+  function probe(input: unknown) {
+    const next = resolve(input);
+    if (!next.apiKey) throw new Error('请先填写 API Key；更换地址后需要重新输入密钥');
+    return next;
+  }
   return {
-    settings: () => ({ ...current }), view, prepare,
+    settings: () => ({ ...current }), view, prepare, probe,
     save(input: unknown) {
       const next = prepare(input);
       fs.mkdirSync(directory, { recursive: true, mode: 0o700 });

@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-16 · 模型名称改为自动获取的可输入下拉框
+
+- 改动：新增 `POST /__dev/generation/connection/models`（需会话 token），服务端带密钥请求 `{API 地址}/models` 只返回模型 id；「模型名称」改为 combobox，支持过滤、键盘选择、刷新，获取失败可手动输入，名称不在列表里给黄字提醒。模型服务非 2xx 时错误带上游说明（密钥脱敏），网络不通单独提示。
+- 影响：模型设置弹窗与连接测试的报错更具体；保存 / 测试协议不变。
+- 相关文件：`packages/dev-inspector-vite/src/generation/{provider,connection,engine,plugin}.ts`、`packages/dev-inspector/src/ModelConnectionSettings.tsx`、`styles/generation.css`、`tests/{generation-api,generation-toolbar}.test.mjs`
+
 ## 2026-12-16 · 选区工具条两行化，移除外部 AI 交接入口
 
 - 改动：选中对象时输入框独占第二行、发送键进输入框；芯片状态改为圆点 + 悬停说明；不可改对象换成“改上一层”引导行；删除工具条与清单的“交给外部 AI”、任务文字和交接逻辑。

@@ -181,6 +181,19 @@
 .di-connection-field small { color: var(--di-color-text-secondary); font-size: 12px; line-height: 1.5; }
 .di-connection-field--invalid input, .di-connection-field--invalid input:hover:not(:disabled) { border-color: var(--di-color-border-danger); box-shadow: 0 0 0 3px var(--di-color-ring-danger); }
 .di-connection-field--invalid small { color: var(--di-color-text-danger); }
+.di-connection-field--warn small { color: var(--di-color-text-warning); }
+.di-connection-field--hint-err small { color: var(--di-color-text-danger); }
+.di-model-combobox { position: relative; }
+.di-model-combobox input { padding-right: 40px; }
+.di-model-combobox-refresh { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--di-color-text-secondary); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.di-model-combobox-refresh:hover:not(:disabled) { background: var(--di-color-surface-subtle); color: var(--di-color-text-primary); }
+.di-model-combobox-refresh:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--di-color-ring-focus); }
+.di-model-combobox-refresh:disabled { opacity: 0.4; cursor: not-allowed; }
+.di-model-combobox-list { position: absolute; z-index: 2; top: calc(100% + 4px); left: 0; right: 0; max-height: 220px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--di-color-border-default); border-radius: 8px; background: var(--di-color-surface-raised); box-shadow: var(--di-shadow-panel); }
+.di-model-combobox-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 0 10px; border-radius: 6px; color: var(--di-color-text-primary); font-size: 13px; cursor: pointer; }
+.di-model-combobox-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-model-combobox-list li[data-active] { background: var(--di-color-surface-subtle); }
+.di-model-combobox-list li[aria-selected="true"] { font-weight: 600; }
 .di-model-saved { font-style: normal; font-size: 11px; font-weight: 600; color: var(--di-color-text-success); background: color-mix(in srgb, currentColor 12%, transparent); padding: 1px 7px; border-radius: var(--di-radius-pill); }
 .di-model-note { display: flex; gap: 6px; margin: 0; color: var(--di-color-text-secondary); font-size: 12px; line-height: 1.6; }
 .di-model-note svg { flex: none; margin-top: 3px; }
@@ -200,7 +213,7 @@
 .di-model-dialog :is(button, summary):focus-visible { outline: 2px solid var(--di-color-border-focus); outline-offset: 2px; }
 .di-model-dialog button:disabled { cursor: not-allowed; }
 .di-model-ghost:disabled { opacity: 0.5; }
-@media (prefers-reduced-motion: reduce) { .di-model-ghost, .di-connection-field input { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .di-model-ghost, .di-connection-field input, .di-model-combobox-refresh { transition: none; } }
 
 /* Batch requests reuse the existing compact draft rows and semantic tokens. */
 .di-design-draft .di-task-actions { display: flex; flex-wrap: wrap; gap: var(--di-control-gap-x); margin-block: var(--di-control-gap-x); }

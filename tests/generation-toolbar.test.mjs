@@ -174,6 +174,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
  const server=await createServer({configFile:false,root,cacheDir:path.join(root,'.vite-cache'),logLevel:'silent',esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,fs:{allow:[root,repo]}},plugins:[{name:'unified-api',configureServer(server){server.middlewares.use(async(req,res,next)=>{
    if(!req.url?.startsWith('/__dev/'))return next();res.setHeader('Content-Type','application/json');
    if(req.method==='POST'){let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);
+     if(req.url==='/__dev/generation/connection/models'){res.end(JSON.stringify({models:body.apiKey?['fixture','fixture-pro']:[]}));return;}
      if(req.url==='/__dev/generation/connection/test'){res.end(JSON.stringify({ok:true,model:body.model}));return;}
      if(req.url==='/__dev/generation/connection'){configured=true;res.end(JSON.stringify({hasKey:true}));return;}
      if(req.url==='/__dev/design-tasks'){if(saveFails){res.statusCode=500;res.end(JSON.stringify({error:'fixture save failure'}));return;}posted=body;res.end(JSON.stringify({id:'manual-1'}));return;}
@@ -193,7 +194,13 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'模型设置',exact:true}).click();
  const settings=page.getByRole('dialog',{name:'模型设置',exact:true});
  await settings.getByLabel('API 地址',{exact:true}).fill('http://127.0.0.1:9999/v1');
- await settings.getByLabel('模型名称',{exact:true}).fill('fixture');await settings.getByLabel('API Key',{exact:true}).fill('fixture-browser-key');
+ await settings.getByLabel('API Key',{exact:true}).fill('fixture-browser-key');
+ const modelField=settings.getByRole('combobox',{name:'模型名称'});await modelField.click();
+ await settings.getByRole('option',{name:'fixture-pro'}).waitFor();await settings.getByText('已获取 2 个模型，可选择或输入搜索。',{exact:true}).waitFor();
+ await modelField.press('ArrowDown');await modelField.press('Enter');assert.equal(await modelField.inputValue(),'fixture');assert.equal(await modelField.getAttribute('aria-expanded'),'false');
+ await modelField.fill('VV');await settings.getByText('列表里没有「VV」，确认名称无误再保存。',{exact:true}).waitFor();
+ await modelField.fill('pro');assert.equal(await settings.getByRole('option').count(),1);await modelField.press('Escape');assert.equal(await settings.count(),1);assert.equal(await modelField.getAttribute('aria-expanded'),'false');
+ await modelField.fill('fixture');await modelField.press('Escape');
  await settings.getByRole('button',{name:'测试连接',exact:true}).click();await settings.getByText('连接成功：fixture。配置尚未保存。',{exact:true}).waitFor();assert.equal(await settings.getByRole('button',{name:'重新测试',exact:true}).count(),1);
  await settings.getByRole('button',{name:'保存并启用',exact:true}).click();await settings.getByText('连接已保存并启用',{exact:true}).waitFor();
  assert.equal(await settings.getByLabel('API Key',{exact:true}).inputValue(),'');await settings.getByText('已保存',{exact:true}).waitFor();

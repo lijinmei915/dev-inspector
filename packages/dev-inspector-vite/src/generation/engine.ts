@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import postcss from 'postcss';
 import { hash, inside, instrument, localEdits, materializeLocal, publicIndex, validateCode } from './source';
 import { batchPlan, materializeBatch, mergeTargets, preservesReviewedOverlaps, remapTargets, validateTargets } from './batch';
-import { completion, isConfigured, parseCandidate } from './provider';
+import { completion, isConfigured, listModels, parseCandidate } from './provider';
 import { closePreviews, createPreview, typecheckFiles } from './preview';
 import { affectedPages, validateShared } from './ownership';
 import { compareObservations, observePage, verifyTargets } from './browser';
@@ -253,6 +253,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       const content = await completion(draft, [{ role: 'user', content: 'Reply with the single word OK.' }], signal);
       return { ok: Boolean(content.trim()), model: draft.model };
     },
+    async listModels(payload: unknown, signal: AbortSignal) { return { models: await listModels(connection.probe(payload), signal) }; },
     list() { return [...tasks.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }, get,
     async connect(signal: AbortSignal) { const content = await completion(settings, [{ role: 'user', content: 'Reply with the single word OK.' }], signal); return { ok: Boolean(content.trim()), model: settings.model }; },
     async create(payload: unknown) {

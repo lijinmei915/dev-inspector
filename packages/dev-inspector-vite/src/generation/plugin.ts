@@ -43,6 +43,10 @@ export function createDevInspectorGenerationPlugin(projectRoot: string, options:
             const controller = new AbortController(); res.on('close', () => controller.abort());
             res.end(JSON.stringify(await engine!.testConnection(payload, controller.signal))); return;
           }
+          if (pathname === 'connection/models') {
+            const controller = new AbortController(); res.on('close', () => controller.abort());
+            res.end(JSON.stringify(await engine!.listModels(payload, controller.signal))); return;
+          }
           if (pathname === 'connect') {
             const controller = new AbortController(); req.on('aborted', () => controller.abort());
             res.end(JSON.stringify(await engine!.connect(controller.signal))); return;
