@@ -169,7 +169,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
  fs.symlinkSync(path.join(repo,'node_modules'),path.join(root,'node_modules'),'dir');fs.writeFileSync(path.join(root,'package.json'),'{}');
  fs.writeFileSync(path.join(root,'index.html'),'<meta charset="utf-8"><div id="app"></div><script type="module" src="/main.tsx"></script>');
  const source=name=>JSON.stringify(path.join(repo,'packages/dev-inspector/src',name));
- fs.writeFileSync(path.join(root,'main.tsx'),`import {createRoot} from 'react-dom/client';import {DevInspectorProvider} from ${source('DevInspectorProvider')};import DevInspector from ${source('DevInspector')};createRoot(document.getElementById('app')!).render(<DevInspectorProvider config={{generationEndpoint:'/__dev/generation',designTaskEndpoint:'/__dev/design-tasks'}}><main id="host" style={{padding:80}}><button id="first" onClick={event=>{event.currentTarget.dataset.clicked=String(Number(event.currentTarget.dataset.clicked||0)+1)}} data-component="Button" data-di-name="主操作" data-di-source="button1" data-di-source-revision="r1">新增客户</button><section id="second" style={{marginTop:80, marginBottom:100}} data-di-name="侧栏">其他区域</section><table id="customers" data-di-name="客户表格"><thead className="bg-card"><tr><th>客户名称</th></tr></thead><tbody><tr className="bg-card"><td className="bg-card"><span>青禾商贸</span></td></tr></tbody></table></main><DevInspector/></DevInspectorProvider>);`);
+ fs.writeFileSync(path.join(root,'main.tsx'),`import {createRoot} from 'react-dom/client';import {DevInspectorProvider} from ${source('DevInspectorProvider')};import DevInspector from ${source('DevInspector')};createRoot(document.getElementById('app')!).render(<DevInspectorProvider config={{generationEndpoint:'/__dev/generation',designTaskEndpoint:'/__dev/design-tasks'}}><main id="host" style={{padding:80}}><button id="first" onClick={event=>{event.currentTarget.dataset.clicked=String(Number(event.currentTarget.dataset.clicked||0)+1)}} data-component="Button" data-di-name="主操作" data-di-source="button1" data-di-source-revision="r1">新增客户</button><section id="second" style={{marginTop:80, marginBottom:100}} data-di-name="侧栏" data-di-source="section1" data-di-source-revision="r1">其他区域</section><table id="customers" data-di-name="客户表格"><thead className="bg-card"><tr><th>客户名称</th></tr></thead><tbody><tr className="bg-card"><td className="bg-card"><span>青禾商贸</span></td></tr></tbody></table></main><DevInspector/></DevInspectorProvider>);`);
  let configured=false,posted,generated,saveFails=false;
  const server=await createServer({configFile:false,root,cacheDir:path.join(root,'.vite-cache'),logLevel:'silent',esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,fs:{allow:[root,repo]}},plugins:[{name:'unified-api',configureServer(server){server.middlewares.use(async(req,res,next)=>{
    if(!req.url?.startsWith('/__dev/'))return next();res.setHeader('Content-Type','application/json');
@@ -181,7 +181,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
    }
    if(req.url==='/__dev/generation/connection'){res.end(JSON.stringify({name:'测试连接',apiBase:'',model:'',hasKey:false}));return;}
    if(req.url==='/__dev/design-tasks'){res.end(JSON.stringify(posted?[{id:'manual-1',status:'pending',createdAt:new Date().toISOString(),page:'',prompt:posted.prompt,targets:posted.targets.map(target=>({selector:target.selector,targetLabel:target.targetLabel,scopeLabel:target.scopeLabel})),guidance:{source:'fixture',revision:'r1',constraints:[],acceptance:[]},baseline:posted.baseline,sourceFile:'',beforeSource:'',feedback:[]}]:[]));return;}
-   res.end(JSON.stringify(req.url.endsWith('/capabilities')?{protocolVersion:2,configured,token:'fixture',baseRevision:'r1',target:{label:'fixture',rootSelector:'#host'},systems:[{id:'none',label:'不选设计系统'}],index:{revision:'r1',nodes:[{id:'button1',selector:'[data-di-source="button1"]',component:'Button',label:'button'}],bindings:[{id:'table',nodeId:'table-call',selector:'#customers',label:'客户表格',reason:''}]}}:[]));
+   res.end(JSON.stringify(req.url.endsWith('/capabilities')?{protocolVersion:2,configured,token:'fixture',baseRevision:'r1',target:{label:'fixture',rootSelector:'#host'},systems:[{id:'none',label:'不选设计系统'}],index:{revision:'r1',nodes:[{id:'button1',selector:'[data-di-source="button1"]',component:'Button',label:'button'},{id:'section1',selector:'[data-di-source="section1"]',component:'Button',label:'section'}],bindings:[{id:'table',nodeId:'table-call',selector:'#customers',label:'客户表格',reason:''}]}}:[]));
  })}}]});await server.listen();
  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();await server.close();fs.rmSync(root,{recursive:true,force:true})});
  const page=await browser.newPage({viewport:{width:1280,height:800},permissions:['clipboard-read','clipboard-write']});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -243,19 +243,19 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await page.locator('#first').click();assert.equal(await input.inputValue(),'保持图标和点击行为');
  await input.press('Escape');await page.keyboard.press('Escape');await page.getByRole('button',{name:'打开 AI 设计'}).click();
  assert.equal(await page.locator('#first').innerText(),'添加客户');await page.locator('#first').click();assert.equal(await input.inputValue(),'保持图标和点击行为');
- await bar.getByText('模型未配置。',{exact:true}).waitFor();const basket=page.getByRole('region',{name:'本次修改清单'});
- // The toolbar action copies in place: no basket, no relay panel.
- saveFails=true;await bar.getByRole('button',{name:'交给外部 AI',exact:true}).click();await bar.getByText('已复制；存入历史失败，暂时无法回传。',{exact:true}).waitFor();
- assert.equal(await basket.count(),0);assert.equal(await page.getByRole('region',{name:'设计任务',exact:true}).count(),0);assert.equal(await page.locator('#first').innerText(),'添加客户');
- const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.match(copied,/新增客户.*添加客户/);assert.match(copied,/保持图标和点击行为/);assert.match(copied,/只调整这个区域的间距/);assert.equal(generated,undefined);
+ await bar.getByText('模型未配置',{exact:true}).waitFor();await bar.getByRole('button',{name:'去配置',exact:true}).waitFor();const basket=page.getByRole('region',{name:'本次修改清单'});
+ // No handoff route: the toolbar and basket only name why the model can't run.
+ assert.equal(await page.getByRole('button',{name:'交给外部 AI',exact:true}).count(),0);assert.equal(generated,undefined);
  await bar.getByRole('button',{name:'本次修改 · 2 处',exact:true}).click();await basket.waitFor();assert.equal(await basket.getByRole('button',{name:/^生成这/}).count(),0);
+ assert.equal(await basket.getByRole('button',{name:'交给外部 AI',exact:true}).count(),0);assert.equal(await basket.getByText('任务文字',{exact:true}).count(),0);
  for(const viewport of [{width:1280,height:800},{width:1440,height:900}]) {await page.setViewportSize(viewport);for(const surface of [bar,basket]){const box=await surface.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);}}
- saveFails=false;await basket.getByRole('button',{name:'交给外部 AI',exact:true}).click();await basket.getByText(/^已复制，并存入历史/).waitFor();assert.equal(await page.getByRole('region',{name:'设计任务',exact:true}).count(),0);assert.equal(posted.targets.length,2);assert.match(posted.prompt,/新增客户.*添加客户/);assert.equal(generated,undefined);await basket.getByRole('button',{name:'关闭修改清单',exact:true}).click();
- // Relay tasks appear in the same history timeline and open the relay panel at that task.
+ await basket.getByRole('button',{name:'关闭修改清单',exact:true}).click();
+ // Relay tasks saved earlier still appear in the history timeline.
+ posted={prompt:'新增客户 改为 添加客户',targets:[{selector:'#first',targetLabel:'新增客户',scopeLabel:'当前元素'}]};
  await bar.getByRole('button',{name:'更多操作',exact:true}).click();await bar.getByRole('button',{name:'历史',exact:true}).click();const history=page.getByRole('region',{name:'设计历史',exact:true});
  await history.getByText('待 AI 执行',{exact:true}).waitFor();const relayRow=history.getByRole('listitem').first();assert.match(await relayRow.innerText(),/外部 AI · 人工回传/);
  assert.equal(await history.getByRole('heading',{name:'今天',exact:true}).count(),1);assert.equal(await history.getByRole('group',{name:'记录来源'}).count(),0);
- await relayRow.getByRole('button').click();await page.getByRole('region',{name:'设计任务',exact:true}).waitFor();assert.equal(await history.count(),0);await page.getByRole('button',{name:'关闭设计任务',exact:true}).click();
+ await bar.getByRole('button',{name:'更多操作',exact:true}).click();await history.waitFor({state:'hidden'});
  // Automatic execution keeps source validation and never silently expands the basket to the page.
  configured=true;
  const auto=bar.getByRole('button',{name:'生成候选',exact:true});await page.waitForFunction(()=>document.querySelector('.di-design-send')?.getAttribute('title')?.includes('清单包含其他对象'));assert.ok(await auto.isDisabled());
@@ -279,8 +279,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
  assert.match(await panel.getByRole('navigation',{name:'选区层级'}).innerText(),/客户表格\s*第 1 行\s*客户名称/);
  assert.equal(await panel.getByRole('textbox',{name:'标题',exact:true}).count(),0);
  assert.ok(await panel.getByText('元素样式',{exact:true}).isVisible());
- await bar.getByText('无法定位该对象的独立源码。仍可记录要求，交给外部 AI。',{exact:true}).waitFor();
- await input.fill('只标注此单元格');assert.ok(await auto.isDisabled());
+ await bar.getByRole('button',{name:/^找不到这块的独立源码 · 改上一层「/}).waitFor();assert.equal(await input.count(),0);
  await panel.getByRole('button',{name:'返回父层：第 1 行'}).click();
  assert.ok(await page.locator('#customers tbody tr.di-selected').count());
  await panel.getByRole('button',{name:'返回父层：客户表格'}).click();
@@ -295,8 +294,11 @@ test('unified session retains per-object notes and exact edits, hands off withou
  await page.locator('#first').click();
  assert.equal(await page.locator('#first').getAttribute('data-clicked'),'2');
  await customer.dblclick();
- assert.equal(await input.inputValue(),'只标注此单元格');
- await input.press('Escape');
+ // A locked object takes no prompt; the row leads to the nearest editable ancestor.
+ const goUp=bar.getByRole('button',{name:/^找不到这块的独立源码 · 改上一层「/});await goUp.waitFor();assert.equal(await input.count(),0);
+ await goUp.press('Escape');
  assert.equal(await input.inputValue(),'整页保留配色');
+ await customer.dblclick();await goUp.click();
+ await input.waitFor();assert.equal(await input.evaluate(element=>document.activeElement===element),true);assert.equal(await goUp.count(),0);
  assert.deepEqual(errors,[]);
 });

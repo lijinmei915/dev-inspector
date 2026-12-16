@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-16 · 选区工具条两行化，移除外部 AI 交接入口
+
+- 改动：选中对象时输入框独占第二行、发送键进输入框；芯片状态改为圆点 + 悬停说明；不可改对象换成“改上一层”引导行；删除工具条与清单的“交给外部 AI”、任务文字和交接逻辑。
+- 影响：前端不再创建外部 AI 任务；服务端接口与历史展示未改。测试夹具为“侧栏”补源码绑定以继续覆盖多对象清单。
+- 相关文件：`packages/dev-inspector/src/{GenerationWorkbench,SelectionChip,DevInspector,SelectionOverlay}.tsx`、`styles/{generation,shell}.css`、`tests/{generation-toolbar,generation-ownership-ui,inspector-selection}.test.mjs`
+
 ## 2026-12-16：模型设置改为配套深色弹窗
 
 - 改动：`ModelConnectionSettings` 自带模态外壳（状态摘要、字段、诊断、底部操作），`GenerationWorkbench` 删除右侧设置面板，只传连接状态与重试 / 关闭回调；深色主题 scope 增加 `.di-design-dialog`；旧 `.di-generation-model-settings` 样式移除。

@@ -270,3 +270,4 @@ Text 判定规则：
 - 仅启用 generationEndpoint 的宿主显示悬浮设计工具条。使用既有 Inspector 主题 token、字阶与控件，不改宿主视觉或替换项目9组件。选择 / 描述 / 撤销 / 预览均有 hover 和 focus-visible。
 - 选择与属性面板共用当前对象；工具条属于 di-panel，输入、下拉与按钮不参与宿主选择和引用统计。范围有唯一中文绑定名时优先展示，原生节点用常见类型名。
 - 工具条常驻，输入区可收起；记录和候选在右侧按需展开，不覆盖整页。详细生成设置默认折叠，候选通过检查前不开放应用；未配置不冒充生成。
+- 选区芯片（`SelectionChip`）只显示对象名；共享 / 不可改状态用名字前 6px 圆点（`.di-design-chip__dot`，`data-kind` 为 shared / locked），原因只在悬停与 aria-label。有芯片时工具条加 `.di-design-toolbar--stacked`：输入框独占第二行，发送键在输入框内。不可改对象的输入行为引导按钮 `.di-design-locked__go`（hover 强调色、focus-visible 描边、忙碌禁用），无可改祖先时为 `.di-design-locked__note` 纯文本。

@@ -5,7 +5,7 @@ import { useDevInspectorConfig } from './DevInspectorProvider';
 import { getSelectionLevels, getSelectionName, getSelectionPath, resolveSelectionTarget } from './selection-interaction';
 import { SelectionOverlay } from './SelectionOverlay';
 import type { SelectionChipModel } from './SelectionChip';
-import { resolveGenerationSelection } from './generation-client';
+import { resolveGenerationSelection, externalSourceFor, externalSourceText, sharedTargetOf } from './generation-client';
 import type { GenerationCapabilities } from './generation-client';
 import { DesignTaskWorkbench } from './DesignTaskWorkbench';
 import { GenerationWorkbench } from './GenerationWorkbench';
@@ -258,15 +258,23 @@ export default function DevInspector() {
     setPanels([]);
     if (generationEndpoint) focusDesignPrompt();
   };
+  const chipLevels = generationEndpoint && picking && primaryEl ? getSelectionLevels(primaryEl).map(el => {
+    const rect = el.getBoundingClientRect();
+    return { el, name: getSelectionName(el), size: `${Math.round(rect.width)}×${Math.round(rect.height)}` };
+  }) : [];
+  const primaryRecordOnly = isRecordOnly(primaryEl);
+  const primaryShared = isShared(primaryEl);
+  const primaryExternal = primaryRecordOnly && primaryEl && generationCaps ? externalSourceFor(primaryEl, generationCaps.index) : undefined;
+  const sharedFile = primaryShared && primaryEl && generationCaps ? sharedTargetOf(resolveGenerationSelection(primaryEl, generationCaps.index, generationCaps.target.rootSelector), generationCaps.index) : undefined;
   const selectionChip: SelectionChipModel | undefined = generationEndpoint && picking && primaryEl ? {
     name: getSelectionName(primaryEl),
-    recordOnly: isRecordOnly(primaryEl),
-    shared: isShared(primaryEl),
+    recordOnly: primaryRecordOnly,
+    shared: primaryShared,
+    note: primaryRecordOnly ? (primaryExternal ? `来自${externalSourceText(primaryExternal)}，只读` : '找不到这块的独立源码')
+      : sharedFile ? `共享组件，来自 ${sharedFile.file}，会影响 ${sharedFile.affectedPages.length} 个页面` : primaryShared ? '共享组件，改动会影响其他页面' : undefined,
+    editableParent: primaryRecordOnly ? chipLevels.slice(0, -1).reverse().find(level => !isRecordOnly(level.el)) : undefined,
     disabled: generationBusy,
-    levels: getSelectionLevels(primaryEl).map(el => {
-      const rect = el.getBoundingClientRect();
-      return { el, name: getSelectionName(el), size: `${Math.round(rect.width)}×${Math.round(rect.height)}` };
-    }),
+    levels: chipLevels,
     onSelect: el => { setPreviewEl(null); setPanels([{ id: 'main', el }]); },
     onClear: () => { setPreviewEl(null); clearSelectionToPage(); },
     onPreview: setPreviewEl,

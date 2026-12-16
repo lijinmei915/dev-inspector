@@ -194,13 +194,6 @@
   box-shadow: 0 2px 8px var(--di-color-accent-alpha-022);
 }
 .di-hover-label__hint { opacity: 0.85; font-weight: 500; }
-.di-hover-label__record {
-  padding: 0 5px;
-  border: 1px solid var(--di-color-border-accent);
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 500;
-}
 
 /* ── 已选中标签 ── */
 .di-label {

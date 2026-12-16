@@ -99,7 +99,6 @@ export function SelectionOverlay({ hoverEl, hoverRecordOnly, selectedRecordOnly,
         <span className="di-hover-label" style={{ left: model.hoverLabel.left, top: model.hoverLabel.top }}>
           <span className="di-hover-label__name">{model.hoverLabel.text}</span>
           {model.hoverLabel.hint && <span className="di-hover-label__hint">{model.hoverLabel.hint}</span>}
-          {model.hoverLabel.recordOnly && <span className="di-hover-label__record">仅记录</span>}
         </span>
       )}
     </div>,

@@ -49,7 +49,6 @@
 @keyframes di-design-send-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .di-design-send-spinner { animation: none; } }
 .di-design-toolbar-note, .di-design-context { color: var(--di-color-text-secondary); font-size: var(--di-task-meta-size); line-height: 1.5; }
-.di-design-selection-note { margin: 0; padding: 0 var(--di-tool-row-padding-inline) var(--di-tool-row-padding-block); }
 .di-design-toolbar-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .di-design-toolbar-note:empty { display: none; }
 .di-design-toolbar-note { justify-content: space-between; padding: 4px 8px; }
@@ -66,9 +65,8 @@
 .di-design-applied { display: inline-flex; align-items: center; gap: 2px; padding: 0 0 0 4px; color: var(--di-color-text-secondary); white-space: nowrap; }
 .di-design-toolbar .di-design-applied button { padding: 3px 6px; border-color: transparent; background: transparent; color: var(--di-color-accent); }
 .di-design-toolbar .di-design-applied button:hover { background: var(--di-color-surface-accent); }
-.di-design-handoff-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0 var(--di-tool-row-padding-inline) var(--di-tool-row-padding-block); }
-.di-design-toolbar :is(.di-design-handoff-note, .di-design-selection-note) button { min-height: 22px; margin-left: 6px; padding: 1px 8px; font-size: var(--di-task-meta-size); }
-.di-design-handoff-note button + button { margin-left: 0; }
+.di-design-model-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0 var(--di-tool-row-padding-inline) var(--di-tool-row-padding-block); }
+.di-design-toolbar .di-design-model-note button { min-height: 22px; margin-left: 6px; padding: 1px 8px; font-size: var(--di-task-meta-size); }
 .di-design-toolbar .di-design-configure { padding: 0; min-height: 20px; border-color: transparent; color: var(--di-color-text-secondary); font-size: var(--di-task-meta-size); }
 .di-design-review { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--di-color-divider-subtle); }
 .di-design-review > span { flex: 1; color: var(--di-color-text-secondary); }
@@ -228,8 +226,6 @@
 .di-design-toolbar .di-design-chip button { min-height: 26px; border: 0; background: transparent; color: inherit; font-size: var(--di-task-meta-size); }
 .di-design-toolbar .di-design-chip__name { display: inline-flex; align-items: center; gap: 3px; min-width: 0; padding: 0 4px 0 8px; font-weight: 600; }
 .di-design-chip__name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.di-design-chip__tag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--di-color-surface-subtle); color: var(--di-color-text-secondary); font-size: 10px; font-weight: 500; }
-.di-design-chip__tag[data-kind="shared"] { color: var(--di-color-text-warning); }
 .di-design-toolbar .di-design-chip__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; padding: 0; opacity: 0.55; }
 .di-design-chip:hover .di-design-chip__clear, .di-design-toolbar .di-design-chip__clear:focus-visible { opacity: 1; }
 .di-design-toolbar .di-design-chip button:hover:not(:disabled) { background: var(--di-color-accent-alpha-008); }
@@ -255,3 +251,19 @@
 .di-design-toolbar--overflowing .di-design-composer { padding-right: 36px; padding-bottom: 8px; border-bottom: 1px solid var(--di-color-border-subtle); }
 .di-design-toolbar .di-design-expand { position: absolute; top: 0; right: 0; width: 28px; height: 28px; min-height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-color: transparent; border-radius: var(--di-radius-control); background: var(--di-color-surface-subtle); color: var(--di-color-text-secondary); }
 .di-design-toolbar .di-design-expand:hover { color: var(--di-color-text-primary); background: var(--di-color-surface-accent); }
+/* Chip state dot: the reason lives in the hover note. */
+.di-design-chip__dot { flex: none; width: 6px; height: 6px; margin-right: 2px; border-radius: 50%; color: var(--di-color-text-secondary); box-shadow: inset 0 0 0 3px currentColor; }
+.di-design-chip__dot[data-kind="shared"] { color: var(--di-color-text-warning); }
+/* Selected object: chip and tools on the first row, the prompt (with send) gets its own row. */
+.di-design-toolbar--stacked .di-design-toolbar-row { flex-wrap: wrap; row-gap: 6px; padding-block: 8px; }
+.di-design-toolbar--stacked .di-design-toolbar-row > .di-design-chip { order: 0; margin: 0 auto 0 4px; }
+.di-design-toolbar--stacked .di-design-toolbar-row > .di-design-composer { order: 1; flex: 1 0 100%; box-sizing: border-box; padding: 2px 2px 2px 6px; border-radius: var(--di-radius-control); background: var(--di-color-surface-subtle); }
+.di-design-toolbar--stacked .di-design-browse + :is(.di-design-composer, .di-design-chip)::before { display: none; }
+.di-design-toolbar--stacked .di-design-composer .di-design-send { margin-left: 0; align-self: flex-end; }
+/* Locked object: the prompt row becomes a way to the nearest editable ancestor. */
+.di-design-toolbar .di-design-locked__go { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 30px; padding: 0 6px 0 2px; border-color: transparent; background: transparent; color: var(--di-color-text-secondary); text-align: left; }
+.di-design-locked__go > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-design-toolbar .di-design-locked__go:hover:not(:disabled) { color: var(--di-color-accent); }
+.di-design-toolbar .di-design-locked__go:focus-visible { outline: 2px solid var(--di-color-accent); outline-offset: 1px; }
+.di-design-toolbar .di-design-locked__go:disabled { cursor: not-allowed; opacity: 0.5; }
+.di-design-locked__note { display: flex; align-items: center; min-height: 30px; padding-left: 2px; color: var(--di-color-text-secondary); }

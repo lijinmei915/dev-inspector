@@ -44,7 +44,7 @@ test('shared object: chip note shows impact, candidate needs impact confirmation
  assert.deepEqual(applied,{confirmedImpact:true});
 });
 
-test('inspector session: shared chip tag, declared external source names its owner in the note and handoff text', {timeout:45000}, async t=>{
+test('inspector session: shared chip dot, declared external source names its owner in the chip note, locked objects take no prompt', {timeout:45000}, async t=>{
  const repo=path.resolve(import.meta.dirname,'..'),root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'di-ownership-session-')));
  fs.symlinkSync(path.join(repo,'node_modules'),path.join(root,'node_modules'),'dir');fs.writeFileSync(path.join(root,'package.json'),'{}');
  fs.writeFileSync(path.join(root,'index.html'),'<meta charset="utf-8"><div id="app"></div><script type="module" src="/main.tsx"></script>');
@@ -61,18 +61,17 @@ test('inspector session: shared chip tag, declared external source names its own
  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`,{waitUntil:'networkidle'});
  const bar=page.getByRole('region',{name:'悬浮设计工具条'});
  await page.locator('#nav-link').click();
- await bar.locator('.di-design-chip__tag[data-kind="shared"]').getByText('共享',{exact:true}).waitFor();
- await bar.getByText(/共享对象，来自 src\/menu\.ts，会影响 1 个页面文件/).waitFor();
+ const chipName=bar.locator('.di-design-chip__name');
+ await bar.locator('.di-design-chip__dot[data-kind="shared"]').waitFor();
+ assert.match(await chipName.getAttribute('title'),/共享组件，来自 src\/menu\.ts，会影响 1 个页面/);
+ assert.equal(await bar.getByText(/共享对象，来自/).count(),0,'shared impact lives in the chip note');
  await page.locator('#plain').click();
- await bar.getByText('无法定位该对象的独立源码。仍可记录要求，交给外部 AI。',{exact:true}).waitFor();
+ await bar.getByText('找不到这块的独立源码，暂时改不了',{exact:true}).waitFor();
+ assert.equal(await bar.getByRole('textbox',{name:'描述设计修改'}).count(),0);assert.equal(await bar.locator('.di-design-send').count(),0);
  await page.locator('#ext-link').click();
- await bar.locator('.di-design-chip__tag').getByText('仅记录',{exact:true}).waitFor();
- await bar.getByText('该对象来自后端接口 /api/menus，仍可记录要求，交给外部 AI。',{exact:true}).waitFor();
- await bar.getByRole('textbox',{name:'描述设计修改'}).fill('菜单改名');
- await bar.getByRole('button',{name:'交给外部 AI',exact:true}).first().click();
- await page.waitForFunction(async()=>(await navigator.clipboard.readText()).includes('来源说明'));
- const text=await page.evaluate(()=>navigator.clipboard.readText());
- assert.match(text,/来源说明：.*来自后端接口 \/api\/menus，需在该处修改，不要改当前页面源码。/);
- assert.doesNotMatch(text,/来源说明：.*客户地址/);
+ await bar.locator('.di-design-chip__dot[data-kind="locked"]').waitFor();
+ assert.match(await chipName.getAttribute('title'),/来自后端接口 \/api\/menus，只读/);
+ await bar.getByText('来自后端接口 /api/menus，只读，暂时改不了',{exact:true}).waitFor();
+ assert.equal(await bar.getByText(/仅记录|交给外部 AI/).count(),0);
  assert.deepEqual(errors,[]);
 });
