@@ -286,7 +286,7 @@ test('unified session retains per-object notes and exact edits, hands off withou
  assert.match(await panel.getByRole('navigation',{name:'选区层级'}).innerText(),/客户表格\s*第 1 行\s*客户名称/);
  assert.equal(await panel.getByRole('textbox',{name:'标题',exact:true}).count(),0);
  assert.ok(await panel.getByText('元素样式',{exact:true}).isVisible());
- await bar.getByRole('button',{name:/^找不到这块的独立源码 · 改上一层「/}).waitFor();assert.equal(await input.count(),0);
+ await bar.locator('.di-design-locked__go').waitFor();assert.equal(await input.count(),0);
  await panel.getByRole('button',{name:'返回父层：第 1 行'}).click();
  assert.ok(await page.locator('#customers tbody tr.di-selected').count());
  await panel.getByRole('button',{name:'返回父层：客户表格'}).click();
@@ -302,10 +302,11 @@ test('unified session retains per-object notes and exact edits, hands off withou
  assert.equal(await page.locator('#first').getAttribute('data-clicked'),'2');
  await customer.dblclick();
  // A locked object takes no prompt; the row leads to the nearest editable ancestor.
- const goUp=bar.getByRole('button',{name:/^找不到这块的独立源码 · 改上一层「/});await goUp.waitFor();assert.equal(await input.count(),0);
+ const goUp=bar.locator('.di-design-locked__go');await goUp.waitFor();assert.equal(await input.count(),0);
  await goUp.press('Escape');
  assert.equal(await input.inputValue(),'整页保留配色');
  await customer.dblclick();await goUp.click();
+ await bar.getByRole('button',{name:/^回到「/}).waitFor();
  await input.waitFor();assert.equal(await input.evaluate(element=>document.activeElement===element),true);assert.equal(await goUp.count(),0);
  assert.deepEqual(errors,[]);
 });

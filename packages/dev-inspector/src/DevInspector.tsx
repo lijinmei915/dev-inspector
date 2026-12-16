@@ -60,6 +60,8 @@ export default function DevInspector() {
   const [reviewRequest, setReviewRequest] = useState(0);
   const [hoverEl, setHoverEl] = useState<Element | null>(null);
   const [previewEl, setPreviewEl] = useState<Element | null>(null);
+  // Set when the user jumps from a locked object to its editable ancestor, so they can step back.
+  const [liftedFrom, setLiftedFrom] = useState<{ el: Element; parent: Element } | null>(null);
   const [generationCaps, setGenerationCaps] = useState<GenerationCapabilities | null>(null);
   const handleCapabilities = useCallback((caps: GenerationCapabilities | null) => setGenerationCaps(caps), []);
   // Objects without a unique source binding can only carry recorded requirements.
@@ -266,17 +268,29 @@ export default function DevInspector() {
   const primaryShared = isShared(primaryEl);
   const primaryExternal = primaryRecordOnly && primaryEl && generationCaps ? externalSourceFor(primaryEl, generationCaps.index) : undefined;
   const sharedFile = primaryShared && primaryEl && generationCaps ? sharedTargetOf(resolveGenerationSelection(primaryEl, generationCaps.index, generationCaps.target.rootSelector), generationCaps.index) : undefined;
+  const editableParent = primaryRecordOnly && !primaryExternal ? chipLevels.slice(0, -1).reverse().find(level => !isRecordOnly(level.el)) : undefined;
+  const repeatCount = primaryEl && editableParent ? repeatedSiblingCount(primaryEl, editableParent.el) : 0;
+  const lock: SelectionChipModel['lock'] = !primaryRecordOnly ? undefined
+    : primaryExternal ? { reason: 'external', text: `这块来自${externalSourceText(primaryExternal)}，这里改不了` }
+    : !editableParent ? { reason: 'missing', text: '这块不能单独改' }
+    : repeatCount > 1 ? { reason: 'repeated', text: `这 ${repeatCount} 个块用的是同一份模板，只能一起改`, action: `一起改这 ${repeatCount} 个` }
+    : { reason: 'missing', text: '这块不能单独改，可以改它所在的区域', action: '改所在区域' };
+  const selectChipLevel = (el: Element) => { setPreviewEl(null); setLiftedFrom(null); setPanels([{ id: 'main', el }]); };
+  const origin = liftedFrom && liftedFrom.parent === primaryEl && liftedFrom.el.isConnected ? liftedFrom.el : undefined;
   const selectionChip: SelectionChipModel | undefined = generationEndpoint && picking && primaryEl ? {
     name: getSelectionName(primaryEl),
     recordOnly: primaryRecordOnly,
     shared: primaryShared,
-    note: primaryRecordOnly ? (primaryExternal ? `来自${externalSourceText(primaryExternal)}，只读` : '找不到这块的独立源码')
+    note: lock ? lock.text
       : sharedFile ? `共享组件，来自 ${sharedFile.file}，会影响 ${sharedFile.affectedPages.length} 个页面` : primaryShared ? '共享组件，改动会影响其他页面' : undefined,
-    editableParent: primaryRecordOnly ? chipLevels.slice(0, -1).reverse().find(level => !isRecordOnly(level.el)) : undefined,
+    lock,
+    editableParent,
+    origin: origin ? { el: origin, name: getSelectionName(origin) } : undefined,
     disabled: generationBusy,
     levels: chipLevels,
-    onSelect: el => { setPreviewEl(null); setPanels([{ id: 'main', el }]); },
-    onClear: () => { setPreviewEl(null); clearSelectionToPage(); },
+    onSelect: selectChipLevel,
+    onEnterParent: () => { if (!editableParent) return; selectChipLevel(editableParent.el); setLiftedFrom({ el: primaryEl, parent: editableParent.el }); },
+    onClear: () => { setPreviewEl(null); setLiftedFrom(null); clearSelectionToPage(); },
     onPreview: setPreviewEl,
     onLocate: () => primaryEl.scrollIntoView({ block: 'center', behavior: 'smooth' }),
   } : undefined;
@@ -481,4 +495,18 @@ export default function DevInspector() {
       ))}
     </>
   );
+}
+
+/** Siblings with the same tag and child tags at the first level below `boundary` that has them: a hint the object was rendered
+ * from one template. Classes are ignored because state classes (active, the inspector's own markers) differ between items. */
+function repeatedSiblingCount(el: Element, boundary: Element) {
+  const shape = (node: Element) => `${node.tagName}>${Array.from(node.children, child => child.tagName).join(',')}`;
+  const chain: Element[] = [];
+  for (let node: Element | null = el; node && node !== boundary; node = node.parentElement) chain.unshift(node);
+  for (const node of chain) {
+    const signature = shape(node);
+    const count = Array.from(node.parentElement?.children || []).filter(item => shape(item) === signature).length;
+    if (count > 1) return count;
+  }
+  return 0;
 }

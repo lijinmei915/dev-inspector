@@ -1,6 +1,6 @@
 import { ModelConnectionSettings } from './ModelConnectionSettings';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Ellipsis, Hand, LoaderCircle, Maximize2, Minimize2, MousePointer2, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Ellipsis, Hand, Info, Layers, LoaderCircle, Lock, Maximize2, Minimize2, MousePointer2, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { SelectionChip } from './SelectionChip';
 import type { SelectionChipModel } from './SelectionChip';
 import type { CSSProperties, KeyboardEvent } from 'react';
@@ -639,11 +639,16 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
           </button>;
   function lockedRow(chip: SelectionChipModel) {
     const parent = chip.editableParent;
-    return <div className="di-design-composer di-design-locked">
-      {parent ? <button type="button" className="di-design-locked__go" disabled={busy} title={`选中上一层「${parent.name}」并开始描述修改`}
-        onClick={() => { focusAfterUnlock.current = true; chip.onSelect(parent.el); }}>
-        <span>{chip.note || '找不到这块的独立源码'} · 改上一层「{parent.name}」</span><ArrowRight size={14} aria-hidden="true" />
-      </button> : <span className="di-design-locked__note" role="status">{chip.note || '找不到这块的独立源码'}，暂时改不了</span>}
+    const lock = chip.lock || { reason: 'missing' as const, text: chip.note || '这块不能单独改' };
+    const LockIcon = lock.reason === 'repeated' ? Layers : lock.reason === 'external' ? Lock : Info;
+    const preview = (on: boolean) => parent && chip.onPreview(on ? parent.el : null);
+    return <div className="di-design-composer di-design-locked" data-reason={lock.reason}>
+      <span className="di-design-locked__note" role="status"><LockIcon size={14} aria-hidden="true" /><span>{lock.text}</span></span>
+      {parent && lock.action && <button type="button" className="di-design-locked__go" disabled={busy} title={`选中「${parent.name}」并开始描述修改`}
+        onMouseEnter={() => preview(true)} onMouseLeave={() => preview(false)} onFocus={() => preview(true)} onBlur={() => preview(false)}
+        onClick={() => { preview(false); focusAfterUnlock.current = true; (chip.onEnterParent || (() => chip.onSelect(parent.el)))(); }}>
+        {lock.action}<ArrowRight size={13} aria-hidden="true" />
+      </button>}
     </div>;
   }
   const ballStatus = pendingTask && (busyStatuses.includes(pendingTask.status) ? '生成中' : pendingTask.status === 'review' ? '候选就绪' : statusNames[pendingTask.status]);
@@ -664,6 +669,9 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
           onClick={() => { setMenu(null); setHistoryOpen(false); setRetargetKey(''); setPagePromptOpen(false); previewSelect(false); onToggleBrowsing(); }}>
           {browsing ? <MousePointer2 size={16} aria-hidden="true" /> : <Hand size={16} aria-hidden="true" />}
         </button>}
+        {hasHostSelection && designSession?.selection?.chip.origin && <button type="button" className="di-design-icon-btn di-design-origin" disabled={busy}
+          title={`回到「${designSession.selection.chip.origin.name}」`} aria-label={`回到「${designSession.selection.chip.origin.name}」`}
+          onClick={() => designSession.selection!.chip.onSelect(designSession.selection!.chip.origin!.el)}><ArrowLeft size={14} aria-hidden="true" /></button>}
         {hasHostSelection && designSession?.selection && <SelectionChip model={designSession.selection.chip} offscreen={offscreen} side={popoverSide} />}
         {showScope && <div className="di-design-scope" role="group" aria-label="修改范围">
           <span title={contextLabel} aria-live="polite">{hasHostSelection ? actionNames[action] : contextLabel}</span>
@@ -673,7 +681,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
           <textarea ref={promptInput} rows={1} className="di-design-prompt" aria-label="描述设计修改" aria-description={`当前范围：${contextLabel}。回车发送，Shift 加回车换行。`} value={prompt} maxLength={PROMPT_LIMIT} disabled={busy}
             onChange={event => { setPrompt(event.currentTarget.value); setError(''); if (designSession && !selected) setPagePromptOpen(true); }} onKeyDown={handlePromptKey}
             onBlur={event => { if (designSession && pagePromptOpen && !selected && view === 'current' && !prompt.trim() && !toolbar.current?.contains(event.relatedTarget as Node | null)) setPagePromptOpen(false); }}
-            placeholder={hasHostSelection ? '描述修改…' : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
+            placeholder={hasHostSelection ? (designSession?.selection?.chip.origin ? `描述要改的地方，例如：只把「${designSession.selection.chip.origin.name}」的背景改成白色` : '描述修改…') : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
           {(promptLayout.overflowing || promptExpanded) && <button type="button" className="di-design-expand"
             title={promptExpanded ? '收起输入框（Esc）' : '展开输入框'} aria-label={promptExpanded ? '收起输入框' : '展开输入框'} aria-expanded={promptExpanded}
             onClick={() => { setPromptExpanded(!promptExpanded); promptInput.current?.focus({ preventScroll: true }); }}>

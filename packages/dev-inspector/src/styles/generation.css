@@ -1,7 +1,7 @@
 /* The prompt stays on the host page; setup and task details open on demand. */
 .di-panel.di-design-toolbar { position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 48px); z-index: 100006; color: var(--di-color-text-primary); overflow: visible; }
 .di-panel.di-design-toolbar--idle { left: auto; right: 16px; width: fit-content; transform: none; }
-.di-panel.di-design-toolbar--anchored { inset: var(--di-anchor-top, 12px) auto auto var(--di-anchor-left, 12px); width: min(520px, calc(100vw - 24px)); transform: none; }
+.di-panel.di-design-toolbar--anchored { inset: var(--di-anchor-top, 12px) auto auto var(--di-anchor-left, 12px); width: min(440px, calc(100vw - 24px)); transform: none; }
 .di-panel.di-design-toolbar[data-behind-properties] { z-index: 99996; }
 .di-trigger--design { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0; z-index: 100006; }
 .di-trigger--design:hover { background: var(--di-color-action-primary-hover); }
@@ -268,15 +268,20 @@
 .di-design-chip__dot { flex: none; width: 6px; height: 6px; margin-right: 2px; border-radius: 50%; color: var(--di-color-text-secondary); box-shadow: inset 0 0 0 3px currentColor; }
 .di-design-chip__dot[data-kind="shared"] { color: var(--di-color-text-warning); }
 /* Selected object: chip and tools on the first row, the prompt (with send) gets its own row. */
-.di-design-toolbar--stacked .di-design-toolbar-row { flex-wrap: wrap; row-gap: 6px; padding-block: 8px; }
+.di-design-toolbar--stacked .di-design-toolbar-row { flex-wrap: wrap; row-gap: 4px; padding: 6px 8px; }
+.di-design-toolbar--stacked .di-design-toolbar-row > .di-design-icon-btn { width: 28px; height: 28px; min-height: 28px; }
 .di-design-toolbar--stacked .di-design-toolbar-row > .di-design-chip { order: 0; margin: 0 auto 0 4px; }
 .di-design-toolbar--stacked .di-design-toolbar-row > .di-design-composer { order: 1; flex: 1 0 100%; box-sizing: border-box; padding: 2px 2px 2px 6px; border-radius: var(--di-radius-control); background: var(--di-color-surface-subtle); }
 .di-design-toolbar--stacked .di-design-browse + :is(.di-design-composer, .di-design-chip)::before { display: none; }
 .di-design-toolbar--stacked .di-design-composer .di-design-send { margin-left: 0; align-self: flex-end; }
-/* Locked object: the prompt row becomes a way to the nearest editable ancestor. */
-.di-design-toolbar .di-design-locked__go { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 30px; padding: 0 6px 0 2px; border-color: transparent; background: transparent; color: var(--di-color-text-secondary); text-align: left; }
-.di-design-locked__go > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.di-design-toolbar .di-design-locked__go:hover:not(:disabled) { color: var(--di-color-accent); }
-.di-design-toolbar .di-design-locked__go:focus-visible { outline: 2px solid var(--di-color-accent); outline-offset: 1px; }
-.di-design-toolbar .di-design-locked__go:disabled { cursor: not-allowed; opacity: 0.5; }
-.di-design-locked__note { display: flex; align-items: center; min-height: 30px; padding-left: 2px; color: var(--di-color-text-secondary); }
+/* Locked object: the prompt row explains why in plain words, with a solid button to the nearest editable ancestor. */
+.di-design-toolbar--stacked .di-design-toolbar-row > .di-design-locked { gap: 8px; min-height: 32px; padding: 4px 0 0 4px; border-top: 1px solid var(--di-color-border-default); border-radius: 0; background: transparent; }
+.di-design-locked__note { display: flex; flex: 1; min-width: 0; align-items: center; gap: 6px; min-height: 28px; color: var(--di-color-text-label); font-size: var(--di-task-meta-size); }
+.di-design-locked__note > svg { color: var(--di-color-text-secondary); }
+.di-design-locked[data-reason="repeated"] .di-design-locked__note > svg { color: var(--di-color-accent); }
+.di-design-locked__note > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-design-toolbar .di-design-locked__go { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 26px; padding: 3px 10px; border-color: transparent; background: var(--di-color-action-primary); color: var(--di-color-text-inverse); font-size: var(--di-task-meta-size); font-weight: 600; }
+.di-design-toolbar .di-design-locked__go:hover:not(:disabled) { background: var(--di-color-action-primary-hover); }
+.di-design-toolbar .di-design-locked__go:active:not(:disabled) { background: var(--di-color-action-primary-active); }
+.di-design-toolbar .di-design-locked__go:focus-visible { outline: 2px solid var(--di-color-accent); outline-offset: 2px; }
+.di-design-toolbar .di-design-locked__go:disabled { background: var(--di-color-action-primary-disabled); cursor: not-allowed; opacity: 0.6; }

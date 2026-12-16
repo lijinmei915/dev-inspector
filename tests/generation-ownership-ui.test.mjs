@@ -66,12 +66,12 @@ test('inspector session: shared chip dot, declared external source names its own
  assert.match(await chipName.getAttribute('title'),/共享组件，来自 src\/menu\.ts，会影响 1 个页面/);
  assert.equal(await bar.getByText(/共享对象，来自/).count(),0,'shared impact lives in the chip note');
  await page.locator('#plain').click();
- await bar.getByText('找不到这块的独立源码，暂时改不了',{exact:true}).waitFor();
+ await bar.getByText('这块不能单独改',{exact:true}).waitFor();
  assert.equal(await bar.getByRole('textbox',{name:'描述设计修改'}).count(),0);assert.equal(await bar.locator('.di-design-send').count(),0);
  await page.locator('#ext-link').click();
  await bar.locator('.di-design-chip__dot[data-kind="locked"]').waitFor();
- assert.match(await chipName.getAttribute('title'),/来自后端接口 \/api\/menus，只读/);
- await bar.getByText('来自后端接口 /api/menus，只读，暂时改不了',{exact:true}).waitFor();
+ assert.match(await chipName.getAttribute('title'),/这块来自后端接口 \/api\/menus，这里改不了/);
+ await bar.getByText('这块来自后端接口 /api/menus，这里改不了',{exact:true}).waitFor();
  assert.equal(await bar.getByText(/仅记录|交给外部 AI/).count(),0);
  assert.deepEqual(errors,[]);
 });

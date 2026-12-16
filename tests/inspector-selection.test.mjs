@@ -52,7 +52,7 @@ test('selection overlay, blank-click fallback, hover label, parent shortcut and 
  // Double-click drills into a cell; record-only objects get a dashed frame and a chip note.
  await page.getByText('青禾商贸',{exact:true}).dblclick();await label('客户名称').waitFor();
  await page.locator('.di-selection-frame--selected.di-selection-frame--record-only').waitFor();
- assert.match(await levels.getAttribute('aria-label'),/找不到这块的独立源码/);assert.equal(await chip.getAttribute('data-record-only'),'true');
+ assert.match(await levels.getAttribute('aria-label'),/不能单独改|同一份模板/);assert.equal(await chip.getAttribute('data-record-only'),'true');
  await page.locator('#neighbor').hover();
  await hoverLabel.waitFor();assert.match(await hoverLabel.innerText(),/次操作/);assert.doesNotMatch(await hoverLabel.innerText(),/仅记录/);
  // The follow input must leave the whole row pickable.

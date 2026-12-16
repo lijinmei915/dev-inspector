@@ -10,12 +10,18 @@ export type SelectionChipModel = {
   shared?: boolean;
   /** Hover note explaining the state (shared impact, missing or read-only source). */
   note?: string;
+  /** Why the object can't take a prompt, in plain words, plus the button label when an ancestor can. */
+  lock?: { reason: 'repeated' | 'missing' | 'external'; text: string; action?: string };
   /** Nearest ancestor with its own source, offered when the current object can't be edited. */
   editableParent?: SelectionChipLevel;
+  /** Locked object the user came from after jumping to `editableParent`. */
+  origin?: { el: Element; name: string };
   /** Ancestors from the outermost object down to the current selection (inclusive). */
   levels: SelectionChipLevel[];
   disabled?: boolean;
   onSelect: (el: Element) => void;
+  /** Jump to `editableParent` and remember the locked object as `origin`. */
+  onEnterParent?: () => void;
   onClear: () => void;
   onPreview: (el: Element | null) => void;
   onLocate: () => void;
