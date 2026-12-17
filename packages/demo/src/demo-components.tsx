@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import type { DevInspectorComponentPreview } from '@lijinmei-810/dev-inspector';
-
 type DemoSize = 's' | 'm' | 'l';
 type DemoButtonVariant = 'primary' | 'secondary' | 'ghost' | 'text';
 type DemoBadgeStatus = 'default' | 'progress' | 'success' | 'warning' | 'danger';

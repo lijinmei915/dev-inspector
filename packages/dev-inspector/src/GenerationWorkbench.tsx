@@ -5,7 +5,7 @@ import { SelectionChip } from './SelectionChip';
 import type { SelectionChipModel } from './SelectionChip';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useDevInspectorConfig } from './DevInspectorProvider';
-import { generationRequest, resolveGenerationSelection, prepareGenerationTargets, uniqueDraftElement, externalSourceFor, externalSourceText, sharedTargetOf } from './generation-client';
+import { generationRequest, resolveGenerationSelection, prepareGenerationTargets, uniqueDraftElement, externalSourceFor, externalSourceText, sharedTargetOf, componentSpecFor, specFixedSlots, specPromptExample } from './generation-client';
 import { taskRequest } from './design-tasks';
 import type { DesignTask } from './design-tasks';
 import type { DraftTargetInfo, LocalDraftEntry } from './drafts';
@@ -26,6 +26,8 @@ export type DesignSession = {
   format: (entries: LocalDraftEntry[]) => string;
   taskEndpoint?: string;
   onHistory: () => void;
+  /** Open the design library, where a component spec itself can be changed. */
+  onOpenLibrary?: () => void;
   onLocate?: (element: Element, adjust: boolean) => void;
   onRetarget?: (key: string, element: Element) => void;
   onBusyChange?: (busy: boolean) => void;
@@ -33,7 +35,7 @@ export type DesignSession = {
   selection?: { chip: SelectionChipModel; propertiesOpen: boolean; onProperties: () => void };
 };
 
-const statusNames: Record<string, string> = { generating: 'AI 生成中', checking: '系统检查中', review: '候选待应用', applying: '应用并复测中', applied: '已应用', reverted: '已撤销', cancelled: '已取消', failed: '未通过' };
+const statusNames: Record<string, string> = { generating: 'AI 生成中', checking: '系统检查中', review: '候选待应用', applying: '应用并复测中', applied: '已应用', reverted: '已撤销', cancelled: '已取消', skipped: '规范限制 · 未生成', failed: '未通过' };
 const checkNames: Record<string, string> = { passed: '通过', failed: '失败', not_run: '未执行' };
 const busyStatuses = ['generating', 'checking', 'applying'];
 const externalStatusNames: Record<string, string> = { pending: '待 AI 执行', running: 'AI 执行中', review: '待你验收', failed: '执行失败', accepted: '已确认', changes_requested: '待按反馈修改' };
@@ -191,6 +193,9 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   const undoTask = tasks.find(entry => entry.status === 'applied' && entry.appliedRevision === capabilities?.baseRevision);
   const canUndoTask = !busy && task?.status === 'applied' && !!task.appliedRevision && task.appliedRevision === capabilities?.baseRevision;
   const staleSelection = scope === 'selection' && !!selection && view === 'current' && selection.revision !== capabilities?.index.revision;
+  // The design library spec covering this selection decides what the round may change.
+  const activeSpec = view === 'current' && scope === 'selection' ? componentSpecFor(selected, capabilities?.componentSpecs) : undefined;
+  const specFixed = activeSpec ? specFixedSlots(activeSpec) : [];
   const automaticDisabledReason = busy ? (working ? '正在处理，请稍候' : `${statusNames[busyTask!.status]}，请稍候`)
     : connectionError ? '服务连接失败，请先重试连接'
     : !capabilities ? '正在读取项目，请稍候'
@@ -443,7 +448,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
   useEffect(() => { sessionStorage.setItem('di-generation-task', taskId); }, [taskId]);
   useEffect(() => { sessionStorage.setItem('di-generation-form', JSON.stringify({ systemId, prompt: designSession ? standalonePrompt : prompt })); }, [systemId, prompt]);
   useEffect(() => {
-    if (task && ['failed', 'cancelled', 'applied', 'reverted'].includes(task.status)) { setView('current'); setSelection(null); setScope('page'); }
+    if (task && ['failed', 'cancelled', 'skipped', 'applied', 'reverted'].includes(task.status)) { setView('current'); setSelection(null); setScope('page'); }
   }, [task?.id, task?.status]);
   useEffect(() => {
     if (editing && open && detailMode === 'result' && pendingTask && pendingTask.id === task?.id && !busyStatuses.includes(pendingTask.status)) {
@@ -484,6 +489,7 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
       const created = await generationRequest(endpoint, 'tasks', capabilities.token, {
         prompt: draftSession && draftCount ? composeTask() : prompt, action, scope: prepared ? 'page' : scope, systemId, keepColors, baseRevision: capabilities.baseRevision,
         ...(!prepared && scope === 'selection' ? { selection } : {}),
+        ...(!prepared && scope === 'selection' && activeSpec ? { componentSpec: activeSpec.id } : {}),
         ...(prepared ? { targets: prepared.targets, reviewedOverlaps } : candidateTargets ? { targets: candidateTargets } : {}),
         ...(view === 'candidate' && task?.status === 'review' ? { parentTaskId: task.id } : {}),
       });
@@ -681,7 +687,8 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
           <textarea ref={promptInput} rows={1} className="di-design-prompt" aria-label="描述设计修改" aria-description={`当前范围：${contextLabel}。回车发送，Shift 加回车换行。`} value={prompt} maxLength={PROMPT_LIMIT} disabled={busy}
             onChange={event => { setPrompt(event.currentTarget.value); setError(''); if (designSession && !selected) setPagePromptOpen(true); }} onKeyDown={handlePromptKey}
             onBlur={event => { if (designSession && pagePromptOpen && !selected && view === 'current' && !prompt.trim() && !toolbar.current?.contains(event.relatedTarget as Node | null)) setPagePromptOpen(false); }}
-            placeholder={hasHostSelection ? (designSession?.selection?.chip.origin ? `描述要改的地方，例如：只把「${designSession.selection.chip.origin.name}」的背景改成白色` : '描述修改…') : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
+            placeholder={hasHostSelection ? (designSession?.selection?.chip.origin ? `描述要改的地方，例如：只改「${designSession.selection.chip.origin.name}」这一处`
+              : activeSpec ? (specPromptExample(activeSpec) ? `描述要改的地方，${specPromptExample(activeSpec)}` : '这个组件还没在设计库补齐规范，暂时改不了') : '描述修改…') : scope === 'selection' ? `想怎么修改${scopeLabel}？` : '描述整页想怎么修改…'} />
           {(promptLayout.overflowing || promptExpanded) && <button type="button" className="di-design-expand"
             title={promptExpanded ? '收起输入框（Esc）' : '展开输入框'} aria-label={promptExpanded ? '收起输入框' : '展开输入框'} aria-expanded={promptExpanded}
             onClick={() => { setPromptExpanded(!promptExpanded); promptInput.current?.focus({ preventScroll: true }); }}>
@@ -729,6 +736,11 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
         {showPrompt && !stacked && sendButton}
       </div>
       {sharedSelection && <p className="di-design-context di-design-model-note" role="status"><span>共享对象，来自 {sharedSelection.file}，会影响 {sharedSelection.affectedPages.length} 个页面文件；生成后需检查并确认影响面。</span></p>}
+      {showPrompt && activeSpec && !!specFixed.length && <p className="di-design-context di-design-spec-note" role="status">
+        <Lock size={13} aria-hidden="true" />
+        <span>{activeSpec.label}规范固定：{specFixed.map(slot => `${slot.label} ${slot.tokens[0]}`).join('、')}{specFixed[0].reason ? `（${specFixed[0].reason}）` : ''}</span>
+        {activeSpec.source !== 'external' && designSession?.onOpenLibrary && <button type="button" disabled={busy} onClick={designSession.onOpenLibrary}>去设计库改规范</button>}
+      </p>}
       {modelHint && <p className="di-design-context di-design-model-note" role="status"><span>{modelHint}</span>
         {capabilities && !capabilities.configured ? <button type="button" onClick={() => showDetails(true)}>去配置</button>
           : !basketOpen && <button type="button" onClick={showBasket}>查看清单</button>}</p>}
@@ -813,6 +825,10 @@ export function GenerationWorkbench({ endpoint, selected, editing, browsing = fa
                 : impactCheck.detail}</p>
               {!!task.shared.affectedPages.length && <details><summary>受影响页面文件</summary><ul>{task.shared.affectedPages.map(page => <li key={page}><code>{page}</code></li>)}</ul></details>}
               {task.status === 'review' && <label className="di-generation-checkbox"><input type="checkbox" checked={impactConfirmed === task.id} disabled={!canApply} onChange={event => setImpactConfirmed(event.currentTarget.checked ? task.id : '')} />已确认这 {task.shared.affectedPages.length} 个页面文件都会改变</label>}
+            </section>}
+            {!!task.skipped?.length && <section className="di-design-target-results di-design-skipped" aria-label="已跳过的要求">
+              <h3>已跳过 · {task.skipped.length} 项</h3>
+              <ul>{task.skipped.map((item, index) => <li key={index}><span>{item.slot}：{item.reason}</span></li>)}</ul>
             </section>}
             {task.error && <><p role="alert">{readableError(task.error)}</p><details><summary>诊断信息</summary><pre>{task.error}</pre></details></>}
             <div className="di-task-actions">

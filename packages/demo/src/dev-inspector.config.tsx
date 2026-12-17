@@ -1,5 +1,14 @@
 import { defineDevInspectorConfig } from '@lijinmei-810/dev-inspector';
 import { demoComponentPreviews } from './demo-components';
+import componentSpec from './component-spec.json';
+
+// 组件规范只维护 component-spec.json 这一份：服务端读同一个文件，设计库展示读这里合并后的预览。
+// 合并只发生在 Inspector 配置里，demo 生产代码不带规范数据。
+const specComponents: Record<string, string> = { Button: 'DemoButton', Card: 'DemoTaskCard', Form: 'DemoForm' };
+const previewsWithSpec = demoComponentPreviews.map(preview => {
+  const spec = componentSpec.components.find(item => item.component === specComponents[preview.type]);
+  return spec ? { ...preview, props: spec.props, slots: spec.slots, source: spec.source as 'project' | 'external' } : preview;
+});
 
 export default defineDevInspectorConfig({
   generationEndpoint: '/__dev/generation',
@@ -15,7 +24,7 @@ export default defineDevInspectorConfig({
       tokenRefs: ['--color-brand-primary'],
     },
   ],
-  componentPreviews: demoComponentPreviews,
+  componentPreviews: previewsWithSpec,
   tokens: {
     colorPalette: [
       {

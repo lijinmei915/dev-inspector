@@ -44,12 +44,14 @@ export default defineConfig({
         { id: 'page', label: '演示页面容器', selector: '#root', component: 'main' },
       ],
       allowedImports: ['react', './demo-components'],
+      // 组件规范只维护 src/component-spec.json 这一份，前端设计库与服务端检查共用。
+      componentSpecs: resolve(rootDir, 'src/component-spec.json'),
       behaviorInstructions: [
         '首屏主按钮唯一，点击后文案在「主按钮/已点击」间切换；任务卡片固定 3 张（任务标题 1/2/3），点击切换选中态。',
         '任务表单保留 placeholder=请输入任务名称、填写补充说明；提交按钮首次点击显示已点击，再次点击显示已提交。',
         '普通元素测试区保留门店名称（placeholder=例如：西湖旗舰店）、补充说明输入与保存草稿/生成建议按钮。',
       ],
-      themeVariables: ['--color-brand-primary', '--color-bg', '--color-surface'],
+      themeVariables: ['--color-brand-primary', '--color-bg', '--color-surface', '--color-card-emphasis', '--radius-card', '--space-card', '--space-card-compact', '--space-form'],
       compilerOptions: {
         baseUrl: repoRoot,
         paths: {

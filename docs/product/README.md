@@ -32,6 +32,7 @@ BUSINESS_RULES.md
 - 数据对象与字段：`DATA_DICTIONARY.md`
 - 业务规则与编码规则：`BUSINESS_RULES.md`
 - 选区源码归属分级（首版已实现）：`SOURCE_OWNERSHIP.md`
+- 组件规范的修改约束（首版已实现，含落地细节与限制）：`SPEC_CONSTRAINTS.md`
 - 中长期阶段规划：`../PRODUCT_PLAN.md`
 - 为什么这么定：`../DECISIONS.md`
 

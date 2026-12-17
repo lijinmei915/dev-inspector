@@ -30,6 +30,7 @@
 
 - 统一设计入口：已启用生成的宿主共用选区、属性改动与口述清单，属性面板按需展开；默认发送到模型生成候选，沿用独立检查、候选预览与受保护应用；更多中可选复制 / 保存任务交给外部 AI。模型设置以配套深色居中弹窗呈现，复用 OmniDesk 独立 React 字段，服务端沿用现有 Chat Completions 客户端，私有连接配置即时生效；人工回传与自动证据分开。前端以悬浮设计工具条为主、右侧预览与记录按需打开，内部为 `GenerationWorkbench.tsx` / `generation-client.ts`；服务端 `packages/dev-inspector-vite/src/generation/` 分管源码索引、模型协议、候选预览、浏览器检查、事务与同源 API。只在宿主显式登记 `generation` 后启用，密钥不进入前端。
 - 多对象生成：同页草稿以对象列表和版本整体提交，`generation/batch.ts` 负责范围冲突、同基线补丁、候选对象身份重映射与续改要求继承；浏览器独立核对逐项结果，整组共享候选、源码应用和撤销事务。
+- 组件规范约束：宿主用 `componentSpecs` 声明一份组件规范 JSON（props 取值 + 样式槽位 token），服务端 `generation/spec.ts` 校验后注入提示词并下发 capabilities，前端 import 同一份文件展示；固定槽位在创建时拒绝，新增视觉值只许已登记 token，运行时逐实例读计算样式复核槽位，全部要求不可改时任务落 `skipped` 不出候选。首版设计库只读展示规范。
 - 选区归属：`generation/ownership.ts` 统计共享文件的受影响页面文件并按 `config` / `component` 模式检查共享候选；引擎写入白名单只含页面入口、页面样式和宿主声明的共享文件。
 
 

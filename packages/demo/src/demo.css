@@ -19,6 +19,10 @@
   --color-border-default: #eef2f7;
   --color-border-control: #dbe3ef;
   --shadow-card: 0 14px 42px rgba(15, 23, 42, 0.08);
+  --radius-card: 8px;
+  --space-card: 28px;
+  --space-card-compact: 20px;
+  --space-form: 16px;
 }
 
 * {
@@ -204,9 +208,9 @@ textarea {
 
 .task-card {
   min-height: 178px;
-  padding: 28px;
+  padding: var(--space-card);
   border: 1px solid var(--color-border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
@@ -214,7 +218,7 @@ textarea {
 
 .task-card--compact {
   min-height: 140px;
-  padding: 20px;
+  padding: var(--space-card-compact);
 }
 
 .task-card--floating {
@@ -521,16 +525,16 @@ textarea {
 }
 
 .demo-form {
-  padding: 24px;
+  padding: var(--space-form);
   border: 1px solid var(--color-border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
 
 .demo-form--preview {
   width: min(320px, 100%);
-  padding: 16px;
+  padding: var(--space-form);
 }
 
 .demo-form--preview .demo-input {

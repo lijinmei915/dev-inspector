@@ -438,3 +438,10 @@
   font-size: var(--di-text-label-size);
 }
 .di-selection-info summary { cursor: pointer; }
+.di-selection-spec { padding: var(--di-tool-row-padding-block) var(--di-tool-row-padding-inline); border-top: 1px solid var(--di-color-divider-subtle); font-size: var(--di-text-label-size); }
+.di-selection-spec h3 { margin: 0 0 var(--di-control-gap-x); color: var(--di-color-text-primary); font-size: var(--di-text-label-size); font-weight: 500; }
+.di-selection-spec ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.di-selection-spec li { display: flex; align-items: center; justify-content: space-between; gap: var(--di-control-gap-x); color: var(--di-color-text-secondary); }
+.di-selection-spec li > span { display: inline-flex; align-items: center; gap: 4px; }
+.di-selection-spec li[data-fixed] > span { color: var(--di-color-text-primary); }
+.di-selection-spec li small { color: var(--di-color-text-secondary); }

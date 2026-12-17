@@ -1345,6 +1345,121 @@
   font-weight: 900;
 }
 
+.di-library-rules {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--di-compat-color-ddd6fe);
+  border-radius: var(--di-radius-group);
+  background: var(--di-compat-color-f5f0ff);
+}
+
+.di-library-rules--empty {
+  border-style: dashed;
+  background: transparent;
+}
+
+.di-library-rules-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--di-color-text-primary);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.di-library-rules-head span {
+  color: var(--di-color-accent);
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.di-library-rules p,
+.di-library-rules-note {
+  margin: 0;
+  color: var(--di-color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.di-library-rules-group {
+  display: grid;
+  gap: 6px;
+}
+
+.di-library-rules-group-title {
+  color: var(--di-color-text-muted);
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.di-library-rules-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+  align-items: start;
+  padding: 6px 8px;
+  border: 1px solid var(--di-color-border-default);
+  border-radius: var(--di-radius-control);
+  background: var(--di-color-surface-raised);
+}
+
+.di-library-rules-row--fixed {
+  border-color: var(--di-compat-color-ddd6fe);
+}
+
+.di-library-rules-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  color: var(--di-color-text-primary);
+  font-size: 10px;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+
+.di-library-rules-name small {
+  color: var(--di-color-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.di-library-rules-values {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  color: var(--di-color-text-primary);
+  font-size: 10px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.di-library-rules-values em {
+  padding: 0 5px;
+  border-radius: var(--di-radius-pill);
+  background: var(--di-compat-color-f5f0ff);
+  color: var(--di-color-accent);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.di-library-rules-row--fixed .di-library-rules-values em {
+  background: var(--di-color-surface-subtle);
+  color: var(--di-color-text-muted);
+}
+
+.di-library-rules-values small {
+  color: var(--di-color-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
 .di-library-detail-card dl {
   display: grid;
   gap: 8px;

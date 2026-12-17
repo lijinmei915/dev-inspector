@@ -16,9 +16,17 @@ export type GenerationIndex = {
 };
 export type GenerationSharedTarget = { id: string; nodeId: string; label: string; selector: string; file: string; mode: 'config' | 'component'; affectedPages: string[] };
 export type GenerationExternalSource = { selector: string; label?: string; kind: 'package' | 'repository' | 'api'; where: string };
+/** Design-library component spec: the only source of what a page selection may change. */
+export type GenerationComponentSpec = {
+  id: string; component: string; label: string; selector: string; source?: 'project' | 'external';
+  props?: { name: string; label?: string; values: string[] }[];
+  slots?: { id: string; label: string; property: string; tokens: string[]; reason?: string }[];
+};
+export type GenerationSpecSkipped = { slot: string; reason: string };
 export type GenerationCapabilities = {
   protocolVersion: 2; batch?: boolean; configured: boolean; model: string; token: string; baseRevision: string;
   target: { id: string; label: string; rootSelector: string }; systems: { id: string; label: string; revision?: string }[]; index: GenerationIndex;
+  componentSpecs?: GenerationComponentSpec[];
 };
 export type GenerationTaskView = {
   schemaVersion: 2; id: string; createdAt: string; status: string; model: string; error?: string; previewUrl?: string;
@@ -31,6 +39,8 @@ export type GenerationTaskView = {
   candidateTargets?: GenerationTarget[];
   targetResults?: GenerationTargetResult[];
   shared?: { id: string; label: string; file: string; mode: 'config' | 'component'; affectedPages: string[] };
+  componentSpec?: GenerationComponentSpec;
+  skipped?: GenerationSpecSkipped[];
 };
 export async function generationRequest(endpoint: string, route: string, token?: string, payload?: unknown) {
   const url = new URL(endpoint, location.href);
@@ -63,6 +73,19 @@ function closestMatch<T extends { selector: string }>(element: Element, items: T
   return undefined;
 }
 export function sharedTargetFor(element: Element, index: GenerationIndex) { return closestMatch(element, index.shared); }
+/** The spec that covers this element, if the host declared one. No spec means nothing may change. */
+export function componentSpecFor(element: Element | null | undefined, specs: GenerationComponentSpec[] | undefined) {
+  return element ? closestMatch(element, specs) : undefined;
+}
+export const specFixedSlots = (spec: GenerationComponentSpec) => (spec.slots || []).filter(slot => slot.tokens.length === 1);
+export const specOptionalSlots = (spec: GenerationComponentSpec) => (spec.slots || []).filter(slot => slot.tokens.length > 1);
+/** Placeholder examples come from what this object may actually change, never from a raw value. */
+export function specPromptExample(spec: GenerationComponentSpec) {
+  const prop = (spec.props || [])[0];
+  if (prop) return `例如：${prop.label || prop.name}改成${prop.values[prop.values.length - 1]}`;
+  const slot = specOptionalSlots(spec)[0];
+  return slot ? `例如：${slot.label}换成另一个规范${slot.property.includes('color') ? '色' : '值'}` : '';
+}
 export function sharedTargetOf(selection: GenerationSelection | null | undefined, index: GenerationIndex | undefined) {
   return selection ? index?.shared?.find(item => item.nodeId === selection.nodeId) : undefined;
 }

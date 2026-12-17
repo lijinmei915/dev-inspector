@@ -5,7 +5,7 @@ import { useDevInspectorConfig } from './DevInspectorProvider';
 import { getSelectionLevels, getSelectionName, getSelectionPath, resolveSelectionTarget } from './selection-interaction';
 import { SelectionOverlay } from './SelectionOverlay';
 import type { SelectionChipModel } from './SelectionChip';
-import { resolveGenerationSelection, externalSourceFor, externalSourceText, sharedTargetOf } from './generation-client';
+import { resolveGenerationSelection, externalSourceFor, externalSourceText, sharedTargetOf, componentSpecFor, specFixedSlots } from './generation-client';
 import type { GenerationCapabilities } from './generation-client';
 import { DesignTaskWorkbench } from './DesignTaskWorkbench';
 import { GenerationWorkbench } from './GenerationWorkbench';
@@ -58,6 +58,7 @@ export default function DevInspector() {
   const [adjusting, setAdjusting] = useState(false);
   const [manualHistoryRequest, setManualHistoryRequest] = useState(0);
   const [reviewRequest, setReviewRequest] = useState(0);
+  const [libraryRequest, setLibraryRequest] = useState(0);
   const [hoverEl, setHoverEl] = useState<Element | null>(null);
   const [previewEl, setPreviewEl] = useState<Element | null>(null);
   // Set when the user jumps from a locked object to its editable ancestor, so they can step back.
@@ -277,12 +278,14 @@ export default function DevInspector() {
     : { reason: 'missing', text: '这块不能单独改，可以改它所在的区域', action: '改所在区域' };
   const selectChipLevel = (el: Element) => { setPreviewEl(null); setLiftedFrom(null); setPanels([{ id: 'main', el }]); };
   const origin = liftedFrom && liftedFrom.parent === primaryEl && liftedFrom.el.isConnected ? liftedFrom.el : undefined;
+  const primarySpec = generationEndpoint && primaryEl ? componentSpecFor(primaryEl, generationCaps?.componentSpecs) : undefined;
   const selectionChip: SelectionChipModel | undefined = generationEndpoint && picking && primaryEl ? {
     name: getSelectionName(primaryEl),
     recordOnly: primaryRecordOnly,
     shared: primaryShared,
     note: lock ? lock.text
-      : sharedFile ? `共享组件，来自 ${sharedFile.file}，会影响 ${sharedFile.affectedPages.length} 个页面` : primaryShared ? '共享组件，改动会影响其他页面' : undefined,
+      : sharedFile ? `共享组件，来自 ${sharedFile.file}，会影响 ${sharedFile.affectedPages.length} 个页面` : primaryShared ? '共享组件，改动会影响其他页面'
+      : primarySpec ? `${primarySpec.label}规范：${specFixedSlots(primarySpec).length ? `固定 ${specFixedSlots(primarySpec).map(slot => `${slot.label} ${slot.tokens[0]}`).join('、')}` : '按设计库列出的可改项修改'}` : undefined,
     lock,
     editableParent,
     origin: origin ? { el: origin, name: getSelectionName(origin) } : undefined,
@@ -387,6 +390,7 @@ export default function DevInspector() {
             ),
             taskEndpoint: designTaskEndpoint,
             onHistory: () => { setAdjusting(false); setManualHistoryRequest(value => value + 1); },
+            onOpenLibrary: () => { setAdjusting(true); setLibraryRequest(value => value + 1); },
             selection: selectionChip && {
               chip: selectionChip,
               propertiesOpen: adjusting && !generationBusy,
@@ -478,6 +482,7 @@ export default function DevInspector() {
           controllerRef={draftController}
           visible={!!primaryEl && adjusting && !generationBusy}
           selectionActive={picking && !!primaryEl && !generationBusy}
+          libraryRequest={libraryRequest}
           onTokenMapUpdate={updates => setTokenMap(prev => ({ ...prev, ...updates }))}
           onTargetChange={el => setPanels([{ id: 'main', el }])}
           onClose={() => setAdjusting(false)}

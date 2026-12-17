@@ -67,6 +67,9 @@
 .di-design-toolbar .di-design-applied button:hover { background: var(--di-color-surface-accent); }
 .di-design-model-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0 var(--di-tool-row-padding-inline) var(--di-tool-row-padding-block); }
 .di-design-toolbar .di-design-model-note button { min-height: 22px; margin-left: 6px; padding: 1px 8px; font-size: var(--di-task-meta-size); }
+.di-design-spec-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0 var(--di-tool-row-padding-inline) var(--di-tool-row-padding-block); color: var(--di-color-text-secondary); font-size: var(--di-task-meta-size); }
+.di-design-toolbar .di-design-spec-note button { min-height: 22px; margin-left: 6px; padding: 1px 8px; font-size: var(--di-task-meta-size); }
+.di-design-skipped ul { margin: 0; padding-left: 18px; color: var(--di-color-text-secondary); }
 .di-design-toolbar .di-design-configure { padding: 0; min-height: 20px; border-color: transparent; color: var(--di-color-text-secondary); font-size: var(--di-task-meta-size); }
 .di-design-review { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--di-color-divider-subtle); }
 .di-design-review > span { flex: 1; color: var(--di-color-text-secondary); }

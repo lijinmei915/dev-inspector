@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useImperativeHandle } from 'react';
 import type { CSSProperties, Dispatch, SetStateAction, Ref } from 'react';
-import { ArrowUp, Check, ChevronRight, CircleHelp, Library as LibraryIcon, RotateCcw, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronRight, CircleHelp, Library as LibraryIcon, Lock, RotateCcw, X } from 'lucide-react';
 import { useDevInspectorConfig } from './DevInspectorProvider';
 import { getSelectionName, getSelectionPath } from './selection-interaction';
 import { getEditableText as getButtonText, setEditableText } from './content';
@@ -194,11 +194,14 @@ export function InspectorPanel({
   controllerRef,
   visible = true,
   selectionActive = true,
+  libraryRequest = 0,
 }: {
   sharedDrafts?: SharedInspectorDrafts;
   controllerRef?: Ref<InspectorDraftController>;
   visible?: boolean;
   selectionActive?: boolean;
+  /** Increments when the toolbar asks for the design library (e.g. to change a component spec). */
+  libraryRequest?: number;
   targetEl: Element;
   tokenMap: Record<string, string>;
   onTokenMapUpdate: (updates: Record<string, string>) => void;
@@ -353,6 +356,7 @@ export function InspectorPanel({
   const [pendingNewToken, setPendingNewToken] = useState<{ cssVar: string; value: string; usage: string } | null>(null);
   const [addTokenModal, setAddTokenModal] = useState<{ value: string; cssProp?: string } | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  useEffect(() => { if (libraryRequest) { setLibraryWorkbenchOpen(true); setLibraryOpen(false); setComponentCreateOpen(false); } }, [libraryRequest]);
   const [libraryWorkbenchOpen, setLibraryWorkbenchOpen] = useState(false);
   const selectedRef = useRef<Element>(targetEl);
   const previewHistoryRef = useRef(new PreviewHistory());
@@ -1503,6 +1507,11 @@ export function InspectorPanel({
   }
 
   const componentMeta = getInspectorComponentMeta(selected);
+  // 组件规范来自设计库同一份数据：面板显示的可改项就是生成与检查允许的范围。
+  const selectionSpec = componentPreviews.find(preview => {
+    if (!preview.selector || (!preview.props && !preview.slots)) return false;
+    try { return Boolean(selected.closest(preview.selector)); } catch { return false; }
+  });
   const componentCapability = getComponentCapability(componentMeta);
   const componentEditableSlots = componentCapability?.textSlots ?? [];
   const componentChildSlots = componentCapability?.childSlots ?? [];
@@ -1665,8 +1674,28 @@ export function InspectorPanel({
               <summary>元素信息</summary><code>{technicalName}</code>
             </details>
           )}
+          {selectionSpec && (
+            <section className="di-selection-spec" aria-label="组件规范">
+              <h3>组件规范 · {selectionSpec.label}</h3>
+              <ul>
+                {(selectionSpec.props || []).map(prop => (
+                  <li key={`prop-${prop.name}`}><span>{prop.label || prop.name}</span><small>{prop.values.join(' / ')}</small></li>
+                ))}
+                {(selectionSpec.slots || []).map(slot => (
+                  <li key={`slot-${slot.id}`} data-fixed={slot.tokens.length === 1 || undefined}
+                    title={slot.tokens.length === 1 ? `规范固定为 ${slot.tokens.join('')}${slot.reason ? `：${slot.reason}` : ''}` : '可在规范列出的取值之间切换'}>
+                    <span>{slot.tokens.length === 1 && <Lock size={12} aria-hidden="true" />}{slot.label}</span>
+                    <small>{slot.tokens.length === 1 ? `固定 ${slot.tokens[0]}` : slot.tokens.join(' / ')}</small>
+                  </li>
+                ))}
+              </ul>
+              {!(selectionSpec.props || []).length && !(selectionSpec.slots || []).length && <p className="di-task-muted">这个组件还没在设计库补齐规范，页面上不能改它的属性。</p>}
+            </section>
+          )}
 
           <LibraryShell
+            specRequest={libraryRequest}
+            specComponentType={selectionSpec?.type}
             libraryOpen={libraryOpen}
             libraryWorkbenchOpen={libraryWorkbenchOpen}
             onLibraryOpenChange={setLibraryOpen}

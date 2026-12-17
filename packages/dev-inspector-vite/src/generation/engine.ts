@@ -9,6 +9,7 @@ import { batchPlan, materializeBatch, mergeTargets, preservesReviewedOverlaps, r
 import { completion, isConfigured, listModels, parseCandidate } from './provider';
 import { closePreviews, createPreview, typecheckFiles } from './preview';
 import { affectedPages, validateShared } from './ownership';
+import { fixedOnlyChanges, loadComponentSpecs, registeredTokens, skippedMessage, specContext, specSlotChecks, specValueCheck } from './spec';
 import { compareObservations, observePage, verifyTargets } from './browser';
 import type { Observation } from './browser';
 import type { DesignSystemAdapter, GenerationCheck, GenerationOptions, GenerationRequest, GenerationTask, GenerationTarget } from './types';
@@ -31,6 +32,9 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
     return { ...item, path: file, relative: path.relative(root, file).split(path.sep).join('/') };
   });
   if (new Set(sharedTargets.map(item => item.id)).size !== sharedTargets.length) throw new Error('共享目标 id 重复');
+  // The design library is the only spec source; the model never supplies rules or paths.
+  const componentSpecs = options.componentSpecs ? loadComponentSpecs(inside(root, options.componentSpecs)) : [];
+  const specTokens = registeredTokens(componentSpecs, options.themeVariables);
   const allowedFiles = [...new Set([targetFile, ...(styleFile ? [styleFile] : []), ...sharedTargets.map(item => item.path)])];
   const sharedInfo = (item: (typeof sharedTargets)[number]) => ({ id: item.id, label: item.label, file: item.relative, mode: item.mode, affectedPages: affectedPages(root, item.path, options) });
   const directory = path.join(root, '.dev-inspector/generation-v2'); fs.mkdirSync(directory, { recursive: true });
@@ -88,6 +92,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
     if (input.scope === 'selection' && !['modify', 'append'].includes(input.action)) throw new Error('空白生成和重新生成仅支持当前整页');
     if (input.scope === 'selection' && (!input.selection || typeof input.selection.nodeId !== 'string' || typeof input.selection.selector !== 'string' || input.selection.selector.length > 2048)) throw new Error('请先选择可定位的页面区域');
     if (input.reviewedOverlaps !== undefined && typeof input.reviewedOverlaps !== 'boolean') throw new Error('重叠要求确认标记无效');
+    if (input.componentSpec !== undefined && (typeof input.componentSpec !== 'string' || !componentSpecs.some(spec => spec.id === input.componentSpec))) throw new Error('组件规范未登记');
     return JSON.parse(JSON.stringify(input));
   }
   /** A shared object is generated alone, as a modify of exactly one declared shared target. */
@@ -142,13 +147,18 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       css.walkDecls(decl => { if (/url\s*\(|expression\s*\(/i.test(decl.value)) throw new Error('页面样式不支持外部资源与动态执行'); });
     }
     const checks: GenerationCheck[] = [{ name: '源码范围与候选规则', required: true, status: 'passed', detail: '服务端只构造登记文件；局部补丁由源码索引拼回，导入、事件及系统组件规则已检查。' }];
+    if (task.componentSpec) {
+      checks.push(specValueCheck({ code: base[targetFile] || '', css: styleFile ? base[styleFile] : null }, { code, css: styleFile ? files[styleFile] : null }, specTokens));
+      if (!passed(checks)) return checks;
+    }
     checks.push(await typecheckFiles(root, files, options));
     if (task.shared) checks.push(await typecheckFiles(root, files, options, { pages: task.shared.affectedPages }));
     if (!passed(checks) || signal.aborted) return checks;
     const old = previews.get(task.id); if (old) { await old.server.close(); previews.delete(task.id); }
     const candidate = await preview(task);
     const request = observationRequest(task);
-    const observed = await observePage(options, candidate.url, path.join(directory, task.id, phase), request, signal, hash(code));
+    const observed = await observePage(options, candidate.url, path.join(directory, task.id, phase), request, signal, hash(code), componentSpecs);
+    if (task.componentSpec) checks.push(...specSlotChecks(observed.observations, task.componentSpec));
     checks.push(...observed.checks, ...compareObservations(task.baseline as Observation[], observed.observations, request), ...requirementChecks(task, observed.observations, request));
     task.screenshots = Object.fromEntries([...(task.baseline as Observation[]).map(item => [`before-${item.viewport.width}`, item.screenshot]), ...observed.observations.map(item => [`after-${item.viewport.width}`, item.screenshot])]);
     const behavior = await options.browserChecks({ url: candidate.url, evidenceDirectory: path.join(directory, task.id, phase, 'behavior'), signal });
@@ -162,7 +172,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       // Draft previews may have changed the live DOM. Observe the frozen source in an isolated page.
       const cleanBaseline = task.targets ? await createPreview(options, base) : undefined;
       let baseline: Awaited<ReturnType<typeof observePage>>;
-      try { baseline = await observePage(options, cleanBaseline?.url || hostCheckUrl(baseUrl),path.join(directory, task.id, 'before'), observationRequest(task, false), signal, hash(base[targetFile]!)); }
+      try { baseline = await observePage(options, cleanBaseline?.url || hostCheckUrl(baseUrl),path.join(directory, task.id, 'before'), observationRequest(task, false), signal, hash(base[targetFile]!), componentSpecs); }
       finally { await cleanBaseline?.server.close(); }
       if (!passed(baseline.checks)) throw new Error('基线页面未通过实际渲染检查，不能开始修改');
       task.baseline = baseline.observations; save(task);
@@ -176,7 +186,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
         : cssAllowed(task)
         ? '只返回 JSON {"summary":"修改说明","code":"完整页面 TSX 模块","css":"可选的页面专属样式"}。保留具名导出；不得返回文件路径、命令、模型检查结论或配置修改。'
         : '只返回 JSON {"summary":"修改说明","code":"完整页面 TSX 模块"}。不要返回 css 字段，页面样式保持不变。保留具名导出；不得返回文件路径、命令、模型检查结论或配置修改。';
-      const messages = [{ role: 'system', content: `你是本地单页设计执行器。仅生成列表页客户端代码；搜索、分页、选择、新增合成记录必须可操作。行为合同：${(options.behaviorInstructions || []).join('\n')}。只允许导入：${options.allowedImports.join(', ')}。禁止网络、文件系统、动态执行、全局 DOM 操作与新增依赖。${instruction}\n${systemContext(task.adapter)}\n默认保持配色：${task.request.keepColors}。用户本轮明确的配色要求优先于默认配色设置；默认保持时只改变用户明确指定的颜色，其余沿用原配色；允许调整时也不能违背用户要求保留的颜色。配色要求不扩大源码作用范围或组件能力。允许页面导出：${options.target.exportName}；可写页面样式：${cssAllowed(task) ? path.basename(styleFile!) : '无，不返回 css'}。` },
+      const messages = [{ role: 'system', content: `你是本地单页设计执行器。仅生成列表页客户端代码；搜索、分页、选择、新增合成记录必须可操作。行为合同：${(options.behaviorInstructions || []).join('\n')}。只允许导入：${options.allowedImports.join(', ')}。禁止网络、文件系统、动态执行、全局 DOM 操作与新增依赖。${instruction}\n${systemContext(task.adapter)}${task.componentSpec ? `\n${specContext(task.componentSpec)}` : ''}\n默认保持配色：${task.request.keepColors}。用户本轮明确的配色要求优先于默认配色设置；默认保持时只改变用户明确指定的颜色，其余沿用原配色；允许调整时也不能违背用户要求保留的颜色。配色要求不扩大源码作用范围或组件能力。允许页面导出：${options.target.exportName}；可写页面样式：${cssAllowed(task) ? path.basename(styleFile!) : '无，不返回 css'}。` },
         { role: 'user', content: JSON.stringify({ request: task.request, pageSource: task.request.action === 'generate' ? `空白起步，导出 ${options.target.exportName}；使用合成客户数据。` : base[targetFile], existingStyle: styleFile ? base[styleFile] : null,
           sourceIndex: !shared && (task.request.scope === 'selection' || task.request.targets) ? publicIndex(base[targetFile]!, options.bindings) : undefined,
           patchGroups: !shared && task.request.targets ? batchPlan(base[targetFile]!, task.request.targets) : undefined,
@@ -189,6 +199,15 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
         try {
           output = await completion(settings, messages, signal);
           const candidate = parseCandidate(output);
+          if (candidate.skipped && !task.componentSpec) throw new Error('本任务没有组件规范，不能返回 skipped');
+          if (candidate.skipped?.length) {
+            task.skipped = candidate.skipped;
+            // Every requirement fell on a fixed or undeclared slot: end the round without a candidate.
+            if (!candidate.code && !candidate.replacement && !candidate.patches && !candidate.shared) {
+              task.attempts.push({ summary: candidate.summary, checks: [] });
+              task.status = 'skipped'; task.error = skippedMessage(candidate.skipped); save(task); return;
+            }
+          }
           // An empty css field means "no style change"; only real CSS is a style write.
           if (!cssAllowed(task) && typeof candidate.css === 'string' && !candidate.css.trim()) delete candidate.css;
           if (shared) {
@@ -240,7 +259,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
     targetFile,
     transform(code: string, file: string) { return path.resolve(file.split('?')[0]) === targetFile ? instrument(code, file) : null; },
     capabilities() { return { protocolVersion: 2, batch: true, target: { id: options.target.id, label: options.target.label, rootSelector: options.target.rootSelector },
-      configured: isConfigured(settings), model: settings.model, systems: [{ id: 'none', label: '不选设计系统' }, ...(options.systems || []).map(({ id, label, revision }) => ({ id, label, revision }))],
+      configured: isConfigured(settings), model: settings.model, componentSpecs, systems: [{ id: 'none', label: '不选设计系统' }, ...(options.systems || []).map(({ id, label, revision }) => ({ id, label, revision }))],
       index: (() => { const index = publicIndex(readFile(targetFile)!, options.bindings);
         return { ...index, bindings: index.bindings.map(binding => ({ ...binding, ownership: 'page' as const })),
           shared: sharedTargets.map(item => ({ ...sharedInfo(item), selector: item.selector, nodeId: `shared:${item.id}`, ownership: 'shared' as const })),
@@ -278,6 +297,13 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
         void run(task, base, baseUrl, controller); return task;
       }
       validateTargets(request, base[targetFile]!, options.bindings);
+      const spec = request.componentSpec ? componentSpecs.find(item => item.id === request.componentSpec) : undefined;
+      if (spec && request.scope !== 'selection') throw new Error('组件规范只用于局部选区修改');
+      // A request that only touches fixed slots never reaches the model.
+      if (spec) {
+        const fixed = fixedOnlyChanges(spec, (request.targets || []).flatMap(target => target.changes));
+        if (fixed.length) throw new Error(fixed.map(slot => `${slot.label}规范固定为 ${slot.tokens[0]}，这里改不了`).join('；'));
+      }
       if (request.scope === 'selection' && !request.targets) {
         const index = publicIndex(base[targetFile]!, options.bindings); const selection = request.selection!;
         if (selection.revision !== index.revision) throw new Error('选区属于旧版本，请重新选择');
@@ -294,7 +320,7 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       // preserve an earlier page requirement). Validate the incoming action above, then all facts.
       if (targets) validateTargets({ ...request, action: 'modify', targets, reviewedOverlaps: request.reviewedOverlaps || preservesReviewedOverlaps(base[targetFile]!, previousTargets, targets) }, base[targetFile]!, options.bindings);
       const task: GenerationTask = { schemaVersion: 2, id: randomUUID(), createdAt: new Date().toISOString(), updatedAt: '', status: 'generating', request, model: settings.model,
-        adapter: adapter || null, sourceStamp: stamp(adapter || null), before, ...(targets ? { targets } : {}), attempts: [], checks: [] };
+        adapter: adapter || null, sourceStamp: stamp(adapter || null), before, ...(targets ? { targets } : {}), ...(spec ? { componentSpec: spec } : {}), attempts: [], checks: [] };
       tasks.set(task.id, task); save(task); const controller = new AbortController(); controllers.set(task.id, controller);
       void run(task, base, baseUrl, controller); return task;
     },
@@ -309,9 +335,9 @@ export function createGenerationEngine(projectRoot: string, options: GenerationO
       try {
         writeFiles(task.after);
         const request = observationRequest(task);
-        const observed = await observePage(options, hostCheckUrl(options.target.url), path.join(directory, id, 'applied'), request, controller.signal, hash(task.after[targetFile]!));
+        const observed = await observePage(options, hostCheckUrl(options.target.url), path.join(directory, id, 'applied'), request, controller.signal, hash(task.after[targetFile]!), componentSpecs);
         const behavior = await options.browserChecks({ url: hostCheckUrl(options.target.url),evidenceDirectory: path.join(directory, id, 'applied', 'behavior'), signal: controller.signal });
-        task.appliedChecks = [...observed.checks, ...compareObservations(task.baseline as Observation[], observed.observations, request), ...requirementChecks(task, observed.observations, request), ...behavior.map(check => ({ ...check, required: true }))];
+        task.appliedChecks = [...(task.componentSpec ? specSlotChecks(observed.observations, task.componentSpec) : []), ...observed.checks, ...compareObservations(task.baseline as Observation[], observed.observations, request), ...requirementChecks(task, observed.observations, request), ...behavior.map(check => ({ ...check, required: true }))];
         for (const command of options.commands || []) task.appliedChecks.push(await runCommand(root, command, controller.signal));
         if (!passed(task.appliedChecks) || !behavior.length) throw new Error('应用后实际页面或构建检查失败，已尝试恢复本次写入');
         if (revision(snapshot()) !== revision(task.after) || stamp(task.adapter) !== task.sourceStamp) throw new Error('应用期间检测到外部修改或来源变化，停止确认并保留外部改动');

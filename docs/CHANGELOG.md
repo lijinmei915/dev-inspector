@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-17 · 组件规范成为生成的硬约束（跨服务端 / 前端 / demo）
+
+- 改动：新增 `generation/spec.ts` 与 `ComponentSpec` 类型，宿主用 `GenerationOptions.componentSpecs` 声明一份组件规范 JSON；服务端校验后注入提示词（可切换 props、可选槽位、固定槽位、skipped 合同）并通过 capabilities 下发，前端 `componentPreviews` import 同一份文件。请求只带规范 id。新增两项必需检查「符合组件规范 · 规范值」（只判断候选新增视觉值，必须是已登记 token 或空值状态）与「符合组件规范 · {组件}槽位」（`browser.ts` 逐实例读计算样式，颜色归一化、简写展开），应用后复测同样跑槽位检查。只改固定槽位的面板修改在创建时拒绝；全部要求不可改时任务落新状态 `skipped`，不产生候选。前端补面板规范区、固定项提示与设计库入口、规范推导的 placeholder、「已跳过」列表；设计库组件详情新增只读规范块。
+- 影响：生成协议新增 `componentSpec` / `skipped` 字段与 `skipped` 状态（旧任务不受影响）；未登记规范的组件在规范链路里不可改；demo 新增 `--radius-card` / `--space-card` / `--space-card-compact` / `--space-form` 并改用这些变量；规范文件与生成配置一样不进生产构建。
+- 相关文件：`packages/dev-inspector-vite/src/generation/{spec.ts,types.ts,engine.ts,browser.ts,provider.ts}`、`packages/dev-inspector/src/{config.ts,generation-client.ts,GenerationWorkbench.tsx,InspectorPanel.tsx,DevInspector.tsx,library/LibraryShell.tsx,styles/*}`、`packages/demo/src/{component-spec.json,demo.css,dev-inspector.config.tsx}`、`packages/demo/vite.config.ts`、`tests/generation-spec*.test.mjs`、`docs/product/SPEC_CONSTRAINTS.md`。
+
 ## 2026-12-16 · 模型名称改为自动获取的可输入下拉框
 
 - 改动：新增 `POST /__dev/generation/connection/models`（需会话 token），服务端带密钥请求 `{API 地址}/models` 只返回模型 id；「模型名称」改为 combobox，支持过滤、键盘选择、刷新，获取失败可手动输入，名称不在列表里给黄字提醒。模型服务非 2xx 时错误带上游说明（密钥脱敏），网络不通单独提示。

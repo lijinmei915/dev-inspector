@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Component as ComponentIcon, Library as LibraryIcon, Upload, WandSparkles, X } from 'lucide-react';
+import { Component as ComponentIcon, Library as LibraryIcon, Lock, Upload, WandSparkles, X } from 'lucide-react';
 import { LibraryTokenPreview } from '../LibraryTokenPreview';
 import { COMPONENT_CAPABILITIES } from '../capabilities';
 import type {
@@ -51,6 +51,9 @@ import type {
 } from './library-helpers';
 
 export type LibraryShellProps = {
+  /** Increments when the toolbar asks to change this component's spec; opens the spec detail. */
+  specRequest?: number;
+  specComponentType?: string;
   libraryOpen: boolean;
   libraryWorkbenchOpen: boolean;
   onLibraryOpenChange: (open: boolean) => void;
@@ -85,6 +88,8 @@ export type LibraryShellProps = {
 };
 
 export function LibraryShell({
+  specRequest = 0,
+  specComponentType,
   libraryOpen,
   libraryWorkbenchOpen,
   onLibraryOpenChange,
@@ -653,6 +658,19 @@ export function LibraryShell({
         usageCount: countLibraryComponentSelectorUsage(getLibraryComponentSpecSelector(selectedLibraryComponent, selectedLibraryComponentVariant)),
       }
     : null;
+  // 「去设计库改规范」落在能看见规范的地方：完整设计库的组件规格详情。
+  useEffect(() => {
+    if (!specRequest) return;
+    setLibraryTab('components');
+    setLibraryComponentForm(null);
+    const type = specComponentType?.trim().toLowerCase();
+    if (!type) return;
+    const item = componentLibraryItems.find(entry => entry.type.trim().toLowerCase() === type);
+    if (!item) return;
+    setSelectedLibraryComponentId(item.id);
+    const variant = item.preview?.variants[0];
+    setSelectedLibraryComponentVariantId(variant ? getLibraryComponentVariantKey(item.id, variant.id) : '');
+  }, [specRequest]);
   const libraryDraftChangeRows = localDraftEntries.flatMap((entry) => (
     entry.changes.map((change, index) => ({ entry, change, index }))
   ));
@@ -864,6 +882,66 @@ export function LibraryShell({
           <span>{spec.variant.label}</span>
           {spec.variant.propsLabel ? <small>{spec.variant.propsLabel}</small> : null}
         </div>
+      </div>
+    );
+  }
+
+
+  function renderLibraryComponentRules(preview?: DevInspectorComponentPreview) {
+    const props = preview?.props ?? [];
+    const slots = preview?.slots ?? [];
+    if (!props.length && !slots.length) {
+      return (
+        <div className="di-library-rules di-library-rules--empty">
+          <div className="di-library-rules-head">组件规范</div>
+          <p>未登记规范。AI 不能改这个组件的任何属性，先在宿主声明的规范文件里登记可改项。</p>
+        </div>
+      );
+    }
+    const external = preview?.source === 'external';
+    return (
+      <div className="di-library-rules">
+        <div className="di-library-rules-head">
+          组件规范
+          <span>{external ? '外部组件库 · 只读' : '本项目组件库'}</span>
+        </div>
+        <p className="di-library-rules-note">
+          AI 只能在这里列出的范围内改；固定槽位与未列出的属性一律不动，改不了会直接说明原因。
+          {external ? '外部组件库的规范只读，要改去上游库。' : '规范维护在宿主声明的规范文件，这里只读展示。'}
+        </p>
+        {props.length ? (
+          <div className="di-library-rules-group">
+            <div className="di-library-rules-group-title">可切换 props</div>
+            {props.map(prop => (
+              <div className="di-library-rules-row" key={prop.name}>
+                <span className="di-library-rules-name">{prop.label || prop.name}</span>
+                <span className="di-library-rules-values">{prop.values.join(' / ')}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {slots.length ? (
+          <div className="di-library-rules-group">
+            <div className="di-library-rules-group-title">样式槽位</div>
+            {slots.map(slot => {
+              const fixed = slot.tokens.length === 1;
+              return (
+                <div className={`di-library-rules-row${fixed ? ' di-library-rules-row--fixed' : ''}`} key={slot.id}>
+                  <span className="di-library-rules-name">
+                    {fixed ? <Lock size={11} strokeWidth={2.4} aria-hidden="true" /> : null}
+                    {slot.label}
+                    <small>{slot.property}</small>
+                  </span>
+                  <span className="di-library-rules-values">
+                    <em>{fixed ? '固定' : '可选'}</em>
+                    {slot.tokens.map(token => `var(${token})`).join(' / ')}
+                    {fixed && slot.reason ? <small>{slot.reason}</small> : null}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -1664,6 +1742,7 @@ export function LibraryShell({
                             <div><dt>Token 绑定</dt><dd>{selectedLibraryComponentSpec.tokenRefs.length ? selectedLibraryComponentSpec.tokenRefs.join(' / ') : '未登记'}</dd></div>
                             <div><dt>状态</dt><dd>{selectedLibraryComponentSpec.variant.status || selectedLibraryComponentSpec.component.status}</dd></div>
                           </dl>
+                          {renderLibraryComponentRules(selectedLibraryComponentSpec.component.preview)}
                           <div className="di-library-detail-actions">
                             <button type="button" onClick={() => copyTextToClipboard(selectedLibraryComponentSpec.selector)}>复制 selector</button>
                             <button type="button" onClick={() => copyTextToClipboard(selectedLibraryComponentSpec.variant.propsLabel || '')}>复制 props</button>

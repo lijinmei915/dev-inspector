@@ -34,9 +34,27 @@ export type DevInspectorComponentPreviewVariant = {
   render: () => ReactNode;
 };
 
+/** One visual slot of the component spec. A single allowed token means the value is fixed and cannot be edited on the page. */
+export type DevInspectorComponentSpecSlot = {
+  id: string;
+  label: string;
+  /** CSS property the check reads from the real computed style. */
+  property: string;
+  tokens: string[];
+  reason?: string;
+};
+/** A prop the page may switch, with the values the component actually accepts. */
+export type DevInspectorComponentSpecProp = { name: string; label?: string; values: string[] };
+
 export type DevInspectorComponentPreview = {
   type: string;
   label: string;
+  /** Structured spec: what may be switched. Absent means the component has no declared spec and nothing may change. */
+  props?: DevInspectorComponentSpecProp[];
+  /** Structured spec: visual slots and their allowed tokens. */
+  slots?: DevInspectorComponentSpecSlot[];
+  /** Project-owned specs can be edited in the design library; external libraries stay read-only. */
+  source?: 'project' | 'external';
   category?: DevInspectorComponentPreviewCategory;
   summary?: string;
   selector?: string;

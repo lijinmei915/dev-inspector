@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import type { GenerationOptions, GenerationRequest, GenerationCheck, GenerationTargetResult } from './types';
+import type { ComponentSpec, GenerationOptions, GenerationRequest, GenerationCheck, GenerationTargetResult } from './types';
+import type { SpecObservation } from './spec';
 
 type Target = NonNullable<GenerationRequest['targets']>[number];
 type Fact = { prop: string; label: string; expected: string; kind: 'text' | 'css' | 'attribute' | 'manual'; name?: string; slot?: string; detail?: string };
@@ -11,6 +12,8 @@ export type Observation = {
   selected: { count: number; text?: string; icons?: number; background?: string; color?: string }; screenshot: string;
   targets?: Record<string, ObservedTarget>; protectedPalette?: string[];
   elementColors?: Record<string, { values: string[]; allowed: number[] }>;
+  /** Real computed styles of every spec instance, used by the component-spec check. */
+  specs?: Record<string, SpecObservation>;
 };
 const numericProperties = new Set(['font-size', 'font-weight', 'line-height', 'letter-spacing', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height', 'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'gap', 'row-gap', 'column-gap', 'border-width', 'border-radius']);
 const colorProperties = new Set(['color', 'background-color', 'border-color']);
@@ -67,7 +70,7 @@ export function targetFacts(target: Target): Fact[] {
   });
 }
 
-export async function observePage(options: GenerationOptions, url: string, directory: string, request: GenerationRequest, signal: AbortSignal, expectedRevision?: string) {
+export async function observePage(options: GenerationOptions, url: string, directory: string, request: GenerationRequest, signal: AbortSignal, expectedRevision?: string, specs: ComponentSpec[] = []) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true });
   const abort = () => { void browser.close(); }; signal.addEventListener('abort', abort, { once: true });
@@ -81,7 +84,7 @@ export async function observePage(options: GenerationOptions, url: string, direc
       await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
       await page.locator(options.target.rootSelector).locator('>*').first().waitFor({ state: 'visible', timeout: 10000 });
       if (expectedRevision) await page.locator(`${options.target.rootSelector}[data-di-source-revision="${expectedRevision}"], ${options.target.rootSelector} [data-di-source-revision="${expectedRevision}"]`).first().waitFor({ state: 'attached', timeout: 10000 });
-      const observation = await page.evaluate(({ variables, selector, rootSelector, targets }) => {
+      const observation = await page.evaluate(({ variables, selector, rootSelector, targets, specs }) => {
         const style = getComputedStyle(document.documentElement);
         const theme = Object.fromEntries(variables.map(name => [name, style.getPropertyValue(name).trim()]));
         const root = document.querySelector(rootSelector);
@@ -170,8 +173,34 @@ export async function observePage(options: GenerationOptions, url: string, direc
             return { ...fact, actual, canonicalActual: expand(actual), canonicalExpected: expand(expected) };
           }) };
         }
-        return { theme, palette, protectedPalette, elementColors, targets: observed, selected: { count: matches.length, ...(element && selectedStyle ? { text: element.textContent || '', icons: element.querySelectorAll('svg').length, background: normalized(selectedStyle.backgroundColor), color: normalized(selectedStyle.color) } : {}) } };
-      }, { variables: options.themeVariables || [], selector: request.scope === 'selection' ? request.selection?.selector || '' : '', rootSelector: options.target.rootSelector, targets });
+        // Spec slots are read from the real computed style of every instance, so margins or wrappers
+        // that only look compliant in source still fail here.
+        const specRoot = getComputedStyle(document.documentElement);
+        const expandValue = (property: string, value: string) => {
+          const parts = value.trim().split(/\s+/).map(part => /^-?\d+(?:\.\d+)?(?:px)?$/.test(part) ? String(Number.parseFloat(part)) : part);
+          if (['padding', 'margin', 'border-width', 'border-radius'].includes(property)) return [parts[0], parts[1] || parts[0], parts[2] || parts[0], parts[3] || parts[1] || parts[0]].join(' ');
+          if (['gap', 'row-gap', 'column-gap'].includes(property)) return [parts[0], parts[1] || parts[0]].join(' ');
+          return parts.join(' ');
+        };
+        const selectionNode = selector ? query(selector)[0] : null;
+        const specsObserved: Record<string, SpecObservation> = {};
+        for (const spec of specs) {
+          const instances = query(spec.selector);
+          specsObserved[spec.id] = { selector: spec.selector, count: instances.length,
+            containsSelection: !selector || instances.some(node => !!selectionNode && (node === selectionNode || node.contains(selectionNode))),
+            instances: instances.map((node, index) => { const css = getComputedStyle(node); return { index, slots: (spec.slots || []).map(slot => {
+              const actual = css.getPropertyValue(slot.property).trim();
+              const expected = slot.tokens.map(token => specRoot.getPropertyValue(token).trim());
+              const resolved = expected.filter(Boolean);
+              const color = slot.property.includes('color');
+              const ok = resolved.length > 0 && resolved.some(value => color ? normalized(value) === normalized(actual) : expandValue(slot.property, value) === expandValue(slot.property, actual));
+              return { id: slot.id, label: slot.label, property: slot.property, actual, expected: resolved, ok,
+                ...(resolved.length ? {} : { detail: '规范里的 token 在页面上没有取值' }) };
+            }) }; }) };
+        }
+        return { theme, palette, protectedPalette, elementColors, specs: specsObserved, targets: observed, selected: { count: matches.length, ...(element && selectedStyle ? { text: element.textContent || '', icons: element.querySelectorAll('svg').length, background: normalized(selectedStyle.backgroundColor), color: normalized(selectedStyle.color) } : {}) } };
+      }, { variables: options.themeVariables || [], selector: request.scope === 'selection' ? request.selection?.selector || '' : '', rootSelector: options.target.rootSelector, targets,
+        specs: specs.map(spec => ({ id: spec.id, selector: spec.selector, slots: (spec.slots || []).map(({ id, label, property, tokens }) => ({ id, label, property, tokens })) })) });
       const screenshot = path.join(directory, `${viewport.width}x${viewport.height}.png`);
       await page.screenshot({ path: screenshot }); observations.push({ viewport, ...observation, screenshot }); await page.close();
     }

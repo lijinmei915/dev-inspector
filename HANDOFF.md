@@ -4,6 +4,22 @@
 > 什么时候更新：完成一次连续任务后，或风险、阻塞、下一步发生变化时。
 > 不要写什么：长期路线图、完整历史、产品介绍、已经稳定的架构决策全文。
 
+## 最新：组件规范约束首版落地（2026-12-17）
+
+- 规范唯一来源是宿主声明的一份 JSON（`GenerationOptions.componentSpecs`，demo `packages/demo/src/component-spec.json`）。服务端新增 `generation/spec.ts` 负责校验、可改清单、提示词片段与两项检查；请求只带规范 id，规则不下放给模型或前端。前端在 Inspector 配置里 import 同一份文件合并进 `componentPreviews`。
+- 两项必需检查：「符合组件规范 · 规范值」只判断候选新增的视觉值（TSX `style` 字面量 + 页面 CSS，多重集差集），必须是已登记 `var(--token)` 或空值状态；「符合组件规范 · {组件}槽位」在两个桌面视口逐实例读计算样式比对槽位允许值，应用后复测同样跑。用库内 token 但不属于该槽位（如 `padding: var(--card-radius)`）由运行时检查拦下。
+- 只改固定槽位的面板修改在创建任务时就拒绝，不进模型；全部要求都不可改时任务落新状态 `skipped`（前端「规范限制 · 未生成」），不产生候选；部分跳过照常生成并在详情列「已跳过 · N 项」。
+- 前端：属性面板新增「组件规范」区（固定项锁图标 + `固定 --token`），芯片悬停带规范说明，工具条固定项提示行 + 「去设计库改规范」；点击直接打开完整设计库 Components 规格详情并选中该组件，详情新增只读规范块（props 取值、槽位固定 / 可选、外部库标只读）。placeholder 从规范推导，不再出现裸值示例。
+- 验证：`npm run typecheck` 通过；`npm test` 133/133（新增 `tests/generation-spec.test.mjs` 6 项 + `tests/generation-spec-ui.test.mjs` 1 项，含固定响应 + 真实 Chromium 的规范链路）；`npm run test:consumer` ok:true；`npm run build:demo` 后 dist 里搜不到规范文本、Inspector 与任务接口；`check:theme` 111 token 同步；`bash scripts/check-runtime.sh .` 30 份文档通过。demo 8765 用浏览器实测：表单规范提示、属性面板规范区、「去设计库改规范」落到表单 / 卡片规格详情、页面实例计算样式与 token 一致，无控制台报错。
+- 实测中修掉的问题：表单实际内边距是 16 而规范原写 24 → `--space-form` 改 16 并让 `.demo-form--preview` 用变量，否则每次表单任务都会被槽位检查判失败；规范合并从 `demo-components.tsx` 移到 `dev-inspector.config.tsx`，避免规范数据进 demo 生产包；只有 props 无 slots 的规范在浏览器观测里会抛错，已加守卫；可选槽位 placeholder 不再一律说「规范色」。
+- 遗留：按调用处绑定组件仍未实现，demo 三张卡片照旧按「同一份模板」锁定，页面点选进不到卡片规范，当前能走通规范链路的是已绑定的表单；规范文件在服务端启动时读一次，改完要重启 dev server；设计库规范首版只读，没有编辑表单；规范链路只跑了固定响应夹具，真实模型未跑。未提交。
+
+## 前轮：组件规范修改约束方案改按设计库面板方向（2026-12-17）
+
+- `docs/product/SPEC_CONSTRAINTS.md` 重写：不再另配 `componentRules`，改为扩展现有设计库 `componentPreviews`，补结构化 `props: { name, values }` 与按槽位的 `slots: { tokens, reason }`；AI 只认选定的一个前端组件库（组件、props、设计库 token），不写裸 CSS；面板、可改清单、检查允许值共用同一份数据。面板里没有的不能改，固定项（`tokens` 只有一个值）锁定由面板推导，未声明一律不可改，规范编辑权限沿用源码归属。保留「符合组件规范」运行时 + 源码两项检查。任务拆成 12 项。
+- 同步 `docs/product/README.md` 索引，`docs/DECISIONS.md` 记入决定（原待确认三项已收口）。仅文档，未改代码；`bash scripts/check-runtime.sh .` 已验证。
+- 此前对话中的范围档位（这一个 / 本页同类）、按调用处绑定组件（替换 `repeatedSiblingCount`）尚未落档成文档，也未实现。
+
 ## 最新：不可改对象提示改成大白话，工具条收窄（2026-12-16）
 
 - 不可改对象的第二行改为"图标 + 说明 + 实心按钮"，按原因分三类：同级有结构相同的兄弟（同标签、同子标签序列，忽略 class）→"这 N 个块用的是同一份模板，只能一起改 / 一起改这 N 个"；其他有可改祖先 →"这块不能单独改，可以改它所在的区域 / 改所在区域"；外部来源 →"这块来自{来源}，这里改不了"，无按钮。判断在 `DevInspector.tsx`（`lock`、`repeatedSiblingCount`），渲染在 `GenerationWorkbench.tsx` 的 `lockedRow`。

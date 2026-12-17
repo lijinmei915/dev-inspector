@@ -72,6 +72,10 @@
 
 `generation-toolbar.test.mjs` 使用真实 Chromium 验证工具条与原 v2 请求协议、局部 / 整页范围、旧选区拦截、自动详情、基线匹配的撤销、断线恢复和未配置状态；另挂载完整 Inspector，在宿主空字重预设下选中普通文字，防止整棵编辑界面卸载。主工作区保留原生截图，隔离消费副本复测两个模式的完整固定响应矩阵。最新命令输出在 `tests/evidence/design-toolbar/validation/`，不覆盖前一轮通过凭证。
 
+### 组件规范约束
+
+`generation-spec.test.mjs` 覆盖规范文件校验（字段、token 形状、id 重复、source）、提示词可改清单、只改固定槽位的识别、源码规范值检查（裸值 / 混入原始值 / 未登记 token / 空值状态 / 只判断新增值）与槽位检查（逐实例、缺实例、选区不在实例内）；并用固定响应 HTTP 模型 + 真实 Chromium 串起一条规范链路：未登记规范与非局部选区被拒、只改固定槽位在创建时拒绝、全部跳过落 `skipped` 且不动源码、部分跳过照常生成并在应用后复测槽位、裸值与未登记 token 被源码检查拦下、用库内 token 但不属于该槽位被运行时检查拦下。`generation-spec-ui.test.mjs` 用真实 Chromium 验证工具条固定项提示、规范推导的 placeholder、「去设计库改规范」入口、请求只带规范 id，以及「已跳过」列表与「规范限制 · 未生成」状态。
+
 ### 多对象一次修改
 
 `generation-batch-toolbar.test.mjs` 挂载完整 Inspector，验证多对象草稿、整组发送、重定位、重叠核对、忙碌冻结、候选续改和分组历史。`generation-batch.test.mjs` 覆盖不可变基线上的补丁与身份重映射；`generation-batch-browser.test.mjs` 直接测量实际文本 / 数值并验证候选定位桥。`generation-engine.test.mjs` 通过固定响应 HTTP 模型和真实 Chromium 串起三对象生成、单处续改、整组应用 / 撤销及漏项失败。结果和证据区分 API fixture、固定响应执行器和真实模型，见 [多对象验收](../tests/batch-design-acceptance.md)。
